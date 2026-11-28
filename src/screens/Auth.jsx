@@ -113,6 +113,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
             />
           </div>
         )}
+        <p className="small muted" style={{ margin: 0, textAlign: 'center', lineHeight: 1.8 }}>بعد التحقق من بريدك سنطلب منك اسمك ورقم هاتفك لتأكيد عضويتك.</p>
         {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0 }} role="alert">{error}</p>}
         <button className="btn btn-p" type="submit" disabled={busy}>
           {stage === 'email' ? t('sendCode') : t('verify')}
