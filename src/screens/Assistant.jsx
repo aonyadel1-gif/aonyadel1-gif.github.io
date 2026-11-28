@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Head } from './Main.jsx'
 import { Icon } from '../components/ui.jsx'
+import { supabase } from '../lib/supabase.js'
 import { SUGGESTIONS, reply } from '../lib/assistant.js'
 
 // مساعد الأسرة: شات بسيط بيجاوب من محتوى التطبيق (lib/assistant.js).
@@ -17,12 +18,35 @@ export default function Assistant({ onBack, onOpen }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [msgs])
 
-  function send(raw) {
+  const [busy, setBusy] = useState(false)
+
+  async function send(raw) {
     const text = String(raw ?? input).trim()
-    if (!text) return
-    const r = reply(text, lang)
-    setMsgs((m) => [...m, { who: 'me', text }, { who: 'bot', text: r.text, entry: r.entry, fallback: !!r.fallback }])
+    if (!text || busy) return
+    const local = reply(text, lang)
     setInput('')
+    const isChip = SUGGESTIONS.includes(text)
+    // الأسئلة الجاهزة بتتجاوب محلياً. غير كده بنسأل المساعد الذكي (مجاني) ولو فشل بنرجع للإجابة المحلية.
+    if (isChip || !supabase) {
+      setMsgs((m) => [...m, { who: 'me', text }, { who: 'bot', text: local.text, entry: local.entry, fallback: !!local.fallback }])
+      return
+    }
+    setMsgs((m) => [...m, { who: 'me', text }])
+    setBusy(true)
+    let ai = null
+    try {
+      const { data, error } = await supabase.functions.invoke('ask-agent', { body: { question: text, lang } })
+      if (!error && data?.text) ai = data.text
+    } catch {
+      /* fall back */
+    }
+    setBusy(false)
+    setMsgs((m) => [
+      ...m,
+      ai
+        ? { who: 'bot', text: ai, entry: local.entry }
+        : { who: 'bot', text: local.text, entry: local.entry, fallback: !!local.fallback },
+    ])
   }
 
   return (
@@ -104,7 +128,7 @@ export default function Assistant({ onBack, onOpen }) {
           aria-label={t('اكتب سؤالك...')}
           style={{ flex: '1 1 auto', minWidth: 0, width: 'auto' }}
         />
-        <button className="btn btn-p" style={{ flex: '0 0 auto', width: 48 }} type="submit" disabled={!input.trim()} aria-label={t('ابعت')}>
+        <button className="btn btn-p" style={{ flex: '0 0 auto', width: 48 }} type="submit" disabled={!input.trim() || busy} aria-label={t('ابعت')}>
           <Icon name="share" size="sm" />
         </button>
       </form>
