@@ -233,68 +233,87 @@ export default function App() {
           <div className="sheet-back" onClick={() => window.history.back()} />
           <div className="sheet" role="dialog" aria-label={t('more')}>
             <div className="sheet-grip" />
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'assistant'] }, true)}>
-              <Icon name="question" /> {t('مساعد الأسرة')}
+            <div className="more-title">{t('more')}</div>
+            <div className="more-grid">
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'assistant'] }, true)}>
+              <span className="more-ic"><Icon name="question" /></span>
+                <span className="more-lb">{t('مساعد الأسرة')}</span>
             </button>
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'prayers'] }, true)}>
-              <Icon name="pray" /> {t('prayers')}
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'prayers'] }, true)}>
+              <span className="more-ic"><Icon name="pray" /></span>
+                <span className="more-lb">{t('prayers')}</span>
             </button>
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'events'] }, true)}>
-              <Icon name="calendar" /> {t('upcoming')}
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'events'] }, true)}>
+              <span className="more-ic"><Icon name="calendar" /></span>
+                <span className="more-lb">{t('upcoming')}</span>
             </button>
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'birthdays'] }, true)}>
-              <Icon name="cake" /> {t('birthdays')}
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'birthdays'] }, true)}>
+              <span className="more-ic"><Icon name="cake" /></span>
+                <span className="more-lb">{t('birthdays')}</span>
             </button>
-            <button type="button" className="menu-item" onClick={() => pickTab('archive')}>
-              <Icon name="archive" /> {t('archive')}
+            <button type="button" className="more-tile" onClick={() => pickTab('archive')}>
+              <span className="more-ic"><Icon name="archive" /></span>
+                <span className="more-lb">{t('archive')}</span>
             </button>
             {S.hide_audio !== '1' && (
-              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'audio'] }, true)}>
-                <Icon name="audio" /> {t('audio')}
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'audio'] }, true)}>
+                <span className="more-ic"><Icon name="audio" /></span>
+                <span className="more-lb">{t('audio')}</span>
               </button>
             )}
             {S.hide_about !== '1' && (
-              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'about'] }, true)}>
-                <Icon name="users" /> {t('about')}
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'about'] }, true)}>
+                <span className="more-ic"><Icon name="users" /></span>
+                <span className="more-lb">{t('about')}</span>
               </button>
             )}
             {S.hide_first !== '1' && (
-              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'first'] }, true)}>
-                <Icon name="question" /> {t('first')}
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'first'] }, true)}>
+                <span className="more-ic"><Icon name="question" /></span>
+                <span className="more-lb">{t('first')}</span>
               </button>
             )}
             {S.hide_gallery !== '1' && (
-              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'gallery'] }, true)}>
-                <Icon name="eye" /> {t('gallery')}
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'gallery'] }, true)}>
+                <span className="more-ic"><Icon name="eye" /></span>
+                <span className="more-lb">{t('gallery')}</span>
               </button>
             )}
             {S.hide_hymn !== '1' && (
-              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'hymn'] }, true)}>
-                <Icon name="play" /> {t('hymn')}
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'hymn'] }, true)}>
+                <span className="more-ic"><Icon name="play" /></span>
+                <span className="more-lb">{t('hymn')}</span>
               </button>
             )}
             {S.hide_contact !== '1' && (
-              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'contact'] }, true)}>
-                <Icon name="bell" /> {t('contact')}
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'contact'] }, true)}>
+                <span className="more-ic"><Icon name="bell" /></span>
+                <span className="more-lb">{t('contact')}</span>
               </button>
             )}
             {S.hide_forms !== '1' && (
-              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'forms'] }, true)}>
-                <Icon name="copy" /> {t('forms')}
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'forms'] }, true)}>
+                <span className="more-ic"><Icon name="copy" /></span>
+                <span className="more-lb">{t('forms')}</span>
               </button>
             )}
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'poll'] }, true)}>
-              <Icon name="check" /> {t('poll')}
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'poll'] }, true)}>
+              <span className="more-ic"><Icon name="check" /></span>
+                <span className="more-lb">{t('poll')}</span>
             </button>
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'comps'] }, true)}>
-              <Icon name="quiz" /> {t('comps')}
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'comps'] }, true)}>
+              <span className="more-ic"><Icon name="quiz" /></span>
+                <span className="more-lb">{t('comps')}</span>
             </button>
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'search'] }, true)}>
-              <Icon name="search" /> {t('search')}
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'search'] }, true)}>
+              <span className="more-ic"><Icon name="search" /></span>
+                <span className="more-lb">{t('search')}</span>
             </button>
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'account'] }, true)}>
-              <Icon name="user" /> {t('account')}
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'account'] }, true)}>
+              <span className="more-ic"><Icon name="user" /></span>
+                <span className="more-lb">{t('account')}</span>
             </button>
+          </div>
           </div>
         </>
       )}

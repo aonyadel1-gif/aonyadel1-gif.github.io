@@ -546,6 +546,63 @@ button {
   margin: 0 auto 14px;
 }
 
+.more-title {
+  font-family: var(--serif, inherit);
+  font-size: 20px;
+  font-weight: 700;
+  margin: 2px 2px 14px;
+}
+
+.more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.more-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 14px 6px 12px;
+  min-height: 98px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface2, var(--marble));
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: inherit;
+  transition: transform 0.15s var(--ease), background 0.15s;
+}
+
+.more-tile:active {
+  transform: scale(0.95);
+  background: var(--gold-soft);
+}
+
+.more-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  display: grid;
+  place-items: center;
+}
+
+.more-lb {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 330px) {
+  .more-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .menu-item {
   display: flex;
   align-items: center;
