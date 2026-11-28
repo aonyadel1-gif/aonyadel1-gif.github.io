@@ -1,0 +1,131 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { supabase, isConfigured } from './supabase.js'
+import { withTimeout } from './net.js'
+import { makeT } from './i18n.js'
+
+const StoreContext = createContext(null)
+
+function readPref(key, fallback) {
+  try {
+    return localStorage.getItem(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writePref(key, value) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* التخزين مش متاح: مفيش مشكلة، بنكمل من غير حفظ */
+  }
+}
+
+// الأدوار: guest (مش مسجل) · member (عضو) · admin (أمين / مسؤول)
+export function StoreProvider({ children }) {
+  const [lang, setLangState] = useState(() => readPref('ava.lang', 'ar'))
+  const [theme, setThemeState] = useState(() => readPref('ava.theme', 'auto'))
+  const [session, setSession] = useState(null)
+  const [role, setRole] = useState('guest')
+  const [demoMember, setDemoMember] = useState(false)
+  const [ready, setReady] = useState(!isConfigured)
+
+  const t = useMemo(() => makeT(lang), [lang])
+
+  // اللغة والاتجاه والوضع الليلي على الصفحة كلها
+  useEffect(() => {
+    const root = document.documentElement
+    root.lang = lang === 'en' ? 'en' : 'ar'
+    root.dir = lang === 'en' ? 'ltr' : 'rtl'
+    const dark =
+      theme === 'dark' ||
+      (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+    root.classList.toggle('dark', dark)
+  }, [lang, theme])
+
+  const resolveRole = useCallback(async (sess) => {
+    if (!sess || !supabase) return 'guest'
+    // التطبيق بيفتح كعضو فوراً، والتأكد إذا كان أمين بيحصل في الخلفية بمهلة
+    try {
+      const { data, error } = await withTimeout(supabase.rpc('is_staff'), 8000)
+      if (error) return 'member'
+      return data === true ? 'admin' : 'member'
+    } catch {
+      return 'member'
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!supabase) return
+    let alive = true
+    // الجلسة بتتقري من الجهاز من غير شبكة، فمستنيش الشبكة قبل ما أفتح التطبيق
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return
+      setSession(data.session)
+      setRole(data.session ? 'member' : 'guest')
+      setReady(true)
+      resolveRole(data.session).then((r) => alive && setRole(data.session ? r : 'guest'))
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+      setSession(sess)
+      setRole(sess ? 'member' : 'guest')
+      resolveRole(sess).then((r) => setRole(sess ? r : 'guest'))
+    })
+    return () => {
+      alive = false
+      sub.subscription.unsubscribe()
+    }
+  }, [resolveRole])
+
+  const setLang = useCallback((v) => {
+    setLangState(v)
+    writePref('ava.lang', v)
+  }, [])
+
+  const setTheme = useCallback((v) => {
+    setThemeState(v)
+    writePref('ava.theme', v)
+  }, [])
+
+  // وضع تجريبي: لما مفيش إعدادات Supabase، نقدر نشوف شاشات العضو
+  const enterDemo = useCallback(() => {
+    setDemoMember(true)
+    setRole('member')
+  }, [])
+
+  const signOut = useCallback(async () => {
+    if (supabase) await supabase.auth.signOut()
+    setDemoMember(false)
+    setSession(null)
+    setRole('guest')
+  }, [])
+
+  const value = useMemo(
+    () => ({
+      t,
+      lang,
+      setLang,
+      theme,
+      setTheme,
+      session,
+      role,
+      isMember: role === 'member' || role === 'admin',
+      isAdmin: role === 'admin',
+      demoMember,
+      enterDemo,
+      signOut,
+      setRole,
+      ready,
+      isConfigured,
+    }),
+    [t, lang, setLang, theme, setTheme, session, role, demoMember, enterDemo, signOut, ready],
+  )
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext)
+  if (!ctx) throw new Error('useStore لازم يتستخدم جوه StoreProvider')
+  return ctx
+}
