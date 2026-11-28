@@ -1,0 +1,8 @@
+// جروبات واتساب الأسرة
+export const FAMILY_GROUPS = [
+  { label: 'الجروب العام والأساسي', url: 'https://chat.whatsapp.com/FN8mVF0yXRi61zL3fK8WZQ?s=cl&p=a&mlu=4&ilr=4' },
+  { label: 'جروب الفرقة الأولى', url: 'https://chat.whatsapp.com/EnJJpKiYQ2F3vgdVVAUlib?s=cl&p=a&iam=2' },
+  { label: 'جروب الفرقة الثانية', url: 'https://chat.whatsapp.com/JwSc5RLXA8PJPaMxWhpYi?s=cl&p=a&mlu=4&ilr=4' },
+  { label: 'جروب الفرقة الثالثة', url: 'https://chat.whatsapp.com/IZdO3ruouFE3ThVz00B5Fi?s=cl&p=a&mlu=4&ilr=4' },
+  { label: 'جروب الفرقة الرابعة', url: 'https://chat.whatsapp.com/E7o5appbQ753FVz2igdkXs?s=cl&p=a&mlu=4&ilr=4' },
+]

@@ -2,6 +2,7 @@ import { useState, lazy, Suspense } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { useMe, linkMyMemberChecked } from '../lib/member.js'
 import { Logo } from '../components/ui.jsx'
+import { FAMILY_GROUPS } from '../lib/groups.js'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
 
 const Join = lazy(() => import('./Join.jsx'))
@@ -20,6 +21,26 @@ function Shell({ children }) {
 }
 
 // بوابة العضو: الحساب لازم يكون مربوط بعضوية، والعضوية لازم تتقبل قبل دخول التطبيق
+export function ReviewCard({ name, onRefresh, onSignOut }) {
+  return (
+    <Shell>
+      <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+        <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
+        <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
+          استلمنا بياناتك يا {name}. أول ما أمين الأسرة يقبل عضويتك هتقدر تدخل التطبيق. لحد ما ده يحصل، انضم لجروبات الأسرة:
+        </p>
+      </div>
+      <div className="stack gap12" style={{ marginTop: 16 }}>
+        {FAMILY_GROUPS.map((g) => (
+          <a key={g.url} className="btn btn-d" style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center" }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
+        ))}
+        <button className="btn btn-p" type="button" onClick={onRefresh}>تحديث الحالة</button>
+        <button className="btn btn-ghost" type="button" onClick={onSignOut}>خروج</button>
+      </div>
+    </Shell>
+  )
+}
+
 export default function Gate({ children }) {
   const { isAdmin, signOut } = useStore()
   const { loading, me, error, reload } = useMe()
@@ -45,20 +66,7 @@ export default function Gate({ children }) {
   if (me && me.status === 'accepted') return children
 
   if (me) {
-    return (
-      <Shell>
-        <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-          <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
-          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
-            استلمنا بياناتك يا {String(me.full_name || '').split(' ')[0]}. أول ما أمين الأسرة يقبل عضويتك هتقدر تدخل التطبيق.
-          </p>
-        </div>
-        <div className="stack gap12" style={{ marginTop: 16 }}>
-          <button className="btn btn-p" type="button" onClick={reload}>تحديث الحالة</button>
-          <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
-        </div>
-      </Shell>
-    )
+    return <ReviewCard name={String(me.full_name || '').split(' ')[0]} onRefresh={reload} onSignOut={signOut} />
   }
 
   if (mode === 'register') {
