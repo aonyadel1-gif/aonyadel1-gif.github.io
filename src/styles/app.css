@@ -845,3 +845,7 @@ button {
   place-items: center;
   padding: 0 4px;
 }
+
+.ai-fab { position: absolute; bottom: 98px; inset-inline-start: 14px; z-index: 19; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.ai-fab-ic { width: 56px; height: 56px; border-radius: 50%; background: var(--navy); color: #e8c97a; border: 3px solid #d9b45a; display: grid; place-items: center; box-shadow: 0 10px 24px -8px rgba(22,28,43,.55); }
+.ai-fab-lb { margin-top: -10px; background: linear-gradient(90deg,#f3dfa3,#e0b95a); color: #1c2433; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }

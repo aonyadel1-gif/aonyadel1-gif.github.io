@@ -344,14 +344,6 @@ export default function Home({ onOpen, onNotify }) {
       )}
 
       <div className="stack gap16" style={{ marginTop: 16 }}>
-        <button type="button" className="reveal" onClick={() => onOpen('assistant')}
-          style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 14px', borderRadius: 16, border: '1px solid var(--gold-text, #b8923a)', background: 'var(--navy)', color: 'var(--on-navy, #fff)', textAlign: 'start', cursor: 'pointer' }}>
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,.12)', display: 'grid', placeItems: 'center', flex: 'none' }}><Icon name="question" /></span>
-          <span style={{ flex: 1 }}>
-            <span style={{ display: 'block', fontWeight: 700 }}>{t('مساعد الأسرة')}</span>
-            <span className="small" style={{ opacity: .8 }}>{t('اسأل عن أي حاجة في التطبيق')}</span>
-          </span>
-        </button>
         <section className="verse reveal d1">
           <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
           <p className="disp" style={{ fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>«{verse.text}»</p>
@@ -436,10 +428,6 @@ export default function Home({ onOpen, onNotify }) {
           )}
         </section>
 
-        <CustomSections />
-        <BirthdayPosters onNotify={onNotify} />
-        <MemberPosters onNotify={onNotify} />
-
         {birthdays.length > 0 && (
           <button
             type="button"
@@ -457,6 +445,11 @@ export default function Home({ onOpen, onNotify }) {
             <Icon name="back" size="sm" className="muted" style={{ transform: lang === 'en' ? 'scaleX(-1)' : 'none' }} />
           </button>
         )}
+
+        <CustomSections />
+        <BirthdayPosters onNotify={onNotify} />
+        <MemberPosters onNotify={onNotify} />
+
       </div>
     </div>
   )

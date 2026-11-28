@@ -221,6 +221,13 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </div>
 
+      {tab === 'home' && !current && !sheet && (
+        <button type="button" className="ai-fab" aria-label={t('مساعد ذكي')} onClick={() => push('assistant')}>
+          <span className="ai-fab-ic"><Icon name="sparkle" /></span>
+          <span className="ai-fab-lb">{t('مساعد ذكي')}</span>
+        </button>
+      )}
+
       <Dock
         active={tab}
         onTab={pickTab}
