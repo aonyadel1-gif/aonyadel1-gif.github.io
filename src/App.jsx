@@ -17,6 +17,7 @@ const Account = lazy(() => import('./screens/Account.jsx').then((m) => ({ defaul
 const Settings = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Settings })))
 const Prayers = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Prayers })))
 const Birthdays = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Birthdays })))
+const Audio = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Audio })))
 const Poll = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Poll })))
 const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Competitions })))
 const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
