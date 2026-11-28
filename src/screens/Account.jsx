@@ -76,7 +76,7 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
 
 // ---------- الإعدادات ----------
 // الإصدار: 7 ضغطات متقاربة عليه بتفتح بوابة الأمين. مفيش أي زرار ظاهر للأمين.
-const TAPS_NEEDED = 7
+const TAPS_NEEDED = 5
 const TAP_WINDOW_MS = 2000
 
 // بطاقة تفعيل إشعارات آية اليوم وسؤال اليوم
