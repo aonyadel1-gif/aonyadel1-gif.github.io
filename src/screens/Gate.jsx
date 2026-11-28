@@ -21,17 +21,25 @@ function Shell({ children }) {
 }
 
 // بوابة العضو: الحساب لازم يكون مربوط بعضوية، والعضوية لازم تتقبل قبل دخول التطبيق
-export function ReviewCard({ name, onRefresh, onSignOut }) {
+// الفرقة من صف العضو (members.year: الأولى / الثانية / الثالثة / الرابعة)
+function yearIndex(y) {
+  const v = String(y || '').replace(/[أإآ]/g, 'ا')
+  return ['الاولي', 'الثانيه', 'الثالثه', 'الرابعه'].findIndex((k) => v.replace(/ى/g, 'ي').replace(/ة/g, 'ه').includes(k))
+}
+
+export function ReviewCard({ name, year, onRefresh, onSignOut }) {
+  const i = yearIndex(year)
+  const groups = i < 0 ? FAMILY_GROUPS : [FAMILY_GROUPS[0], FAMILY_GROUPS[i + 1]]
   return (
     <Shell>
       <div className="card" style={{ padding: 20, textAlign: 'center' }}>
         <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
         <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
-          استلمنا بياناتك يا {name}. أول ما أمين الأسرة يقبل عضويتك هتقدر تدخل التطبيق. لحد ما ده يحصل، انضم لجروبات الأسرة:
+          استلمنا بياناتك يا {name}. أول ما أمين الأسرة يقبل عضويتك هتقدر تدخل التطبيق. لحد ما ده يحصل، انضم لجروب الأسرة وجروب فرقتك:
         </p>
       </div>
       <div className="stack gap12" style={{ marginTop: 16 }}>
-        {FAMILY_GROUPS.map((g) => (
+        {groups.map((g) => (
           <a key={g.url} className="btn btn-d" style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center" }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
         ))}
         <button className="btn btn-p" type="button" onClick={onRefresh}>تحديث الحالة</button>
@@ -66,7 +74,7 @@ export default function Gate({ children }) {
   if (me && me.status === 'accepted') return children
 
   if (me) {
-    return <ReviewCard name={String(me.full_name || '').split(' ')[0]} onRefresh={reload} onSignOut={signOut} />
+    return <ReviewCard name={String(me.full_name || '').split(' ')[0]} year={me.year} onRefresh={reload} onSignOut={signOut} />
   }
 
   if (mode === 'register') {
