@@ -73,19 +73,19 @@ async function paintCard(x, text, ref, logo, bgImg) {
   x.lineWidth = 1.5
   rr(x, 44, 44, W - 88, H - 88, 20)
   x.stroke()
-  let y = 210
+  // اللوجو صغير في الركن فوق، عشان وش الصورة يبقى واضح
   if (logo) {
-    const ls = 150
-    x.drawImage(logo, W / 2 - ls / 2, y, ls, ls)
-    y += ls + 26
-  } else y += 80
+    const ls = 96
+    x.drawImage(logo, W - 70 - ls, 70, ls, ls)
+  }
+  let y = 250
   x.fillStyle = '#c8a96a'
   x.font = '700 44px Amiri, serif'
   x.textAlign = 'center'
   x.fillText('آية اليوم', W / 2, y)
-  y += 30
+  y += 32
   x.fillRect(W / 2 - 110, y, 220, 2)
-  y += 60
+  y += 70
   x.fillStyle = '#f5f3ee'
   x.font = '700 56px Amiri, serif'
   const lines = wrap(x, text, W - 220)
