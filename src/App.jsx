@@ -26,6 +26,7 @@ const Hymn = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default:
 const Poll = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Poll })))
 const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Competitions })))
 const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
+const Forms = lazy(() => import('./screens/Forms.jsx').then((m) => ({ default: m.Forms })))
 const AdminGate = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminGate })))
 const AdminPanel = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminPanel })))
 
@@ -33,6 +34,36 @@ function ScreenFallback() {
   return (
     <div className="scroll" style={{ paddingTop: 24 }}>
       <Skeleton rows={3} />
+    </div>
+  )
+}
+
+
+// ترحيب أول مرة بعد الدخول (بيظهر مرة واحدة بس)
+const ONB_STEPS = [
+  { ico: '🙏', h: 'أهلاً بيك في أسرة آڤا مينا', p: 'آية اليوم، وسؤال اليوم، والفعاليات والترانيم، كلها في مكان واحد.' },
+  { ico: '🔔', h: 'خلي آية اليوم توصلك', p: 'تقدر تفعّل الإشعارات من الإعدادات عشان تفتكر بالآية والسؤال كل يوم، وتقدر تلغيها في أي وقت.' },
+  { ico: '👤', h: 'كمّل بياناتك', p: 'من "حسابي" تقدر تشوف بياناتك وتعدّلها، وتتابع الفعاليات والجروبات.' },
+]
+function Onboarding({ onDone }) {
+  const [i, setI] = useState(0)
+  const st = ONB_STEPS[i]
+  const last = i === ONB_STEPS.length - 1
+  return (
+    <div className="sheet-back" style={{ zIndex: 60, display: 'grid', placeItems: 'center' }} role="dialog" aria-modal="true" aria-label="الترحيب">
+      <div className="card" style={{ maxWidth: 340, padding: 24, textAlign: 'center' }}>
+        <div style={{ fontSize: 44 }}>{st.ico}</div>
+        <p className="h3" style={{ margin: '10px 0 4px' }}>{st.h}</p>
+        <p className="small muted" style={{ margin: 0 }}>{st.p}</p>
+        <div className="row gap8" style={{ justifyContent: 'center', margin: '14px 0' }}>
+          {ONB_STEPS.map((_, k) => (
+            <span key={k} style={{ width: 8, height: 8, borderRadius: '50%', background: k === i ? 'var(--gold)' : 'var(--gold-soft)' }} />
+          ))}
+        </div>
+        <button type="button" className="btn btn-gold" style={{ width: '100%' }} onClick={() => (last ? onDone() : setI(i + 1))}>
+          {last ? 'تمام، يلا نبدأ' : 'اللي بعده'}
+        </button>
+      </div>
     </div>
   )
 }
@@ -45,6 +76,13 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [sheet, setSheet] = useState(false)
   const [toast, setToast] = useState(null)
+  const [showOnb, setShowOnb] = useState(() => {
+    try {
+      return !localStorage.getItem('ava_onb')
+    } catch {
+      return false
+    }
+  })
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
@@ -140,6 +178,7 @@ export default function App() {
   else if (current === 'poll') screen = <Poll onBack={back} />
   else if (current === 'comps') screen = <Competitions onBack={back} />
   else if (current === 'exam') screen = <Exam onBack={back} />
+  else if (current === 'forms') screen = <Forms onBack={back} onNotify={notify} />
   else if (current === 'profile') screen = <Profile onBack={back} onNotify={notify} />
   else if (current === 'account') screen = <Account onBack={back} onSettings={() => push('settings')} onProfile={() => push('profile')} onNotify={notify} />
   else if (current === 'adminGate') screen = <AdminGate onBack={back} onDone={() => go({ stack: ['adminPanel'] }, true)} />
@@ -221,6 +260,11 @@ export default function App() {
                 <Icon name="bell" /> {t('contact')}
               </button>
             )}
+            {S.hide_forms !== '1' && (
+              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'forms'] }, true)}>
+                <Icon name="copy" /> {t('forms')}
+              </button>
+            )}
             <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'poll'] }, true)}>
               <Icon name="check" /> {t('poll')}
             </button>
@@ -240,6 +284,18 @@ export default function App() {
         </>
       )}
 
+      {showOnb && (
+        <Onboarding
+          onDone={() => {
+            try {
+              localStorage.setItem('ava_onb', '1')
+            } catch {
+              /* تجاهل */
+            }
+            setShowOnb(false)
+          }}
+        />
+      )}
       {toast && <Toast text={toast} onDone={() => setToast(null)} />}
     </div>
   )

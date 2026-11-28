@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v4'
+const VERSION = 'ava-v5'
 const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
@@ -63,6 +63,40 @@ async function networkFirst(req, ms) {
     return (await cache.match(req)) || (await cache.match('/index.html'))
   }
 }
+
+// إشعارات آية اليوم وسؤال اليوم
+self.addEventListener('push', (e) => {
+  let d = {}
+  try {
+    d = e.data ? e.data.json() : {}
+  } catch {
+    d = { body: e.data ? e.data.text() : '' }
+  }
+  e.waitUntil(
+    self.registration.showNotification(d.title || 'أسرة آڤا مينا', {
+      body: d.body || '',
+      icon: '/logo-192.png',
+      badge: '/logo-192.png',
+      dir: 'rtl',
+      lang: 'ar',
+      tag: 'daily',
+      renotify: true,
+      data: { url: d.url || '/index.html' },
+    }),
+  )
+})
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const u = new URL((e.notification.data && e.notification.data.url) || '/index.html', self.registration.scope).href
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+      for (const c of cs) {
+        if ('focus' in c) return c.focus()
+      }
+      return self.clients.openWindow(u)
+    }),
+  )
+})
 
 self.addEventListener('fetch', (event) => {
   const req = event.request

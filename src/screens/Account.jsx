@@ -4,6 +4,7 @@ import { isConfigured } from '../lib/supabase.js'
 import { demo, submitPrayer } from '../lib/data.js'
 import { Icon, Skeleton } from '../components/ui.jsx'
 import { Head, List, useData } from './Main.jsx'
+import { pushSupported, pushState, pushEnable, pushDisable } from '../lib/push.js'
 
 function Row({ label, children }) {
   return (
@@ -33,6 +34,8 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
           <p className="small muted" style={{ margin: 0 }} dir="ltr">{session?.user?.email || (isConfigured ? '' : 'وضع تجريبي')}</p>
         </div>
       </section>
+
+      <PushCard onNotify={onNotify} />
 
       <section className="card reveal d1" style={{ padding: '6px 16px', marginTop: 12 }}>
         <p className="eyebrow" style={{ margin: '10px 0 0' }}>{t('privacy')}</p>
@@ -76,7 +79,43 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
 const TAPS_NEEDED = 7
 const TAP_WINDOW_MS = 2000
 
-export function Settings({ onBack, onAdminEntry }) {
+// بطاقة تفعيل إشعارات آية اليوم وسؤال اليوم
+function PushCard({ onNotify }) {
+  const { t } = useStore()
+  const [st, setSt] = useState('...')
+  useEffect(() => {
+    pushState().then(setSt).catch(() => setSt('off'))
+  }, [])
+  if (st === 'unsupported') return null
+  const on = st === 'on'
+  const toggle = async () => {
+    try {
+      if (on) {
+        await pushDisable()
+        setSt('off')
+        onNotify?.(t('pushOffOk'))
+      } else {
+        await pushEnable()
+        setSt('on')
+        onNotify?.(t('pushOnOk'))
+      }
+    } catch {
+      onNotify?.(t('pushErr'))
+    }
+  }
+  return (
+    <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
+      <p className="eyebrow" style={{ margin: 0 }}>{t('pushTitle')}</p>
+      <p className="small muted" style={{ margin: 0 }}>{t('pushSub')}</p>
+      <button type="button" className={`btn ${on ? 'btn-d' : 'btn-p'} btn-sm`} onClick={toggle}>
+        {on ? t('pushOn') : t('pushOff')}
+      </button>
+      <p className="small muted" style={{ margin: 0, opacity: 0.75 }}>{t('pushIosNote')}</p>
+    </section>
+  )
+}
+
+export function Settings({ onBack, onAdminEntry, onNotify }) {
   const { t, lang, setLang, theme, setTheme } = useStore()
   const taps = useRef({ n: 0, timer: null })
 

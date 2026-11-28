@@ -6,6 +6,7 @@ import { Icon, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../co
 import { useMe } from '../lib/member.js'
 import { verseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
+import { supabase, isConfigured } from '../lib/supabase.js'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -66,6 +67,82 @@ function AnnounceBar({ text, link }) {
     <div style={style} className="reveal">
       {body}
     </div>
+  )
+}
+
+
+// بوسترات أعياد الميلاد: بتظهر بس للأعضاء اللي الأمين سمح لهم، ومحترمة إخفاء الأدمن (hide_bday)
+function bdMsg(g) {
+  if (g === 'بنت')
+    return 'كل سنة وانتِ طيبة وبخير وعقبال سنين كتير حلوة وتحققي كل اللي نفسكِ فيه وتلمسي ايدين ربنا فيها أكتر واكتر وتكوني دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقتي🥰❤️'
+  return 'كل سنة وانت طيب وبخير وعقبال سنين كتير حلوة وتحقق كل اللي نفسك فيه وتلمس ايدين ربنا فيها أكتر واكتر وتكون دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقي🥰❤️'
+}
+
+function BirthdayPosters({ onNotify }) {
+  const { t, S } = useStore()
+  const [rows, setRows] = useState([])
+  useEffect(() => {
+    if (S.hide_bday === '1' || !isConfigured) return
+    let alive = true
+    ;(async () => {
+      try {
+        const { data, error } = await supabase.rpc('my_birthday_posters')
+        if (error || !data?.length || !alive) return
+        const withUrls = []
+        for (const rw of data.filter((x) => x.photo_path)) {
+          const { data: s, error: se } = await supabase.storage.from('birthday-private').createSignedUrl(rw.photo_path, 600)
+          if (!se && s?.signedUrl) withUrls.push({ ...rw, url: s.signedUrl })
+        }
+        if (alive) setRows(withUrls)
+      } catch {
+        /* مفيش بوسترات */
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [S.hide_bday])
+  if (!rows.length) return null
+  const share = async (rw) => {
+    const msg = bdMsg(rw.gender)
+    const name = (rw.full_name || '').trim()
+    try {
+      const blob = await (await fetch(rw.url)).blob()
+      const file = new File([blob], 'birthday-' + name + '.png', { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: '🎂 كل سنة ' + name, text: msg })
+        return
+      }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = 'birthday-' + name + '.png'
+      a.click()
+      try {
+        await navigator.clipboard.writeText(msg)
+        onNotify?.(t('posterSavedCopied'))
+      } catch {
+        onNotify?.(t('posterSaved'))
+      }
+    } catch {
+      /* المستخدم لغى المشاركة */
+    }
+  }
+  return (
+    <section style={{ marginTop: 18 }}>
+      <p className="eyebrow" style={{ margin: '0 0 8px' }}>{t('posterTitle')}</p>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {rows.map((rw, i) => (
+          <div key={i} className="card" style={{ padding: 14 }}>
+            <img src={rw.url} alt={'بوستر عيد ميلاد ' + rw.full_name} loading="lazy" style={{ width: '100%', borderRadius: 12 }} />
+            <b style={{ display: 'block', marginTop: 8 }}>🎂 {rw.full_name}</b>
+            <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender)}</p>
+            <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
+              📤 {t('posterShare')}
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -236,6 +313,7 @@ export default function Home({ onOpen, onNotify }) {
         </section>
 
         <CustomSections />
+        <BirthdayPosters onNotify={onNotify} />
 
         {birthdays.length > 0 && (
           <button
