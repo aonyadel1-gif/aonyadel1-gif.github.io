@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isConfigured } from '../lib/supabase.js'
+import { useStore } from '../lib/store.jsx'
 import { registerMember, newMemberId, GENDER_TO_DB } from '../lib/member.js'
 import { RULES } from '../lib/rules.js'
 import { EGY } from '../lib/egy.js'
@@ -10,7 +11,8 @@ import {
   GUARDIANS, GOVERNORATES, PHONE_RE, EMAIL_RE, MAX_PHOTO,
 } from '../components/MemberInputs.jsx'
 
-const STEPS = ['التعارف', 'الدراسة', 'السكن', 'الأهل والكنيسة', 'القواعد']
+const STEP_KEYS = ['jnStepIntro', 'jnStepStudy', 'jnStepHome', 'jnStepFam', 'jnStepRules']
+const STEPS = STEP_KEYS // عدد النقط في شريط التقدم
 const LAST = STEPS.length - 1
 
 const EMPTY = {
@@ -22,48 +24,48 @@ const EMPTY = {
 }
 
 // رسالة الخطأ لكل خطوة (فاضية = تمام)
-function check(step, f, photo) {
+function check(step, f, photo, t) {
   if (step === 0) {
-    if (f.n.trim().length < 3 || f.n.trim().split(/\s+/).length < 2) return 'اكتب الاسم بالكامل (اسمين على الأقل)'
-    if (!PHONE_RE.test(f.p)) return 'رقم الهاتف لازم يكون ١١ رقم ويبدأ بـ 01'
-    if (!f.gn) return 'اختار النوع'
-    if (!EMAIL_RE.test(f.e.trim())) return 'اكتب إيميل صح'
-    if (!f.b) return 'اختار تاريخ الميلاد'
-    if (!f.dn) return 'اختار الطائفة'
-    if (!f.g) return 'اختار المحافظة'
-    if (EGY[f.g]?.length && !f.m) return 'اختار المركز / الحي'
-    if (f.v.trim().length < 2) return 'اكتب القرية أو المنطقة'
-    if (!photo) return 'ارفع صورتك الشخصية'
+    if (f.n.trim().length < 3 || f.n.trim().split(/\s+/).length < 2) return t('jnErrName')
+    if (!PHONE_RE.test(f.p)) return t('jnErrPhone')
+    if (!f.gn) return t('jnErrGender')
+    if (!EMAIL_RE.test(f.e.trim())) return t('jnErrEmail')
+    if (!f.b) return t('jnErrDob')
+    if (!f.dn) return t('jnErrDenom')
+    if (!f.g) return t('jnErrGov')
+    if (EGY[f.g]?.length && !f.m) return t('jnErrDist')
+    if (f.v.trim().length < 2) return t('jnErrVillage')
+    if (!photo) return t('jnErrPhoto')
   }
   if (step === 1) {
-    if (!f.y) return 'اختار الفرقة'
-    if (!f.d) return 'اختار القسم'
-    if (!f.s2) return 'اختار الشعبة'
+    if (!f.y) return t('jnErrYear')
+    if (!f.d) return t('jnErrDept')
+    if (!f.s2) return t('jnErrSection')
     const yr = Number(f.j)
-    if (!Number.isInteger(yr) || yr < 2015 || yr > 2035) return 'سنة الانضمام لازم تكون بين 2015 و 2035'
-    if (f.s.trim().length < 2) return 'اكتب المهارات، أو اكتب "لا يوجد"'
+    if (!Number.isInteger(yr) || yr < 2015 || yr > 2035) return t('jnErrJoinYear')
+    if (f.s.trim().length < 2) return t('jnErrSkills')
   }
   if (step === 2 && !f.nh) {
-    if (!f.h1.trim()) return 'اكتب اسم السكن'
-    if (!f.h2.trim()) return 'اكتب وصف السكن'
-    if (!f.ln.trim()) return 'اكتب اسم صاحب السكن'
-    if (!PHONE_RE.test(f.lp)) return 'رقم صاحب السكن لازم يكون ١١ رقم'
+    if (!f.h1.trim()) return t('jnErrHomeName')
+    if (!f.h2.trim()) return t('jnErrHomeDesc')
+    if (!f.ln.trim()) return t('jnErrOwner')
+    if (!PHONE_RE.test(f.lp)) return t('jnErrOwnerPhone')
   }
   if (step === 3) {
-    if (f.cn.trim().length < 3) return 'اكتب اسم أب الاعتراف'
-    if (!PHONE_RE.test(f.cp)) return 'رقم أب الاعتراف لازم يكون ١١ رقم'
-    if (!f.gt) return 'اختار مين نتواصل معاه'
-    if (!PHONE_RE.test(f.gp)) return 'رقم ولي الأمر لازم يكون ١١ رقم'
+    if (f.cn.trim().length < 3) return t('jnErrConf')
+    if (!PHONE_RE.test(f.cp)) return t('jnErrConfPhone')
+    if (!f.gt) return t('jnErrGuard')
+    if (!PHONE_RE.test(f.gp)) return t('jnErrGuardPhone')
   }
-  if (step === 4 && !f.ok) return 'اقرأ القواعد لآخرها ووافق عليها'
+  if (step === 4 && !f.ok) return t('jnErrRules')
   return ''
 }
 
 function explain(err) {
-  if (err?.code === '23505') return 'انت متسجل في الأسرة قبل كده، مش محتاج تسجل تاني'
+  if (err?.code === '23505') return t('jnErrDup')
   const m = String(err?.message || err || '')
-  if (/row-level|policy/i.test(m)) return 'التسجيل مش متفعّل على قاعدة البيانات دلوقتي. كلم أمين الأسرة.'
-  return 'حصلت مشكلة وإحنا بنسجل. جرب تاني.'
+  if (/row-level|policy/i.test(m)) return t('jnErrRls')
+  return t('jnErrGeneric')
 }
 
 // القاعدة بتتكتب بـ <br> في النص الأصلي، بنحولها لسطر جديد
@@ -74,6 +76,7 @@ function RuleText({ text }) {
 }
 
 export default function Join({ onNotify, onDone }) {
+  const { t } = useStore()
   const [f, setF] = useState(EMPTY)
   const [step, setStep] = useState(0)
   const [photo, setPhoto] = useState(null)
@@ -91,7 +94,7 @@ export default function Join({ onNotify, onDone }) {
   const setVal = (k, v) => setF((x) => ({ ...x, [k]: v }))
 
   function next() {
-    const msg = check(step, f, photo)
+    const msg = check(step, f, photo, t)
     if (msg) return setError(msg)
     setError('')
     if (step + 1 === LAST) rulesStart.current = Date.now()
@@ -106,7 +109,7 @@ export default function Join({ onNotify, onDone }) {
   function pickPhoto(e) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > MAX_PHOTO) return setError('الصورة أكبر من ٥ ميجا، اختار صورة أصغر')
+    if (file.size > MAX_PHOTO) return setError(t('jnErrPhotoSize'))
     setError('')
     setPhoto(file)
   }
@@ -162,7 +165,7 @@ export default function Join({ onNotify, onDone }) {
     try {
       await registerMember(row, photo)
       setDone(true)
-      onNotify?.('وصل تسجيلك')
+      onNotify?.(t('jnReceived'))
     } catch (err) {
       setError(explain(err))
     } finally {
@@ -177,11 +180,11 @@ export default function Join({ onNotify, onDone }) {
           <span className="empty-ico" style={{ margin: '0 auto 14px' }}>
             <Icon name="check" />
           </span>
-          <h1 className="title" style={{ fontSize: 24 }}>وصل تسجيلك</h1>
+          <h1 className="title" style={{ fontSize: 24 }}>{t('jnReceivedTitle')}</h1>
           <p className="muted" style={{ margin: '10px 0 22px' }}>
-            الأمين هيراجع بياناتك. بعد كده تقدر تدخل بإيميلك وتشوف بياناتك وتعدّلها من صفحة "بياناتي".
+            {t('jnReceivedText')}
           </p>
-          <button type="button" className="btn btn-p" onClick={onDone}>الرئيسية</button>
+          <button type="button" className="btn btn-p" onClick={onDone}>{t('home')}</button>
         </div>
       </div>
     )
@@ -191,7 +194,7 @@ export default function Join({ onNotify, onDone }) {
 
   return (
     <div className="scroll">
-      <Head eyebrow={`الخطوة ${step + 1} من ${STEPS.length} · ${STEPS[step]}`} title="التسجيل في الأسرة" />
+      <Head eyebrow={`${t('jnStep')} ${step + 1} ${t('jnOf')} ${STEPS.length} · ${t(STEP_KEYS[step])}`} title={t('jnTitle')} />
 
       <div className="row gap8" aria-hidden="true" style={{ marginBottom: 18 }}>
         {STEPS.map((_, i) => (
@@ -223,53 +226,53 @@ export default function Join({ onNotify, onDone }) {
 
         {step === 0 && (
           <>
-            <Field label="الاسم بالكامل" htmlFor="j-n">
+            <Field label={t('jnName')} htmlFor="j-n">
               <input id="j-n" className="input" value={f.n} onChange={set('n')} autoComplete="name" />
             </Field>
-            <Field label="رقم الهاتف" htmlFor="j-p" hint="١١ رقم">
+            <Field label={t('jnPhone')} htmlFor="j-p" hint={t('jn11')}>
               <input id="j-p" className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={f.p} onChange={set('p')} placeholder="01XXXXXXXXX" autoComplete="tel" />
             </Field>
-            <Field label="النوع">
+            <Field label={t('jnGender')}>
               <Seg options={[['female', 'بنت'], ['male', 'ولد']]} value={f.gn} onChange={(v) => setVal('gn', v)} />
             </Field>
-            <Field label="الإيميل" htmlFor="j-e" hint="هتدخل التطبيق بيه وتشوف بياناتك">
+            <Field label={t('jnEmail')} htmlFor="j-e" hint={t('jnEmailHint')}>
               <input id="j-e" className="input" type="email" dir="ltr" inputMode="email" value={f.e} onChange={set('e')} autoComplete="email" />
             </Field>
-            <Field label="تاريخ الميلاد">
+            <Field label={t('jnDob')}>
               <DobPicker value={f.b} onChange={(v) => setVal('b', v)} />
             </Field>
-            <Field label="الطائفة" htmlFor="j-dn">
+            <Field label={t('jnDenom')} htmlFor="j-dn">
               <Sel id="j-dn" value={f.dn} onChange={set('dn')} options={DENOMINATIONS} />
             </Field>
-            <Field label="المحافظة" htmlFor="j-g">
+            <Field label={t('jnGov')} htmlFor="j-g">
               <Sel
                 id="j-g"
                 value={f.g}
                 onChange={(e) => setF((x) => ({ ...x, g: e.target.value, m: '' }))}
                 options={GOVERNORATES}
-                placeholder="اختار المحافظة"
+                placeholder={t('jnGovPh')}
               />
             </Field>
-            <Field label="المركز / الحي" htmlFor="j-m">
+            <Field label={t('jnDist')} htmlFor="j-m">
               <Sel
                 id="j-m"
                 value={f.m}
                 onChange={set('m')}
                 options={EGY[f.g] || []}
-                placeholder={EGY[f.g]?.length ? 'اختار المركز / الحي' : 'اختار المحافظة الأول'}
+                placeholder={EGY[f.g]?.length ? t('jnDistPh') : t('jnGovFirst')}
                 disabled={!EGY[f.g]?.length}
               />
             </Field>
-            <Field label="القرية / المنطقة" htmlFor="j-v">
-              <input id="j-v" className="input" maxLength={80} value={f.v} onChange={set('v')} placeholder="اكتب اسم القرية أو المنطقة" />
+            <Field label={t('jnVillage')} htmlFor="j-v">
+              <input id="j-v" className="input" maxLength={80} value={f.v} onChange={set('v')} placeholder={t('jnVillagePh')} />
             </Field>
-            <Field label="صورة شخصية" hint="صورة واضحة للوش، أقل من ٥ ميجا">
+            <Field label={t('jnPhoto')} hint={t('jnPhotoHint')}>
               <div className="row gap12">
                 {preview && (
                   <img src={preview} alt="" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--gold)' }} />
                 )}
                 <label className="btn btn-d btn-sm">
-                  {photo ? 'غيّر الصورة' : 'اختار صورة'}
+                  {photo ? t('jnPhotoChange') : t('jnPhotoPick')}
                   <input type="file" accept="image/*" hidden onChange={pickPhoto} />
                 </label>
               </div>
@@ -279,22 +282,22 @@ export default function Join({ onNotify, onDone }) {
 
         {step === 1 && (
           <>
-            <Field label="الفرقة" htmlFor="j-y">
+            <Field label={t('jnYear')} htmlFor="j-y">
               <Sel id="j-y" value={f.y} onChange={set('y')} options={STUDY_YEARS} />
             </Field>
-            <Field label="القسم" htmlFor="j-d">
+            <Field label={t('jnDept')} htmlFor="j-d">
               <Sel id="j-d" value={f.d} onChange={set('d')} options={DEPARTMENTS} />
             </Field>
-            <Field label="الشعبة" htmlFor="j-s2">
+            <Field label={t('jnSection')} htmlFor="j-s2">
               <Sel id="j-s2" value={f.s2} onChange={set('s2')} options={SECTIONS} />
             </Field>
-            <Field label="سنة الانضمام للأسرة" htmlFor="j-j">
+            <Field label={t('jnJoinYear')} htmlFor="j-j">
               <input id="j-j" className="input" type="number" inputMode="numeric" min={2015} max={2035} value={f.j} onChange={set('j')} placeholder="2026" />
             </Field>
-            <Field label="شاركت قبل كده في خدمة أو لجنة؟">
+            <Field label={t('jnServed')}>
               <Seg options={[['لا', 'لا'], ['نعم', 'نعم']]} value={f.x} onChange={(v) => setVal('x', v)} />
             </Field>
-            <Field label="مهارات أو مواهب" htmlFor="j-sk" hint='تصميم، تصوير، ألحان، رياضة وغيرها. لو مفيش اكتب "لا يوجد"'>
+            <Field label={t('jnSkills')} htmlFor="j-sk" hint={t('jnSkillsHint')}>
               <input id="j-sk" className="input" value={f.s} onChange={set('s')} />
             </Field>
           </>
@@ -309,20 +312,20 @@ export default function Join({ onNotify, onDone }) {
                 onChange={(e) => setVal('nh', e.target.checked)}
                 style={{ accentColor: 'var(--gold)', width: 20, height: 20 }}
               />
-              <span>مش ساكن في سكن</span>
+              <span>{t('jnNoHome')}</span>
             </label>
             {!f.nh && (
               <>
-                <Field label="اسم السكن" htmlFor="j-h1">
-                  <input id="j-h1" className="input" maxLength={80} value={f.h1} onChange={set('h1')} placeholder="اسم السكن" />
+                <Field label={t('jnHomeName')} htmlFor="j-h1">
+                  <input id="j-h1" className="input" maxLength={80} value={f.h1} onChange={set('h1')} placeholder={t('jnHomeName')} />
                 </Field>
-                <Field label="وصف السكن" htmlFor="j-h2">
-                  <input id="j-h2" className="input" maxLength={200} value={f.h2} onChange={set('h2')} placeholder="العنوان أو أي وصف يوضحه" />
+                <Field label={t('jnHomeDesc')} htmlFor="j-h2">
+                  <input id="j-h2" className="input" maxLength={200} value={f.h2} onChange={set('h2')} placeholder={t('jnHomeDescPh')} />
                 </Field>
-                <Field label="اسم صاحب السكن" htmlFor="j-ln">
+                <Field label={t('jnOwner')} htmlFor="j-ln">
                   <input id="j-ln" className="input" maxLength={80} value={f.ln} onChange={set('ln')} />
                 </Field>
-                <Field label="رقم صاحب السكن" htmlFor="j-lp" hint="١١ رقم">
+                <Field label={t('jnOwnerPhone')} htmlFor="j-lp" hint={t('jn11')}>
                   <input id="j-lp" className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={f.lp} onChange={set('lp')} placeholder="01XXXXXXXXX" />
                 </Field>
               </>
@@ -332,16 +335,16 @@ export default function Join({ onNotify, onDone }) {
 
         {step === 3 && (
           <>
-            <Field label="اسم أب الاعتراف" htmlFor="j-cn">
-              <input id="j-cn" className="input" maxLength={80} value={f.cn} onChange={set('cn')} placeholder="أبونا ..." />
+            <Field label={t('jnConf')} htmlFor="j-cn">
+              <input id="j-cn" className="input" maxLength={80} value={f.cn} onChange={set('cn')} placeholder={t('jnConfPh')} />
             </Field>
-            <Field label="رقم أب الاعتراف" htmlFor="j-cp" hint="١١ رقم">
+            <Field label={t('jnConfPhone')} htmlFor="j-cp" hint={t('jn11')}>
               <input id="j-cp" className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={f.cp} onChange={set('cp')} placeholder="01XXXXXXXXX" />
             </Field>
-            <Field label="مين نتواصل معاه في الطوارئ؟" htmlFor="j-gt">
+            <Field label={t('jnGuard')} htmlFor="j-gt">
               <Sel id="j-gt" value={f.gt} onChange={set('gt')} options={GUARDIANS} />
             </Field>
-            <Field label="رقم ولي الأمر" htmlFor="j-gp" hint="١١ رقم">
+            <Field label={t('jnGuardPhone')} htmlFor="j-gp" hint={t('jn11')}>
               <input id="j-gp" className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={f.gp} onChange={set('gp')} placeholder="01XXXXXXXXX" />
             </Field>
           </>
@@ -349,7 +352,7 @@ export default function Join({ onNotify, onDone }) {
 
         {step === LAST && (
           <>
-            <p className="muted" style={{ margin: 0 }}>٥ قواعد قصيرة. اقراهم كلهم لآخرهم، وبعدين وافق عليهم.</p>
+            <p className="muted" style={{ margin: 0 }}>{t('jnRulesIntro')}</p>
             <div
               ref={rulesRef}
               onScroll={(e) => checkRulesEnd(e.currentTarget)}
@@ -369,10 +372,10 @@ export default function Join({ onNotify, onDone }) {
               ))}
             </div>
             {!reachedEnd && (
-              <p className="small" style={{ margin: 0, fontWeight: 700 }}>⬇️ كمّل لآخر القواعد عشان تقدر توافق</p>
+              <p className="small" style={{ margin: 0, fontWeight: 700 }}>{t('jnRulesScroll')}</p>
             )}
             <p className="small muted" style={{ margin: 0 }}>
-              الالتزام بالقواعد: في حال عدم التزام أي شخص بقواعد الأسرة، يقوم أب الأسرة والأمناء بعمل جلسة فردية معه لتقديم الإرشاد والتقييم الروحي.
+              {t('jnRulesCommit')}
             </p>
             <label className="card row gap12" style={{ padding: 14, cursor: reachedEnd ? 'pointer' : 'not-allowed', opacity: reachedEnd ? 1 : 0.6 }}>
               <input
@@ -382,7 +385,7 @@ export default function Join({ onNotify, onDone }) {
                 onChange={(e) => setVal('ok', e.target.checked)}
                 style={{ accentColor: 'var(--gold)', width: 20, height: 20 }}
               />
-              <span>قرأت قواعد الأسرة وأوافق عليها</span>
+              <span>{t('jnRulesAgree')}</span>
             </label>
           </>
         )}
@@ -391,15 +394,15 @@ export default function Join({ onNotify, onDone }) {
 
         <div className="row gap12">
           {step > 0 && (
-            <button type="button" className="btn btn-d" onClick={back} style={{ flex: 1 }}>رجوع</button>
+            <button type="button" className="btn btn-d" onClick={back} style={{ flex: 1 }}>{t('back')}</button>
           )}
           <button className="btn btn-p" type="submit" disabled={busy} style={{ flex: 2 }}>
-            {isLast ? (busy ? 'بنسجّل...' : 'موافق وأسجّل') : 'التالي'}
+            {isLast ? (busy ? t('jnBusy') : t('jnSubmit')) : t('jnNext')}
           </button>
         </div>
 
         {!isConfigured && (
-          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>وضع تجريبي: التسجيل مش هيتحفظ</p>
+          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{t('jnDemo')}</p>
         )}
       </form>
     </div>
