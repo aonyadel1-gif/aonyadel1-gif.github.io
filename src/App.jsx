@@ -3,6 +3,7 @@ import { useStore } from './lib/store.jsx'
 import Dock from './components/Dock.jsx'
 import { Icon, Logo, Skeleton, Toast } from './components/ui.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
+import { startMemberSession } from './lib/data.js'
 import Home from './screens/Home.jsx'
 import Gate from './screens/Gate.jsx'
 
@@ -76,6 +77,8 @@ function AppInner() {
   const [tab, setTab] = useState('home')
   const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
   const [authStep, setAuthStep] = useState('welcome')
+  const [starting, setStarting] = useState(false)
+  const [startErr, setStartErr] = useState('')
   const [email, setEmail] = useState('')
   const [sheet, setSheet] = useState(false)
   const [toast, setToast] = useState(null)
@@ -163,7 +166,22 @@ function AppInner() {
     return (
       <div className="shell">
         {authStep === 'welcome' && (
-          <Welcome onStart={() => go({ authStep: 'signin' })} />
+          <Welcome
+            busy={starting}
+            error={startErr}
+            onStart={async () => {
+              setStarting(true)
+              setStartErr('')
+              try {
+                await startMemberSession()
+              } catch {
+                setStartErr('تعذر البدء. تأكد من الإنترنت وحاول مرة أخرى.')
+              } finally {
+                setStarting(false)
+              }
+            }}
+            onStaff={() => go({ authStep: 'signin' })}
+          />
         )}
         {authStep === 'signin' && (
           <SignIn

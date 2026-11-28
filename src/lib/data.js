@@ -93,3 +93,13 @@ export async function adminPasswordLogin(email, password) {
 export function adminPanelUrl() {
   return import.meta.env.VITE_ADMIN_URL || ''
 }
+
+// بداية الدخول للأعضاء: جلسة مجهولة على الجهاز، وبعدها الاسم + الموبايل يربطوها بالعضوية
+export async function startMemberSession() {
+  if (!isConfigured || !supabase) return { ok: true, demo: true }
+  const { data } = await supabase.auth.getSession()
+  if (data.session) return { ok: true, demo: false }
+  const { error } = await supabase.auth.signInAnonymously()
+  if (error) throw error
+  return { ok: true, demo: false }
+}

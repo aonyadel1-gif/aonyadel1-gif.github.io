@@ -364,6 +364,7 @@ export const EXTRA_EN = {
 "من \"حسابي\" تقدر تشوف بياناتك وتعدّلها، وتتابع الفعاليات والجروبات.": "From \"My account\" you can view and edit your info, and follow events and groups.",
 "التالي": "Next",
 "حسناً، لنبدأ": "OK, let's start",
+"دخول الأمناء": "Staff sign-in",
 "اكتب إيميل صح": "Enter a valid email",
 "الكود غير صحيح أو انتهت صلاحيته.": "The code is wrong or expired.",
 "تعذر إرسال الكود. تأكد من البريد وحاول مرة أخرى بعد قليل.": "We couldn't send the code. Check the email and try again shortly.",

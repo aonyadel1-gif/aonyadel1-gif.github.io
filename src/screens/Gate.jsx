@@ -1,11 +1,20 @@
 import { useState, lazy, Suspense } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { useMe, linkMyMemberChecked } from '../lib/member.js'
+import { useMe, memberEnter } from '../lib/member.js'
 import { Logo } from '../components/ui.jsx'
 import { FAMILY_GROUPS } from '../lib/groups.js'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
 
 const Join = lazy(() => import('./Join.jsx'))
+
+const ENTER_MSG = {
+  not_found: 'لم نعثر على عضو بهذا الاسم والرقم. تأكد من كتابتهما كما سجلتهما، أو تواصل مع أمين الأسرة.',
+  locked: 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+  already_linked: 'هذا الجهاز مرتبط بعضوية أخرى. اضغط خروج ثم حاول مرة أخرى.',
+  bad_phone: 'اكتب رقم الموبايل كاملاً (11 رقماً)',
+  bad_name: 'اكتب اسمك بالكامل',
+  no_session: 'اضغط خروج ثم ابدأ من جديد',
+}
 
 function Shell({ children }) {
   return (
@@ -81,7 +90,7 @@ export default function Gate({ children }) {
     return (
       <div className="shell">
         <Suspense fallback={null}>
-          <Join onNotify={(t) => setMsg(t)} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك كما سجلتهما لنربط حسابك.'); setMode('link') }} />
+          <Join onNotify={(t) => setMsg(t)} onRegistered={async (r) => { try { await memberEnter(r.phone, r.name) } catch { /* يدخل بالاسم والرقم يدوياً */ } reload() }} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك لندخلك.'); setMode('link') }} />
         </Suspense>
       </div>
     )
@@ -94,10 +103,11 @@ export default function Gate({ children }) {
     setBusy(true)
     setMsg('')
     try {
-      await linkMyMemberChecked(phone, name)
-      reload()
-    } catch (err) {
-      setMsg(String(err?.message || '').replace(/^.*?:\s*/, '') || 'حصلت مشكلة، حاول مرة أخرى')
+      const r = await memberEnter(phone, name)
+      if (r === 'ok') reload()
+      else setMsg(ENTER_MSG[r] || 'تعذر الدخول، حاول مرة أخرى')
+    } catch {
+      setMsg('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى')
     } finally {
       setBusy(false)
     }
@@ -109,7 +119,7 @@ export default function Gate({ children }) {
         <div className="card" style={{ padding: 18 }}>
           <p className="h3" style={{ margin: '0 0 6px' }}>هل أنت مسجّل في الأسرة؟</p>
           <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-            إن سبق أن سجلت، فاكتب اسمك ورقم هاتفك كما سجلتهما لنربط حسابك.
+            اكتب اسمك ورقم هاتفك كما سجلتهما لتدخل. إن لم تسجل بعد فاضغط على التسجيل.
           </p>
         </div>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />

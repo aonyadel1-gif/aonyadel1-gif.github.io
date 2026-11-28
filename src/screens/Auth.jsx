@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { sendOtp, verifyOtp } from '../lib/data.js'
 import { Logo, Icon } from '../components/ui.jsx'
 
-export function Welcome({ onStart }) {
+export function Welcome({ onStart, onStaff, busy, error }) {
   const { t, lang, setLang } = useStore()
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column', padding: '0 26px 36px' }}>
@@ -23,7 +23,9 @@ export function Welcome({ onStart }) {
       </div>
 
       <div className="stack gap12">
-        <button className="btn btn-p" type="button" onClick={onStart}>{t('startNow')}</button>
+        {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0, textAlign: 'center' }} role="alert">{error}</p>}
+        <button className="btn btn-p" type="button" disabled={busy} onClick={onStart}>{t('startNow')}</button>
+        {onStaff && <button className="btn btn-ghost btn-sm" type="button" onClick={onStaff}>{t('دخول الأمناء')}</button>}
       </div>
     </div>
   )
@@ -113,7 +115,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
             />
           </div>
         )}
-        <p className="small muted" style={{ margin: 0, textAlign: 'center', lineHeight: 1.8 }}>بعد التحقق من بريدك سنطلب منك اسمك ورقم هاتفك لتأكيد عضويتك.</p>
+        <p className="small muted" style={{ margin: 0, textAlign: 'center', lineHeight: 1.8 }}>هذا الدخول لأمناء الأسرة فقط. الأعضاء يدخلون بالاسم ورقم الهاتف من الصفحة الأولى.</p>
         {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0 }} role="alert">{error}</p>}
         <button className="btn btn-p" type="submit" disabled={busy}>
           {stage === 'email' ? t('sendCode') : t('verify')}

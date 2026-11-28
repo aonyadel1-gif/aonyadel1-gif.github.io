@@ -98,3 +98,11 @@ export async function linkMyMemberChecked(phone, name) {
   if (error) throw error
   return { demo: false }
 }
+
+// الدخول بالاسم + الموبايل بس (بجلسة مجهولة على الجهاز). الدالة بترجع كلمة حالة: ok / not_found / locked ...
+export async function memberEnter(phone, name) {
+  if (!isConfigured || !supabase) return 'ok'
+  const { data, error } = await supabase.rpc('member_enter', { p_phone: phone, p_name: name })
+  if (error) throw error
+  return String(data || '')
+}

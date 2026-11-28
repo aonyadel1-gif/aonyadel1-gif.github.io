@@ -75,7 +75,7 @@ function RuleText({ text }) {
   ))
 }
 
-export default function Join({ onNotify, onDone }) {
+export default function Join({ onNotify, onDone, onRegistered }) {
   const { t } = useStore()
   const [f, setF] = useState(EMPTY)
   const [step, setStep] = useState(0)
@@ -164,6 +164,7 @@ export default function Join({ onNotify, onDone }) {
 
     try {
       await registerMember(row, photo)
+      onRegistered?.({ name: row.full_name, phone: row.phone })
       setDone(true)
       onNotify?.(t('jnReceived'))
     } catch (err) {
