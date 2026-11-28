@@ -53,7 +53,7 @@ export default function Assistant({ onBack, onOpen }) {
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' }}>
       <Head eyebrow={t('مساعد الأسرة')} title={t('مساعد الأسرة')} onBack={onBack} />
 
-      <div ref={listRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'grid', gap: 10, paddingBottom: 12 }}>
+      <div ref={listRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'grid', alignContent: 'start', gap: 10, paddingBottom: 12 }}>
         <div className="card" style={{ padding: 14, background: 'var(--gold-soft)' }}>
           <p className="small" style={{ margin: 0, color: 'var(--gold-text)', fontWeight: 600 }}>
             {t('اسأل عن التسجيل، الدخول، سؤال اليوم، الفعاليات، أو أي حاجة في التطبيق.')}
