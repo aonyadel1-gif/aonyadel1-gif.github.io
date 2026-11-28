@@ -1,3 +1,5 @@
+import { EXTRA_EN } from './i18n-extra'
+
 // كل النصوص هنا. الإنجليزي بيتعرض لما اللغة تبقى EN.
 const dict = {
   ar: {
@@ -551,7 +553,7 @@ const dict = {
 export function makeT(lang) {
   const d = dict[lang] || dict.ar
   return (key, ...args) => {
-    let s = d[key] ?? dict.ar[key] ?? key
+    let s = d[key] ?? dict.ar[key] ?? (lang === 'en' ? EXTRA_EN[key] : null) ?? key
     args.forEach((a, i) => {
       s = s.replaceAll(`{${i}}`, String(a))
     })

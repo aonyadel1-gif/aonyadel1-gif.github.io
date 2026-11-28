@@ -47,7 +47,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
 
   async function sendCode(e) {
     e.preventDefault()
-    if (!validEmail) return setError('اكتب إيميل صح')
+    if (!validEmail) return setError(t('اكتب إيميل صح'))
     setBusy(true)
     setError('')
     try {
@@ -55,7 +55,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
       setStage('code')
       onNotify(t('codeSent'))
     } catch {
-      setError('ماقدرناش نبعت الكود. اتأكد من الإيميل وحاول تاني بعد شوية.')
+      setError(t('ماقدرناش نبعت الكود. اتأكد من الإيميل وحاول تاني بعد شوية.'))
     } finally {
       setBusy(false)
     }
@@ -68,7 +68,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
     try {
       await verifyOtp(email.trim(), code.trim())
     } catch {
-      setError('الكود مش صح أو انتهت صلاحيته.')
+      setError(t('الكود مش صح أو انتهت صلاحيته.'))
     } finally {
       setBusy(false)
     }
@@ -133,7 +133,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
 
       {!isConfigured && (
         <p className="small muted" style={{ textAlign: 'center', marginTop: 20 }}>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={enterDemo}>معاينة كعضو (تجريبي)</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={enterDemo}>{t('معاينة كعضو (تجريبي)')}</button>
         </p>
       )}
     </div>

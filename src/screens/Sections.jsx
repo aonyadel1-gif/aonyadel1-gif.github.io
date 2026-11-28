@@ -32,14 +32,14 @@ export function About({ onBack }) {
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         <img src={oldMedia(COVER)} alt={t('aboutTitle')} loading="lazy" style={{ width: '100%', display: 'block' }} />
         <p className="small muted" style={{ textAlign: 'center', margin: '8px 0 0', paddingBottom: 10 }}>
-          برعاية مطرانية الأقباط الأرثوذكس بأخميم وساقلته
+          {t('برعاية مطرانية الأقباط الأرثوذكس بأخميم وساقلته')}
         </p>
       </div>
       <div className="card" style={{ padding: 18, marginTop: 12 }}>
         {FACTS.map(([dt, dd]) => (
           <div key={dt} style={{ marginBottom: 12 }}>
-            <b>{dt}</b>
-            <p className="small muted" style={{ margin: '2px 0 0' }}>{dd}</p>
+            <b>{t(dt)}</b>
+            <p className="small muted" style={{ margin: '2px 0 0' }}>{t(dd)}</p>
           </div>
         ))}
       </div>
@@ -50,9 +50,9 @@ export function About({ onBack }) {
           <div key={l.name} className="card row" style={{ padding: 12, alignItems: 'center', gap: 12 }}>
             <img src={oldMedia(l.img)} alt={l.name} loading="lazy" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover' }} />
             <div>
-              <span className="small muted">{l.role}</span>
+              <span className="small muted">{t(l.role)}</span>
               <p className="h3" style={{ margin: 0 }} dir="ltr">{l.name}</p>
-              {l.sub && <p className="small muted" style={{ margin: 0 }}>{l.sub}</p>}
+              {l.sub && <p className="small muted" style={{ margin: 0 }}>{t(l.sub)}</p>}
             </div>
           </div>
         ))}
@@ -103,13 +103,11 @@ export function About({ onBack }) {
           </div>
         ))}
         <div className="card" style={{ padding: 16, background: 'var(--gold-soft)' }}>
-          <b>الالتزام بالقواعد</b>
+          <b>{t('الالتزام بالقواعد')}</b>
           <p className="small" style={{ margin: '6px 0 0' }}>
-            في حال عدم التزام أي شخص داخل الأسرة بقواعد الأسرة، يقوم أب الأسرة والأمناء بعمل جلسة فردية معه لتقديم الإرشاد والتقييم الروحي،
-            وبناءً على نتيجة التقييم يحق لأب الأسرة والأمناء اتخاذ الإجراءات المناسبة، والتي قد تشمل حرمان الشخص مؤقتاً من المشاركة في
-            الكرنفالات أو أيام الأسرة بشكل عام
+            {t('في حال عدم التزام أي شخص داخل الأسرة بقواعد الأسرة، يقوم أب الأسرة والأمناء بعمل جلسة فردية معه لتقديم الإرشاد والتقييم الروحي، وبناءً على نتيجة التقييم يحق لأب الأسرة والأمناء اتخاذ الإجراءات المناسبة، والتي قد تشمل حرمان الشخص مؤقتاً من المشاركة في الكرنفالات أو أيام الأسرة بشكل عام')}
           </p>
-          <p className="small" style={{ margin: '8px 0 0', textAlign: 'center' }}>وعلى ابن الطاعة تحل البركة ❤️</p>
+          <p className="small" style={{ margin: '8px 0 0', textAlign: 'center' }}>{t('وعلى ابن الطاعة تحل البركة ❤️')}</p>
         </div>
       </div>
     </div>
@@ -136,7 +134,7 @@ export function First({ onBack, onJoin }) {
   return (
     <div className="scroll">
       <Head eyebrow={t('firstTitle')} title={t('firstTitle')} onBack={onBack} />
-      <p className="small muted" style={{ marginTop: 0 }}>التسجيل في 5 خطوات بسيطة، ومش هياخد أكتر من 5 دقايق</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{t('التسجيل في 5 خطوات بسيطة، ومش هياخد أكتر من 5 دقايق')}</p>
       <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
         {STEPS.map(([b, p], i) => (
           <li key={i} className="card row" style={{ padding: 14, gap: 12, alignItems: 'flex-start' }}>
@@ -155,22 +153,22 @@ export function First({ onBack, onJoin }) {
               {i + 1}
             </span>
             <div>
-              <b>{b}</b>
-              <p className="small muted" style={{ margin: '4px 0 0' }}>{p}</p>
+              <b>{t(b)}</b>
+              <p className="small muted" style={{ margin: '4px 0 0' }}>{t(p)}</p>
             </div>
           </li>
         ))}
       </ol>
       {onJoin && (
         <button type="button" className="btn btn-gold" style={{ width: '100%', marginTop: 14 }} onClick={onJoin}>
-          ابدأ التسجيل دلوقتي
+          {t('ابدأ التسجيل دلوقتي')}
         </button>
       )}
       <div style={{ display: 'grid', gap: 8, margin: '16px 0 20px' }}>
         {FAQ.map(([q, a]) => (
           <details key={q} className="card" style={{ padding: 14 }}>
-            <summary style={{ cursor: 'pointer' }}><b>{q}</b></summary>
-            <p className="small muted" style={{ margin: '8px 0 0' }}>{a}</p>
+            <summary style={{ cursor: 'pointer' }}><b>{t(q)}</b></summary>
+            <p className="small muted" style={{ margin: '8px 0 0' }}>{t(a)}</p>
           </details>
         ))}
       </div>
@@ -180,20 +178,21 @@ export function First({ onBack, onJoin }) {
 
 /* ---------- تواصل معنا ---------- */
 function PhoneCard({ title, num, onNotify, copiedMsg }) {
+  const { t } = useStore()
   const fmt = '+20 ' + num.slice(2).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')
   return (
     <div className="card" style={{ padding: 16, textAlign: 'center' }}>
       <p className="h3" style={{ margin: 0 }}>{title}</p>
       <p style={{ margin: '6px 0 10px', fontWeight: 700, letterSpacing: 1 }} dir="ltr">{fmt}</p>
       <div className="row gap8" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
-        <a className="btn btn-gold btn-sm" href={`https://wa.me/${num}`} target="_blank" rel="noopener noreferrer">واتساب</a>
-        <a className="btn btn-soft btn-sm" href={`tel:+${num}`}>اتصال</a>
+        <a className="btn btn-gold btn-sm" href={`https://wa.me/${num}`} target="_blank" rel="noopener noreferrer">{t('واتساب')}</a>
+        <a className="btn btn-soft btn-sm" href={`tel:+${num}`}>{t('اتصال')}</a>
         <button
           type="button"
           className="btn btn-soft btn-sm"
           onClick={() => navigator.clipboard?.writeText('+' + num).then(() => onNotify?.(copiedMsg))}
         >
-          نسخ الرقم
+          {t('نسخ الرقم')}
         </button>
       </div>
     </div>
@@ -207,17 +206,17 @@ export function Contact({ onBack, onNotify }) {
       <Head eyebrow={t('contactTitle')} title={t('contactTitle')} onBack={onBack} />
       <div style={{ display: 'grid', gap: 10, paddingBottom: 20 }}>
         <div className="card" style={{ padding: 16, textAlign: 'center' }}>
-          <p className="h3" style={{ margin: 0 }}>صفحة الأسرة على فيسبوك</p>
+          <p className="h3" style={{ margin: 0 }}>{t('صفحة الأسرة على فيسبوك')}</p>
           <p className="small muted" style={{ margin: '6px 0 10px' }} dir="ltr">Ava Mina Family</p>
-          <a className="btn btn-gold btn-sm" href={FACEBOOK} target="_blank" rel="noopener noreferrer">افتح الصفحة</a>
+          <a className="btn btn-gold btn-sm" href={FACEBOOK} target="_blank" rel="noopener noreferrer">{t('افتح الصفحة')}</a>
         </div>
         <div className="card" style={{ padding: 16, textAlign: 'center' }}>
-          <p className="h3" style={{ margin: 0 }}>الجروب الرسمي للأسرة</p>
-          <p className="small muted" style={{ margin: '6px 0 10px' }}>واتساب</p>
-          <a className="btn btn-gold btn-sm" href={GROUP_MAIN} target="_blank" rel="noopener noreferrer">انضم للجروب</a>
+          <p className="h3" style={{ margin: 0 }}>{t('الجروب الرسمي للأسرة')}</p>
+          <p className="small muted" style={{ margin: '6px 0 10px' }}>{t('واتساب')}</p>
+          <a className="btn btn-gold btn-sm" href={GROUP_MAIN} target="_blank" rel="noopener noreferrer">{t('انضم للجروب')}</a>
         </div>
-        <PhoneCard title="رقم الأسرة" num={FAMILY_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />
-        <PhoneCard title="أبونا ديفيد، راعي الأسرة" num={PRIEST_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />
+        <PhoneCard title={t('رقم الأسرة')} num={FAMILY_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />
+        <PhoneCard title={t('أبونا ديفيد، راعي الأسرة')} num={PRIEST_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />
       </div>
     </div>
   )
@@ -247,7 +246,7 @@ export function Gallery({ onBack }) {
           <img src={oldMedia(GALLERY[open])} alt="" style={{ maxWidth: '92%', maxHeight: '82%', borderRadius: 12 }} />
           <button
             type="button"
-            aria-label="السابقة"
+            aria-label={t('السابقة')}
             style={{ position: 'absolute', insetInlineStart: 12, top: '50%', fontSize: 32, color: '#fff', background: 'none', border: 0 }}
             onClick={(e) => { e.stopPropagation(); setOpen((open + GALLERY.length - 1) % GALLERY.length) }}
           >
@@ -255,7 +254,7 @@ export function Gallery({ onBack }) {
           </button>
           <button
             type="button"
-            aria-label="التالية"
+            aria-label={t('التالية')}
             style={{ position: 'absolute', insetInlineEnd: 12, top: '50%', fontSize: 32, color: '#fff', background: 'none', border: 0 }}
             onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % GALLERY.length) }}
           >

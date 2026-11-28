@@ -7,6 +7,7 @@ import { Head, List, useData } from './Main.jsx'
 // منقولة من التطبيق القديم: نفس أنواع الحقول والتحقق ورفع الملفات على member-photos.
 
 function Field({ q, value, onChange }) {
+  const { t } = useStore()
   const base = { id: q.id, name: q.id }
   const inputStyle = {
     width: '100%',
@@ -30,7 +31,7 @@ function Field({ q, value, onChange }) {
     case 'choice':
       return (
         <select {...base} style={inputStyle} value={value || ''} onChange={(e) => onChange(e.target.value)}>
-          <option value="">اختار</option>
+          <option value="">{t('اختار')}</option>
           {(q.options || []).map((o) => (
             <option key={o} value={o}>{o}</option>
           ))}
@@ -39,7 +40,7 @@ function Field({ q, value, onChange }) {
     case 'radio':
     case 'yesno':
     case 'rating': {
-      const opts = q.type === 'yesno' ? [['صح', '✅ صح'], ['غلط', '❌ غلط']] : q.type === 'rating' ? [1, 2, 3, 4, 5].map((n) => [String(n), `${n} ⭐`]) : (q.options || []).map((o) => [o, o])
+      const opts = q.type === 'yesno' ? [['صح', t('✅ صح')], ['غلط', t('❌ غلط')]] : q.type === 'rating' ? [1, 2, 3, 4, 5].map((n) => [String(n), `${n} ⭐`]) : (q.options || []).map((o) => [o, o])
       return (
         <div className="row gap8" style={{ flexWrap: 'wrap', marginTop: 6 }}>
           {opts.map(([v, lbl]) => (
@@ -90,23 +91,23 @@ function FormCard({ f, onNotify, t }) {
     for (const q of fields) {
       const v = values[q.id]
       if (q.type === 'image' || q.type === 'file') {
-        if (q.required && !v) { setMsg('ارفع: ' + q.label); return }
+        if (q.required && !v) { setMsg(t('ارفع: ') + q.label); return }
         if (v) {
-          if (v.size > 5 * 1024 * 1024) { setMsg('الملف كبير في: ' + q.label + ' (الحد 5 ميجا)'); return }
-          if (q.type === 'image' && !/^image\//.test(v.type)) { setMsg('ارفع صورة في: ' + q.label); return }
+          if (v.size > 5 * 1024 * 1024) { setMsg(t('الملف كبير في: ') + q.label + t(' (الحد 5 ميجا)')); return }
+          if (q.type === 'image' && !/^image\//.test(v.type)) { setMsg(t('ارفع صورة في: ') + q.label); return }
           files.push({ id: q.id, file: v })
         }
         continue
       }
       const vals = (Array.isArray(v) ? v : [v]).map((x) => String(x || '').trim()).filter(Boolean)
-      if (q.required && !vals.length) { setMsg('اكتب أو اختار: ' + q.label); return }
-      if (q.type === 'email' && vals.length && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals[0])) { setMsg('الإيميل مش صح في: ' + q.label); return }
-      if (q.type === 'phone' && vals.length && !/^[0-9+\s-]{6,20}$/.test(vals[0])) { setMsg('رقم التليفون مش صح في: ' + q.label); return }
-      if (q.type === 'number' && vals.length && isNaN(+vals[0])) { setMsg('الرقم مش صح في: ' + q.label); return }
+      if (q.required && !vals.length) { setMsg(t('اكتب أو اختار: ') + q.label); return }
+      if (q.type === 'email' && vals.length && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals[0])) { setMsg(t('الإيميل مش صح في: ') + q.label); return }
+      if (q.type === 'phone' && vals.length && !/^[0-9+\s-]{6,20}$/.test(vals[0])) { setMsg(t('رقم التليفون مش صح في: ') + q.label); return }
+      if (q.type === 'number' && vals.length && isNaN(+vals[0])) { setMsg(t('الرقم مش صح في: ') + q.label); return }
       answers[q.id] = q.type === 'multi' ? vals : vals[0] || ''
     }
     setBusy(true)
-    setMsg('جاري الإرسال...')
+    setMsg(t('جاري الإرسال...'))
     try {
       for (const it of files) {
         const ext = (it.file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
@@ -118,10 +119,10 @@ function FormCard({ f, onNotify, t }) {
       const { error } = await supabase.from('form_responses').insert({ form_id: f.id, answers })
       if (error) throw error
       setValues({})
-      setMsg('تم إرسال ردك، شكراً ✓')
-      onNotify?.('تم إرسال ردك، شكراً ✓')
+      setMsg(t('تم إرسال ردك، شكراً ✓'))
+      onNotify?.(t('تم إرسال ردك، شكراً ✓'))
     } catch (err) {
-      setMsg('ماتبعتش: ' + (err?.message || err))
+      setMsg(t('ماتبعتش: ') + (err?.message || err))
     } finally {
       setBusy(false)
     }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { EGY } from '../lib/egy.js'
+import { useStore } from '../lib/store.jsx'
 
 // خيارات الفورم: نفس القيم اللي في الموقع الحالي والداتابيز
 export const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -24,6 +25,7 @@ export function isoFrom(y, m, d) {
 
 // تاريخ الميلاد من ٣ قوائم، مفيش كتابة
 export function DobPicker({ value, onChange }) {
+  const { t } = useStore()
   const [p, setP] = useState(() => {
     if (!value) return { day: '', month: '', year: '' }
     const [y, m, d] = value.split('-').map(Number)
@@ -40,16 +42,16 @@ export function DobPicker({ value, onChange }) {
 
   return (
     <div className="row gap8">
-      <select className="select" aria-label="اليوم" value={p.day} onChange={pick('day')} style={{ flex: 1 }}>
-        <option value="">اليوم</option>
+      <select className="select" aria-label={t('اليوم')} value={p.day} onChange={pick('day')} style={{ flex: 1 }}>
+        <option value="">{t('اليوم')}</option>
         {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
       </select>
-      <select className="select" aria-label="الشهر" value={p.month} onChange={pick('month')} style={{ flex: 1.4 }}>
-        <option value="">الشهر</option>
-        {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+      <select className="select" aria-label={t('الشهر')} value={p.month} onChange={pick('month')} style={{ flex: 1.4 }}>
+        <option value="">{t('الشهر')}</option>
+        {MONTHS.map((m, i) => <option key={m} value={i + 1}>{t(m)}</option>)}
       </select>
-      <select className="select" aria-label="السنة" value={p.year} onChange={pick('year')} style={{ flex: 1.1 }}>
-        <option value="">السنة</option>
+      <select className="select" aria-label={t('السنة')} value={p.year} onChange={pick('year')} style={{ flex: 1.1 }}>
+        <option value="">{t('السنة')}</option>
         {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
       </select>
     </div>
@@ -66,10 +68,12 @@ export function Field({ label, htmlFor, hint, children }) {
   )
 }
 
-export function Sel({ id, value, onChange, options, placeholder = 'اختار', disabled }) {
+export function Sel({ id, value, onChange, options, placeholder, disabled }) {
+  const { t } = useStore()
+  const ph = placeholder || t('اختار')
   return (
     <select id={id} className="select" value={value} onChange={onChange} disabled={disabled}>
-      <option value="">{placeholder}</option>
+      <option value="">{ph}</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
   )

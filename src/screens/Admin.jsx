@@ -57,7 +57,7 @@ export function AdminGate({ onBack, onDone }) {
     } catch {
       setTries((n) => n + 1)
       setPassword('')
-      setError(tries + 1 >= MAX_TRIES ? 'اتقفل الدخول مؤقتاً. جرب بعد شوية.' : t('wrongLogin'))
+      setError(tries + 1 >= MAX_TRIES ? t('اتقفل الدخول مؤقتاً. جرب بعد شوية.') : t('wrongLogin'))
     } finally {
       setBusy(false)
     }
@@ -229,17 +229,17 @@ export function AdminPanel({ onBack }) {
           />
         </>
       ) : (
-        <EmptyState icon="shield" text="رابط لوحة الأمين لسه متظبطش (VITE_ADMIN_URL)." />
+        <EmptyState icon="shield" text={t('رابط لوحة الأمين لسه متظبطش (VITE_ADMIN_URL).')} />
       )}
 
       <PosterAdmin />
 
-      <p className="eyebrow" style={{ margin: '22px 0 10px' }}>الأقسام (22)</p>
+      <p className="eyebrow" style={{ margin: '22px 0 10px' }}>{t('الأقسام')} (22)</p>
       <ul className="stack gap12" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {SECTIONS.map(([emoji, label], i) => (
           <li key={label} className="card row gap12" style={{ padding: '12px 14px' }}>
             <span aria-hidden="true">{emoji}</span>
-            <span className="small" style={{ flex: 1 }}>{label}</span>
+            <span className="small" style={{ flex: 1 }}>{t(label)}</span>
             <span className="small muted" dir="ltr">{i + 1}</span>
           </li>
         ))}

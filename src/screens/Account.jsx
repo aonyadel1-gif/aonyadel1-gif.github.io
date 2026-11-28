@@ -18,7 +18,7 @@ function Row({ label, children }) {
 // ---------- حسابي ----------
 export function Account({ onBack, onSettings, onProfile, onNotify }) {
   const { t, session, signOut, isAdmin } = useStore()
-  const name = session?.user?.user_metadata?.full_name || 'أحمد سامي'
+  const name = session?.user?.user_metadata?.full_name || t('أحمد سامي')
   // TODO: الإعدادات دي بتتحفظ في جدول الأعضاء بعد ربط الحساب بالعضوية (my_member / link_my_member).
   const [prefs, setPrefs] = useState({ gov: false, phone: false, bday: true })
   const toggle = (k) => setPrefs((p) => ({ ...p, [k]: !p[k] }))
@@ -31,7 +31,7 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
         <span className="av" style={{ width: 52, height: 52 }}>{name.trim().charAt(0)}</span>
         <div style={{ minWidth: 0 }}>
           <p className="h3" style={{ margin: 0 }}>{name}</p>
-          <p className="small muted" style={{ margin: 0 }} dir="ltr">{session?.user?.email || (isConfigured ? '' : 'وضع تجريبي')}</p>
+          <p className="small muted" style={{ margin: 0 }} dir="ltr">{session?.user?.email || (isConfigured ? '' : t('وضع تجريبي'))}</p>
         </div>
       </section>
 
@@ -53,7 +53,7 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
 
       <div className="stack gap12 reveal d2" style={{ marginTop: 12 }}>
         <button type="button" className="btn btn-d" onClick={onProfile}>
-          <Icon name="user" size="sm" /> بياناتي
+          <Icon name="user" size="sm" /> {t('بياناتي')}
         </button>
         <button type="button" className="btn btn-d" onClick={onSettings}>
           <Icon name="gear" size="sm" /> {t('settings')}
@@ -202,15 +202,15 @@ export function Prayers({ onBack, onNotify }) {
 
   async function send(e) {
     e.preventDefault()
-    if (body.trim().length < 3) return setError('اكتب طلبك (٣ حروف على الأقل)')
-    if (body.length > 1500) return setError('الطلب طويل شوية، اختصره')
+    if (body.trim().length < 3) return setError(t('اكتب طلبك (٣ حروف على الأقل)'))
+    if (body.length > 1500) return setError(t('الطلب طويل شوية، اختصره'))
     setBusy(true)
     setError('')
     try {
       await submitPrayer({ body, name: name.trim(), anonymous: anon })
       setBody('')
       setName('')
-      onNotify?.('وصل طلبك للأمين')
+      onNotify?.(t('وصل طلبك للأمين'))
     } catch {
       setError(t('loadError'))
     } finally {

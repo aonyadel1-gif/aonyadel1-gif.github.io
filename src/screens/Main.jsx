@@ -205,7 +205,7 @@ export function Quiz({ onNotify }) {
     function pick(i) {
       if (choice !== null) return
       setChoice(i)
-      onNotify?.(i === q.correct ? '+10 نقاط · إجابة صح' : `الصح: ${q.options[q.correct]}`)
+      onNotify?.(i === q.correct ? t('+10 نقاط · إجابة صح') : `${t('الصح: ')}${q.options[q.correct]}`)
     }
 
     return (
@@ -242,7 +242,7 @@ export function Quiz({ onNotify }) {
     )
   }
 
-  const cat = (st.q && (DQ_CAT[st.q.category] || ['سؤال', '❓'])) || ['سؤال', '❓']
+  const cat = (st.q && (DQ_CAT[st.q.category] || [t('سؤال'), '❓'])) || [t('سؤال'), '❓']
   const opts = st.q?.options || []
   const res = st.result
 
@@ -259,7 +259,7 @@ export function Quiz({ onNotify }) {
       {st.phase === 'intro' && st.q && (
         <section className="card reveal d1 stack gap12" style={{ padding: 20 }}>
           <div className="row gap8">
-            <span className="tag">{cat[1]} {cat[0]}</span>
+            <span className="tag">{cat[1]} {t(cat[0])}</span>
             <span className="tag">{st.q.kind === 'tf' ? t('dqKindTf') : t('dqKindMcq')}</span>
           </div>
           <p className="small muted" style={{ margin: 0 }}>{t('dqRule')}</p>
@@ -301,7 +301,7 @@ export function Quiz({ onNotify }) {
       {st.phase === 'run' && st.q && (
         <section className="card reveal d1 stack gap16" style={{ padding: 20 }}>
           <div className="row between">
-            <span className="tag">{cat[1]} {cat[0]}</span>
+            <span className="tag">{cat[1]} {t(cat[0])}</span>
             <span className="tag" style={st.left <= 5 ? { background: 'var(--danger)', color: '#fff' } : undefined}>
               ⏱ {st.left}
             </span>
@@ -321,7 +321,7 @@ export function Quiz({ onNotify }) {
                 onClick={() => pickLive(i)}
                 style={{ padding: '14px 16px', textAlign: 'start', display: 'flex', gap: 10, alignItems: 'center' }}
               >
-                {st.q.kind !== 'tf' && <span className="tag">{DQ_LET[i]}</span>}
+                {st.q.kind !== 'tf' && <span className="tag">{t(DQ_LET[i])}</span>}
                 <span>{opt}</span>
               </button>
             ))}
@@ -333,7 +333,7 @@ export function Quiz({ onNotify }) {
       {st.phase === 'done' && st.q && (
         <section className="card reveal d1 stack gap16" style={{ padding: 20 }}>
           <div className="row gap8">
-            <span className="tag">{cat[1]} {cat[0]}</span>
+            <span className="tag">{cat[1]} {t(cat[0])}</span>
           </div>
           <p className="h3" style={{ margin: 0, lineHeight: 1.8 }}>{st.q.question}</p>
           <div className="stack gap12">
@@ -354,7 +354,7 @@ export function Quiz({ onNotify }) {
                     opacity: right || wrong ? 1 : 0.6,
                   }}
                 >
-                  {st.q.kind !== 'tf' && <span className="tag">{DQ_LET[i]}</span>}
+                  {st.q.kind !== 'tf' && <span className="tag">{t(DQ_LET[i])}</span>}
                   <span>{opt}</span>
                   {right && <span style={{ marginInlineStart: 'auto' }}>✓</span>}
                   {wrong && <span style={{ marginInlineStart: 'auto' }}>✗</span>}
@@ -458,7 +458,7 @@ export function Library() {
             aria-pressed={cat === id}
             onClick={() => setCat(id)}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -480,7 +480,7 @@ export function Library() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Icon name="play" size="sm" /> فتح
+                <Icon name="play" size="sm" /> {t('فتح')}
               </a>
             ) : null}
           </>
@@ -665,7 +665,7 @@ export function Search({ onBack }) {
         {res.status === 'ok' && q.trim() && res.data.length === 0 && <EmptyState icon="search" text={t('empty')} />}
         {res.data.map((it) => (
           <article key={it.id} className="card reveal" style={{ padding: 14 }}>
-            <span className="tag">{it.kind}</span>
+            <span className="tag">{t(it.kind)}</span>
             <p className="h3" style={{ margin: '8px 0 0' }}>{it.title}</p>
             {it.meta && <p className="small muted" style={{ margin: '4px 0 0' }}>{it.meta}</p>}
           </article>

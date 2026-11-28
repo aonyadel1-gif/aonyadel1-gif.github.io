@@ -7,9 +7,15 @@ import { Head, List, useData } from './Main.jsx'
 import { QZ } from '../lib/deut.js'
 import { useMe } from '../lib/member.js'
 
-// أرقام عربية للعرض
+// أرقام عربية للعرض (في الإنجليزي أرقام لاتينية)
 const AR_D = '٠١٢٣٤٥٦٧٨٩'
-const ar = (n) => String(n).replace(/\d/g, (d) => AR_D[+d])
+const ar = (n) => {
+  const s = String(n)
+  try {
+    if (localStorage.getItem('ava.lang') === 'en') return s
+  } catch {}
+  return s.replace(/\d/g, (d) => AR_D[+d])
+}
 
 // هوية الجهاز للتصويت والامتحان. نفس مفاتيح التطبيق القديم عشان حالة الناس تفضل محفوظة.
 function store(k, v) {
@@ -141,7 +147,7 @@ export function Poll({ onBack }) {
                         {o.place ? <span className="small muted"> · {o.place}</span> : null}
                         {voted ? ' ✓' : ''}
                       </span>
-                      <b>{ar(pc)}٪</b>
+                      <b>{ar(pc)}{t('٪')}</b>
                     </div>
                     <div style={{ height: 6, borderRadius: 6, background: 'var(--gold-soft)', marginTop: 8, overflow: 'hidden' }}>
                       <div
@@ -468,7 +474,7 @@ export function Exam({ onBack, embedded }) {
   if (done) {
     const pc = done.score / done.total
     const verdict =
-      pc === 1 ? 'ممتاز، كل إجاباتك صح 🎉' : pc >= 0.8 ? 'جميل جداً، ربنا يباركك' : pc >= 0.5 ? 'كويس، وبالمذاكرة هتبقى أحسن' : 'ولا يهمك، افتح سفر التثنية وذاكر وهتبقى أحسن'
+      pc === 1 ? t('ممتاز، كل إجاباتك صح 🎉') : pc >= 0.8 ? t('جميل جداً، ربنا يباركك') : pc >= 0.5 ? t('كويس، وبالمذاكرة هتبقى أحسن') : t('ولا يهمك، افتح سفر التثنية وذاكر وهتبقى أحسن')
     const wrong = done.res.filter((x) => !x.ok).length
     const shown = done.res.filter((x) => revFilter === 'all' || !x.ok)
     let last = ''
@@ -487,9 +493,9 @@ export function Exam({ onBack, embedded }) {
           </p>
           <p className="h3" style={{ margin: 0 }}>{verdict}</p>
           <div className="row gap8" style={{ justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
-            <span className="tag">اختيار من متعدد: {ar(done.sm)} / ١٥</span>
-            <span className="tag">صح وغلط: {ar(done.st)} / ١٥</span>
-            <span className="tag">الوقت: {ar(Math.floor(done.secs / 60))} د و{ar(done.secs % 60)} ث</span>
+            <span className="tag">{t('اختيار من متعدد')}: {ar(done.sm)} / {ar(15)}</span>
+            <span className="tag">{t('صح وغلط')}: {ar(done.st)} / {ar(15)}</span>
+            <span className="tag">{t('الوقت')}: {ar(Math.floor(done.secs / 60))} {t('د')} {t('و')}{ar(done.secs % 60)} {t('ث')}</span>
           </div>
           <p className="small muted" style={{ marginTop: 10 }}>
             {done.saved ? t('examSaved') : t('examNotSaved')}
@@ -505,18 +511,18 @@ export function Exam({ onBack, embedded }) {
         </div>
         <div style={{ display: 'grid', gap: 10, paddingBottom: 20 }}>
           {shown.map((x, i) => {
-            const head = x.p !== last ? ((last = x.p), <p key={'h' + i} className="eyebrow" style={{ margin: '8px 0 0' }}>{QPART[x.p]}</p>) : null
+            const head = x.p !== last ? ((last = x.p), <p key={'h' + i} className="eyebrow" style={{ margin: '8px 0 0' }}>{t(QPART[x.p])}</p>) : null
             return (
               <div key={i}>
                 {head}
                 <article className="card" style={{ padding: 14, borderInlineStart: `4px solid ${x.ok ? 'var(--ok, #2e7d32)' : 'var(--bad, #c62828)'}` }}>
                   <p className="h3" style={{ margin: 0, fontSize: 15 }}>{x.q}</p>
                   <p className="small" style={{ margin: '6px 0 0' }}>
-                    إجابتك: <b>{x.m || 'ما جاوبتش'}</b> {x.ok ? '✓' : '✗'}
+                    {t('إجابتك: ')}<b>{t(x.m || 'ما جاوبتش')}</b> {x.ok ? '✓' : '✗'}
                   </p>
                   {!x.ok && (
                     <p className="small" style={{ margin: '4px 0 0' }}>
-                      الإجابة الصح: <b>{x.r}</b>
+                      {t('الإجابة الصح: ')}<b>{t(x.r)}</b>
                     </p>
                   )}
                   <p className="small muted" style={{ margin: '4px 0 0' }}>{x.x}</p>
@@ -543,9 +549,9 @@ export function Exam({ onBack, embedded }) {
     return (
       <div className="scroll">
         <div className="row between" style={{ paddingTop: 20 }}>
-          <span className="small muted">{QPART[q.part]}</span>
+          <span className="small muted">{t(QPART[q.part])}</span>
           <span className="small muted">
-            سؤال {ar(qs.i + 1)} من {ar(total)}
+            {t('سؤال')} {ar(qs.i + 1)} {t('من')} {ar(total)}
           </span>
         </div>
         <div style={{ height: 6, borderRadius: 6, background: 'var(--gold-soft)', margin: '10px 0 18px', overflow: 'hidden' }}>
@@ -566,7 +572,7 @@ export function Exam({ onBack, embedded }) {
               }}
               onClick={() => pick(k)}
             >
-              {o}
+              {t(o)}
             </button>
           ))}
         </div>
@@ -585,7 +591,7 @@ export function Exam({ onBack, embedded }) {
           )}
         </div>
         <p className="small muted" style={{ textAlign: 'center', marginTop: 10 }}>
-          جاوبت على {ar(got)} من {ar(total)}
+          {t('جاوبت على')} {ar(got)} {t('من')} {ar(total)}
         </p>
         {msg && <p className="small" style={{ textAlign: 'center', color: 'var(--bad, #c62828)' }}>{msg}</p>}
       </div>
@@ -606,14 +612,14 @@ export function Exam({ onBack, embedded }) {
         <p className="small muted" style={{ margin: 0 }}>{t('examSub')}</p>
         <div className="row gap12" style={{ marginTop: 14, flexWrap: 'wrap', textAlign: 'center' }}>
           {[
-            ['٣٠', 'سؤال'],
-            ['١٥', 'اختيار من متعدد'],
-            ['١٥', 'صح وغلط'],
-            ['١', 'محاولة واحدة'],
+            [30, 'سؤال'],
+            [15, 'اختيار من متعدد'],
+            [15, 'صح وغلط'],
+            [1, 'محاولة واحدة'],
           ].map(([b, s]) => (
             <div key={s} style={{ flex: 1, minWidth: 90, padding: 10, borderRadius: 12, background: 'var(--gold-soft)' }}>
-              <b style={{ fontSize: 20 }}>{b}</b>
-              <p className="small muted" style={{ margin: 0 }}>{s}</p>
+              <b style={{ fontSize: 20 }}>{ar(b)}</b>
+              <p className="small muted" style={{ margin: 0 }}>{t(s)}</p>
             </div>
           ))}
         </div>

@@ -46,22 +46,23 @@ const ONB_STEPS = [
   { ico: '👤', h: 'كمّل بياناتك', p: 'من "حسابي" تقدر تشوف بياناتك وتعدّلها، وتتابع الفعاليات والجروبات.' },
 ]
 function Onboarding({ onDone }) {
+  const { t } = useStore()
   const [i, setI] = useState(0)
   const st = ONB_STEPS[i]
   const last = i === ONB_STEPS.length - 1
   return (
-    <div className="sheet-back" style={{ zIndex: 60, display: 'grid', placeItems: 'center' }} role="dialog" aria-modal="true" aria-label="الترحيب">
+    <div className="sheet-back" style={{ zIndex: 60, display: 'grid', placeItems: 'center' }} role="dialog" aria-modal="true" aria-label={t('الترحيب')}>
       <div className="card" style={{ maxWidth: 340, padding: 24, textAlign: 'center' }}>
         <div style={{ fontSize: 44 }}>{st.ico}</div>
-        <p className="h3" style={{ margin: '10px 0 4px' }}>{st.h}</p>
-        <p className="small muted" style={{ margin: 0 }}>{st.p}</p>
+        <p className="h3" style={{ margin: '10px 0 4px' }}>{t(st.h)}</p>
+        <p className="small muted" style={{ margin: 0 }}>{t(st.p)}</p>
         <div className="row gap8" style={{ justifyContent: 'center', margin: '14px 0' }}>
           {ONB_STEPS.map((_, k) => (
             <span key={k} style={{ width: 8, height: 8, borderRadius: '50%', background: k === i ? 'var(--gold)' : 'var(--gold-soft)' }} />
           ))}
         </div>
         <button type="button" className="btn btn-gold" style={{ width: '100%' }} onClick={() => (last ? onDone() : setI(i + 1))}>
-          {last ? 'تمام، يلا نبدأ' : 'اللي بعده'}
+          {last ? t('تمام، يلا نبدأ') : t('اللي بعده')}
         </button>
       </div>
     </div>
@@ -211,7 +212,7 @@ export default function App() {
     <div className="shell">
       {!isConfigured && (
         <div className="small muted" style={{ textAlign: 'center', padding: '4px 0', background: 'var(--gold-soft)', color: 'var(--gold-text)' }}>
-          وضع تجريبي: لسه مفيش إعدادات Supabase
+          {t('وضع تجريبي: لسه مفيش إعدادات Supabase')}
         </div>
       )}
       <div key={`${tab}-${current || ''}`} className="reveal" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
