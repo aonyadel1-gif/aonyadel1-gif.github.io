@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
+import { CertTool } from './certs.jsx'
 import { CrudTab, FormDialog, Item, Btn, Tag, Loading, useTable, ask, cairoDay, dt } from './kit.jsx'
 
 const EK = { meeting: 'اجتماع', trip: 'رحلة', carnival: 'كرنفال', day: 'يوم أسرة', service: 'خدمة', other: 'أخرى' }
@@ -123,7 +124,7 @@ export function CompsTab() {
           {c.status === 'closed' ? 'افتحها' : 'اقفلها'}
         </Btn>
       )}
-      header={<QuizResults />}
+      header={<><CertTool /><QuizResults /></>}
     />
   )
 }
