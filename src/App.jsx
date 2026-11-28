@@ -1,0 +1,190 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useStore } from './lib/store.jsx'
+import Dock from './components/Dock.jsx'
+import { Icon, Logo, Skeleton, Toast } from './components/ui.jsx'
+import { Welcome, SignIn } from './screens/Auth.jsx'
+import Home from './screens/Home.jsx'
+
+// الشاشات التانية بتتحمل لما الشخص يفتحها، عشان التطبيق يفتح أسرع على النت الضعيف
+const Quiz = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Quiz })))
+const Events = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Events })))
+const Library = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Library })))
+const Archive = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Archive })))
+const Search = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Search })))
+const Join = lazy(() => import('./screens/Join.jsx'))
+const Profile = lazy(() => import('./screens/Profile.jsx'))
+const Account = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Account })))
+const Settings = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Settings })))
+const Prayers = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Prayers })))
+const Birthdays = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Birthdays })))
+const AdminGate = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminGate })))
+const AdminPanel = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminPanel })))
+
+function ScreenFallback() {
+  return (
+    <div className="scroll" style={{ paddingTop: 24 }}>
+      <Skeleton rows={3} />
+    </div>
+  )
+}
+
+export default function App() {
+  const { t, isMember, isAdmin, ready, isConfigured } = useStore()
+  const [tab, setTab] = useState('home')
+  const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
+  const [authStep, setAuthStep] = useState('welcome')
+  const [email, setEmail] = useState('')
+  const [sheet, setSheet] = useState(false)
+  const [toast, setToast] = useState(null)
+  const [libraryVisible] = useState(false) // بيتحدد من إعدادات الأمين لاحقاً
+
+  // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
+  const navRef = useRef({ tab: 'home', stack: [], sheet: false, authStep: 'welcome' })
+  navRef.current = { tab, stack, sheet, authStep }
+  const apply = useCallback((n) => {
+    setTab(n.tab)
+    setStack(n.stack)
+    setSheet(n.sheet)
+    setAuthStep(n.authStep)
+  }, [])
+  const go = useCallback(
+    (patch, replace = false) => {
+      const next = { ...navRef.current, ...patch }
+      apply(next)
+      if (replace) window.history.replaceState(next, '')
+      else window.history.pushState(next, '')
+    },
+    [apply],
+  )
+  useEffect(() => {
+    window.history.replaceState(navRef.current, '')
+    const onPop = (e) => apply(e.state || { tab: 'home', stack: [], sheet: false, authStep: 'welcome' })
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [apply])
+
+  const push = useCallback((name) => go({ stack: [...navRef.current.stack, name] }), [go])
+  const back = useCallback(() => window.history.back(), [])
+  const pickTab = useCallback(
+    (id) => {
+      const n = navRef.current
+      if (id === n.tab && n.stack.length === 0 && !n.sheet) return
+      go({ tab: id, stack: [], sheet: false }, n.sheet)
+    },
+    [go],
+  )
+  const notify = useCallback((text) => setToast(text), [])
+
+  // بعد الدخول نحمّل باقي الشاشات في الخلفية، عشان تفتح فوراً لما الشخص يضغط
+  useEffect(() => {
+    if (!isMember) return
+    const id = setTimeout(() => {
+      import('./screens/Main.jsx')
+      import('./screens/Join.jsx')
+      import('./screens/Account.jsx')
+    }, 1500)
+    return () => clearTimeout(id)
+  }, [isMember])
+
+  if (!ready) {
+    return (
+      <div className="shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <Logo size={96} float ring />
+      </div>
+    )
+  }
+
+  // مش مسجل: ترحيب ودخول بس
+  if (!isMember) {
+    return (
+      <div className="shell">
+        {authStep === 'welcome' && (
+          <Welcome onStart={() => go({ authStep: 'signin' })} onHave={() => go({ authStep: 'signin' })} />
+        )}
+        {authStep === 'signin' && (
+          <SignIn
+            email={email}
+            setEmail={setEmail}
+            onBack={() => window.history.back()}
+            onNotify={notify}
+          />
+        )}
+        {toast && <Toast text={toast} onDone={() => setToast(null)} />}
+      </div>
+    )
+  }
+
+  const current = stack.at(-1)
+  let screen
+  if (current === 'settings') screen = <Settings onBack={back} onAdminEntry={() => push('adminGate')} onNotify={notify} />
+  else if (current === 'search') screen = <Search onBack={back} />
+  else if (current === 'events') screen = <Events onBack={back} />
+  else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />
+  else if (current === 'birthdays') screen = <Birthdays onBack={back} />
+  else if (current === 'library') screen = <Library onBack={back} />
+  else if (current === 'profile') screen = <Profile onBack={back} onNotify={notify} />
+  else if (current === 'account') screen = <Account onBack={back} onSettings={() => push('settings')} onProfile={() => push('profile')} onNotify={notify} />
+  else if (current === 'adminGate') screen = <AdminGate onBack={back} onDone={() => go({ stack: ['adminPanel'] }, true)} />
+  else if (current === 'adminPanel') screen = isAdmin ? <AdminPanel onBack={back} /> : null
+  else {
+    if (tab === 'home') screen = <Home onOpen={push} onNotify={notify} />
+    else if (tab === 'quiz') screen = <Quiz onNotify={notify} />
+    else if (tab === 'join') screen = <Join onNotify={notify} onDone={() => pickTab('home')} />
+    else if (tab === 'library') screen = <Library />
+    else if (tab === 'archive') screen = <Archive />
+  }
+
+  const showingOverlay = Boolean(current)
+
+  return (
+    <div className="shell">
+      {!isConfigured && (
+        <div className="small muted" style={{ textAlign: 'center', padding: '4px 0', background: 'var(--gold-soft)', color: 'var(--gold-text)' }}>
+          وضع تجريبي: لسه مفيش إعدادات Supabase
+        </div>
+      )}
+      <div key={`${tab}-${current || ''}`} className="reveal" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
+      </div>
+
+      {!showingOverlay && (
+        <Dock
+          active={tab}
+          onTab={pickTab}
+          onMore={() => go({ sheet: true })}
+          libraryVisible={libraryVisible}
+        />
+      )}
+
+      {sheet && (
+        <>
+          <div className="sheet-back" onClick={() => window.history.back()} />
+          <div className="sheet" role="dialog" aria-label={t('more')}>
+            <div className="sheet-grip" />
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'prayers'] }, true)}>
+              <Icon name="pray" /> {t('prayers')}
+            </button>
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'events'] }, true)}>
+              <Icon name="calendar" /> {t('upcoming')}
+            </button>
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'birthdays'] }, true)}>
+              <Icon name="cake" /> {t('birthdays')}
+            </button>
+            <button type="button" className="menu-item" onClick={() => pickTab('archive')}>
+              <Icon name="archive" /> {t('archive')}
+            </button>
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'search'] }, true)}>
+              <Icon name="search" /> {t('search')}
+            </button>
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'account'] }, true)}>
+              <Icon name="user" /> {t('account')}
+            </button>
+          </div>
+        </>
+      )}
+
+      {toast && <Toast text={toast} onDone={() => setToast(null)} />}
+    </div>
+  )
+}
+
