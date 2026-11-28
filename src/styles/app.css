@@ -529,8 +529,12 @@ button {
   bottom: 0;
   background: var(--surface);
   border-radius: 28px 28px 0 0;
-  padding: 14px 22px 28px;
+  padding: 14px 22px calc(28px + env(safe-area-inset-bottom, 0px));
   z-index: 31;
+  max-height: 85%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   animation: sheetUp 0.35s var(--ease);
 }
 
