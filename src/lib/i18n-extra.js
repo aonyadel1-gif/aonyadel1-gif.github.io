@@ -1,5 +1,6 @@
 export const EXTRA_EN = {
 "مساعد الأسرة": "Family assistant",
+"اسأل عن أي حاجة في التطبيق": "Ask anything about the app",
 "اسأل عن التسجيل، الدخول، سؤال اليوم، الفعاليات، أو أي حاجة في التطبيق.": "Ask about joining, signing in, the daily question, events, or anything in the app.",
 "اكتب سؤالك...": "Type your question...",
 "ابعت": "Send",
