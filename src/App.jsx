@@ -17,6 +17,9 @@ const Account = lazy(() => import('./screens/Account.jsx').then((m) => ({ defaul
 const Settings = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Settings })))
 const Prayers = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Prayers })))
 const Birthdays = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Birthdays })))
+const Poll = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Poll })))
+const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Competitions })))
+const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
 const AdminGate = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminGate })))
 const AdminPanel = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminPanel })))
 
@@ -123,6 +126,9 @@ export default function App() {
   else if (current === 'birthdays') screen = <Birthdays onBack={back} />
   else if (current === 'library') screen = <Library onBack={back} />
   else if (current === 'audio') screen = <Audio onBack={back} />
+  else if (current === 'poll') screen = <Poll onBack={back} />
+  else if (current === 'comps') screen = <Competitions onBack={back} />
+  else if (current === 'exam') screen = <Exam onBack={back} />
   else if (current === 'profile') screen = <Profile onBack={back} onNotify={notify} />
   else if (current === 'account') screen = <Account onBack={back} onSettings={() => push('settings')} onProfile={() => push('profile')} onNotify={notify} />
   else if (current === 'adminGate') screen = <AdminGate onBack={back} onDone={() => go({ stack: ['adminPanel'] }, true)} />
@@ -179,6 +185,15 @@ export default function App() {
                 <Icon name="audio" /> {t('audio')}
               </button>
             )}
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'poll'] }, true)}>
+              <Icon name="check" /> {t('poll')}
+            </button>
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'comps'] }, true)}>
+              <Icon name="quiz" /> {t('comps')}
+            </button>
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'exam'] }, true)}>
+              <Icon name="library" /> {t('exam')}
+            </button>
             <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'search'] }, true)}>
               <Icon name="search" /> {t('search')}
             </button>

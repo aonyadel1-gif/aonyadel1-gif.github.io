@@ -1,0 +1,647 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useStore } from '../lib/store.jsx'
+import { isConfigured, supabase } from '../lib/supabase.js'
+import { media } from '../lib/settings.js'
+import { Icon } from '../components/ui.jsx'
+import { Head, List, useData } from './Main.jsx'
+import { QZ } from '../lib/deut.js'
+import { useMe } from '../lib/member.js'
+
+// أرقام عربية للعرض
+const AR_D = '٠١٢٣٤٥٦٧٨٩'
+const ar = (n) => String(n).replace(/\d/g, (d) => AR_D[+d])
+
+// هوية الجهاز للتصويت والامتحان. نفس مفاتيح التطبيق القديم عشان حالة الناس تفضل محفوظة.
+function store(k, v) {
+  try {
+    if (v === undefined) return localStorage.getItem(k)
+    localStorage.setItem(k, v)
+  } catch {
+    return null
+  }
+  return v
+}
+function voterId() {
+  let v = store('ava_voter')
+  if (!v) {
+    v = crypto.randomUUID ? crypto.randomUUID() : 'v' + Date.now() + Math.random().toString(16).slice(2)
+    store('ava_voter', v)
+  }
+  return v
+}
+
+/* ---------- التصويت (Welcome Day) ---------- */
+export function Poll({ onBack }) {
+  const { t } = useStore()
+  const [state, setState] = useState({ phase: 'loading', poll: null, results: {}, mode: 'vote' })
+  const [selected, setSelected] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const timer = useRef(null)
+
+  const refreshResults = useCallback(async (poll) => {
+    if (!poll || !isConfigured) return
+    const { data, error } = await supabase.rpc('poll_results', { p_poll: poll.id })
+    if (!error && data) {
+      const R = {}
+      data.forEach((x) => {
+        R[x.option_id] = +x.votes
+      })
+      setState((s) => ({ ...s, results: R }))
+    }
+  }, [])
+
+  const loadPoll = useCallback(async () => {
+    if (!isConfigured) {
+      setState({ phase: 'empty', poll: null, results: {}, mode: 'vote' })
+      return
+    }
+    try {
+      const { data: p, error } = await supabase.from('polls').select('*').eq('slug', 'welcome-day').maybeSingle()
+      if (error || !p) {
+        setState({ phase: 'empty', poll: null, results: {}, mode: 'vote' })
+        return
+      }
+      const { data: opts, error: oe } = await supabase.from('poll_options').select('*').eq('poll_id', p.id).order('sort')
+      if (oe || !opts?.length) {
+        setState({ phase: 'empty', poll: null, results: {}, mode: 'vote' })
+        return
+      }
+      const poll = { ...p, options: opts }
+      setState({ phase: 'ok', poll, results: {}, mode: 'vote' })
+      refreshResults(poll)
+      clearInterval(timer.current)
+      timer.current = setInterval(() => !document.hidden && refreshResults(poll), 20000)
+    } catch {
+      setState((s) => (s.phase === 'loading' ? { ...s, phase: 'error' } : s))
+    }
+  }, [refreshResults])
+
+  useEffect(() => {
+    loadPoll()
+    return () => clearInterval(timer.current)
+  }, [loadPoll])
+
+  const poll = state.poll
+  const open = poll && poll.status === 'open' && !(poll.closes_at && new Date(poll.closes_at) <= new Date())
+  const mine = poll ? store('ava_vote_' + poll.id) : null
+  const showRes = state.mode === 'res' || !open || !!mine
+  const total = poll ? poll.options.reduce((a, o) => a + (+state.results[o.id] || 0), 0) : 0
+  const max = poll ? Math.max(0, ...poll.options.map((o) => +state.results[o.id] || 0)) : 0
+
+  const vote = async () => {
+    if (!selected || busy || !poll) return
+    setBusy(true)
+    const { error } = await supabase.from('poll_votes').insert({ poll_id: poll.id, option_id: selected, voter_id: voterId() })
+    // لو صوّت قبل كده من جهاز تاني بنحفظ إنه صوّت برضه، عشان يشوف النتيجة
+    store('ava_vote_' + poll.id, error ? 'x' : selected)
+    setBusy(false)
+    refreshResults(poll)
+  }
+
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('pollTitle')} title={t('pollTitle')} onBack={onBack} />
+      {state.phase === 'loading' && <p className="muted small">{t('loading')}</p>}
+      {state.phase === 'error' && (
+        <p className="muted small">
+          {t('netError')}{' '}
+          <button type="button" className="btn btn-soft btn-sm" onClick={loadPoll}>
+            {t('retry')}
+          </button>
+        </p>
+      )}
+      {state.phase === 'empty' && (
+        <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+          <p className="h3" style={{ margin: 0 }}>{t('pollEmpty')}</p>
+          <p className="small muted" style={{ marginTop: 6 }}>{t('pollEmptySub')}</p>
+        </div>
+      )}
+      {poll && (
+        <div className="card" style={{ padding: 18 }}>
+          <div className="row between" style={{ alignItems: 'center' }}>
+            <p className="h3" style={{ margin: 0 }}>{poll.question}</p>
+            <span className={`tag ${open ? '' : 'off'}`}>{open ? t('pollOpen') : t('pollClosed')}</span>
+          </div>
+          {poll.description && <p className="small muted" style={{ marginTop: 6 }}>{poll.description}</p>}
+          <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
+            {poll.options.map((o) => {
+              const n = +state.results[o.id] || 0
+              const pc = total ? Math.round((n * 100) / total) : 0
+              const voted = mine === o.id
+              if (showRes) {
+                return (
+                  <div
+                    key={o.id}
+                    className="card"
+                    style={{ padding: '10px 12px', border: voted ? '2px solid var(--gold)' : undefined }}
+                  >
+                    <div className="row between">
+                      <span>
+                        {o.label}
+                        {o.place ? <span className="small muted"> · {o.place}</span> : null}
+                        {voted ? ' ✓' : ''}
+                      </span>
+                      <b>{ar(pc)}٪</b>
+                    </div>
+                    <div style={{ height: 6, borderRadius: 6, background: 'var(--gold-soft)', marginTop: 8, overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${pc}%`,
+                          background: n === max && total ? 'var(--gold)' : 'var(--gold-soft)',
+                          borderRadius: 6,
+                          transition: 'width .5s',
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
+              }
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  className={`card ${selected === o.id ? 'on' : ''}`}
+                  style={{
+                    padding: '12px 14px',
+                    textAlign: 'right',
+                    border: selected === o.id ? '2px solid var(--gold)' : undefined,
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => setSelected(o.id)}
+                >
+                  {o.label}
+                  {o.place ? <span className="small muted"> · {o.place}</span> : null}
+                </button>
+              )
+            })}
+          </div>
+          <div className="row gap8" style={{ marginTop: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="small muted">{t('pollTotal')}: {ar(total)}</span>
+            {mine && <span className="tag">{t('pollThanks')}</span>}
+            {!showRes && (
+              <button type="button" className="btn btn-gold btn-sm" disabled={!selected || busy} onClick={vote}>
+                {t('pollVote')}
+              </button>
+            )}
+            {!showRes && (
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => setState((s) => ({ ...s, mode: 'res' }))}>
+                {t('pollShowRes')}
+              </button>
+            )}
+            {showRes && open && !mine && (
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => setState((s) => ({ ...s, mode: 'vote' }))}>
+                {t('pollBack')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ---------- المسابقات ---------- */
+const until = (d) => Math.ceil((new Date(d) - new Date()) / 86400000)
+const compClosed = (c) => c.status === 'closed' || (c.deadline && until(c.deadline) < 0)
+
+function CompCard({ c }) {
+  const { t } = useStore()
+  const [full, setFull] = useState(false)
+  const closed = compClosed(c)
+  const left = c.deadline && !closed ? until(c.deadline) : null
+  const desc = c.description || ''
+  return (
+    <article className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      <div style={{ position: 'relative' }}>
+        {c.image_path ? (
+          <img src={media(c.image_path)} alt={c.title || ''} loading="lazy" style={{ width: '100%', display: 'block' }} />
+        ) : (
+          <div style={{ padding: 24, textAlign: 'center', background: 'var(--gold-soft)' }}>
+            <Icon name="quiz" />
+          </div>
+        )}
+        <span className="tag" style={{ position: 'absolute', top: 10, insetInlineStart: 10 }}>
+          {closed ? t('compEnded') : t('compOpen')}
+        </span>
+      </div>
+      <div style={{ padding: 16 }}>
+        <p className="h3" style={{ margin: 0 }}>{c.title}</p>
+        {desc && (
+          <>
+            <p className="small muted" style={{ margin: '6px 0 0', ...(full ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
+              {desc}
+            </p>
+            {desc.length > 120 && (
+              <button type="button" className="btn btn-soft btn-sm" style={{ marginTop: 6 }} onClick={() => setFull(!full)}>
+                {full ? t('showLess') : t('readMore')}
+              </button>
+            )}
+          </>
+        )}
+        {(c.prize || c.deadline) && (
+          <div className="row gap12" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+            {c.prize && (
+              <span className="small">
+                <b>{t('compPrize')}:</b> {c.prize}
+              </span>
+            )}
+            {c.deadline && (
+              <span className="small">
+                <b>{t('compDeadline')}:</b> {new Date(c.deadline).toLocaleDateString('ar-EG')}
+                {left !== null && ` (${left === 0 ? t('today') : t('daysLeft').replace('{n}', ar(left))})`}
+              </span>
+            )}
+          </div>
+        )}
+        {closed && c.winners && (
+          <p className="small" style={{ marginTop: 10 }}>
+            <b>{t('compWinners')}:</b> {c.winners}
+          </p>
+        )}
+        {!closed && c.link && (
+          <a className="btn btn-gold btn-sm" style={{ marginTop: 12 }} href={c.link} target="_blank" rel="noopener noreferrer">
+            {t('compJoin')}
+          </a>
+        )}
+      </div>
+    </article>
+  )
+}
+
+export function Competitions({ onBack }) {
+  const { t } = useStore()
+  const [f, setF] = useState('all')
+  const { status, data, reload } = useData(async (sb) => {
+    const { data, error } = await sb.from('competitions').select('*').order('created_at', { ascending: false })
+    if (error) throw error
+    return data
+  }, [], 'comps')
+
+  const rows = (data || []).filter((c) => f === 'all' || (f === 'open' ? !compClosed(c) : compClosed(c)))
+
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('compsTitle')} title={t('compsTitle')} onBack={onBack} />
+      {!!(data || []).length && (
+        <div className="row gap8" style={{ paddingBottom: 12 }}>
+          {[
+            ['all', 'compAll'],
+            ['open', 'compOpenF'],
+            ['closed', 'compClosedF'],
+          ].map(([id, key]) => (
+            <button key={id} type="button" className={`chip ${f === id ? 'on' : ''}`} aria-pressed={f === id} onClick={() => setF(id)}>
+              {t(key)}
+            </button>
+          ))}
+        </div>
+      )}
+      {status === 'ok' && !(data || []).length ? (
+        <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+          <p className="h3" style={{ margin: 0 }}>{t('compsEmpty')}</p>
+          <p className="small muted" style={{ marginTop: 6 }}>{t('compsEmptySub')}</p>
+        </div>
+      ) : status === 'ok' && !rows.length ? (
+        <p className="muted small">{t('compsFilterEmpty')}</p>
+      ) : (
+        <List
+          status={status}
+          data={rows}
+          onRetry={reload}
+          empty={t('empty')}
+          icon="quiz"
+          render={(c) => <CompCard c={c} />}
+        />
+      )}
+    </div>
+  )
+}
+
+/* ---------- امتحان سفر التثنية (مرة واحدة) ---------- */
+const QPART = { mcq: 'الجزء الأول: اختيار من متعدد', tf: 'الجزء التاني: صح وغلط' }
+const QKEY = 'ava_quiz_done'
+const qShuffle = (a) => {
+  a = a.slice()
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+const qNorm = (s) =>
+  String(s || '')
+    .trim()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+const qDone = () => {
+  try {
+    return JSON.parse(store(QKEY) || 'null')
+  } catch {
+    return null
+  }
+}
+
+export function Exam({ onBack }) {
+  const { t } = useStore()
+  const { me } = useMe()
+  const [open, setOpen] = useState(false)
+  const [why, setWhy] = useState('')
+  const [name, setName] = useState(() => store('ava_qname') || '')
+  const [msg, setMsg] = useState('')
+  const [qs, setQs] = useState(null) // {name,list,i,pick,t0}
+  const [done, setDone] = useState(qDone)
+  const [revFilter, setRevFilter] = useState('all')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (me?.full_name && !store('ava_qname')) setName(me.full_name)
+  }, [me])
+
+  useEffect(() => {
+    if (!isConfigured) {
+      setWhy(t('examWhyNoConfig'))
+      return
+    }
+    ;(async () => {
+      try {
+        const { data, error } = await supabase.from('polls').select('status,closes_at').eq('slug', 'quiz-deuteronomy').maybeSingle()
+        let w = ''
+        if (error) w = t('examWhyErr')
+        else if (!data) w = t('examWhyMissing')
+        else if (data.status !== 'open') w = t('examWhyClosed')
+        else if (data.closes_at && new Date(data.closes_at) <= new Date()) w = t('examWhyExpired')
+        setWhy(w)
+        setOpen(!w)
+      } catch {
+        setWhy(t('examWhyErr'))
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const start = async () => {
+    const n = name.trim()
+    if (n.split(/\s+/).length < 2 || n.length < 5) {
+      setMsg(t('examNameShort'))
+      return
+    }
+    setBusy(true)
+    setMsg('')
+    if (isConfigured) {
+      try {
+        const { data, error } = await supabase.rpc('quiz_taken', { p_quiz: 'deuteronomy', p_name_key: qNorm(n), p_device: voterId() })
+        if (error) throw error
+        if (data) {
+          setMsg(t('examTakenBefore'))
+          setBusy(false)
+          return
+        }
+      } catch {
+        setMsg(t('examNetErr'))
+        setBusy(false)
+        return
+      }
+    }
+    store('ava_qname', n)
+    let list = []
+    ;['mcq', 'tf'].forEach((part) => {
+      const items = QZ[part].map((q) => {
+        if (part === 'tf') return { part, q: q.q, o: ['صح', 'غلط'], a: q.a ? 0 : 1, x: q.x }
+        const idx = qShuffle([0, 1, 2, 3])
+        return { part, q: q.q, o: idx.map((k) => q.o[k]), a: idx.indexOf(q.a), x: q.x }
+      })
+      list = list.concat(qShuffle(items))
+    })
+    setBusy(false)
+    setQs({ name: n, list, i: 0, pick: list.map(() => -1), t0: Date.now() })
+  }
+
+  const finish = async () => {
+    const total = qs.list.length
+    const left = qs.pick.filter((x) => x < 0).length
+    if (left && !window.confirm(t('examConfirmLeft').replace('{n}', ar(left)))) return
+    if (!left && !window.confirm(t('examConfirmSubmit'))) return
+    let sm = 0
+    let st = 0
+    const res = qs.list.map((q, i) => {
+      const ok = qs.pick[i] === q.a
+      if (ok) q.part === 'mcq' ? sm++ : st++
+      return { p: q.part, q: q.q, m: qs.pick[i] >= 0 ? q.o[qs.pick[i]] : '', r: q.o[q.a], x: q.x, ok }
+    })
+    const d = { name: qs.name, score: sm + st, total, sm, st, secs: Math.round((Date.now() - qs.t0) / 1000), res, saved: false }
+    if (isConfigured) {
+      setBusy(true)
+      const { error } = await supabase.from('quiz_results').insert({
+        quiz: 'deuteronomy',
+        part: 'all',
+        name: qs.name,
+        name_key: qNorm(qs.name),
+        device_id: voterId(),
+        score: d.score,
+        total,
+        score_mcq: sm,
+        score_tf: st,
+        seconds: d.secs,
+      })
+      setBusy(false)
+      if (error && error.code === '23505') {
+        setQs(null)
+        setMsg(t('examTakenBefore'))
+        return
+      }
+      if (error) {
+        setMsg(t('examNetErr'))
+        return
+      }
+      d.saved = true
+    }
+    store(QKEY, JSON.stringify(d))
+    setQs(null)
+    setDone(d)
+  }
+
+  /* شاشة النتيجة والمراجعة */
+  if (done) {
+    const pc = done.score / done.total
+    const verdict =
+      pc === 1 ? 'ممتاز، كل إجاباتك صح 🎉' : pc >= 0.8 ? 'جميل جداً، ربنا يباركك' : pc >= 0.5 ? 'كويس، وبالمذاكرة هتبقى أحسن' : 'ولا يهمك، افتح سفر التثنية وذاكر وهتبقى أحسن'
+    const wrong = done.res.filter((x) => !x.ok).length
+    const shown = done.res.filter((x) => revFilter === 'all' || !x.ok)
+    let last = ''
+    return (
+      <div className="scroll">
+        <Head eyebrow={t('examTitle')} title={t('examTitle')} onBack={onBack} />
+        <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+          <span className="tag">{t('examDoneTag')}</span>
+          <p className="small muted" style={{ marginTop: 8 }}>{done.name}</p>
+          <p className="title" style={{ fontSize: 34, margin: '6px 0' }}>
+            {ar(done.score)} / {ar(done.total)}
+          </p>
+          <p className="h3" style={{ margin: 0 }}>{verdict}</p>
+          <div className="row gap8" style={{ justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+            <span className="tag">اختيار من متعدد: {ar(done.sm)} / ١٥</span>
+            <span className="tag">صح وغلط: {ar(done.st)} / ١٥</span>
+            <span className="tag">الوقت: {ar(Math.floor(done.secs / 60))} د و{ar(done.secs % 60)} ث</span>
+          </div>
+          <p className="small muted" style={{ marginTop: 10 }}>
+            {done.saved ? t('examSaved') : t('examNotSaved')}
+          </p>
+        </div>
+        <div className="row gap8" style={{ padding: '14px 0' }}>
+          <button type="button" className={`chip ${revFilter === 'all' ? 'on' : ''}`} onClick={() => setRevFilter('all')}>
+            {t('examAllQ')} ({ar(done.total)})
+          </button>
+          <button type="button" className={`chip ${revFilter === 'bad' ? 'on' : ''}`} onClick={() => setRevFilter('bad')}>
+            {t('examWrongQ')} ({ar(wrong)})
+          </button>
+        </div>
+        <div style={{ display: 'grid', gap: 10, paddingBottom: 20 }}>
+          {shown.map((x, i) => {
+            const head = x.p !== last ? ((last = x.p), <p key={'h' + i} className="eyebrow" style={{ margin: '8px 0 0' }}>{QPART[x.p]}</p>) : null
+            return (
+              <div key={i}>
+                {head}
+                <article className="card" style={{ padding: 14, borderInlineStart: `4px solid ${x.ok ? 'var(--ok, #2e7d32)' : 'var(--bad, #c62828)'}` }}>
+                  <p className="h3" style={{ margin: 0, fontSize: 15 }}>{x.q}</p>
+                  <p className="small" style={{ margin: '6px 0 0' }}>
+                    إجابتك: <b>{x.m || 'ما جاوبتش'}</b> {x.ok ? '✓' : '✗'}
+                  </p>
+                  {!x.ok && (
+                    <p className="small" style={{ margin: '4px 0 0' }}>
+                      الإجابة الصح: <b>{x.r}</b>
+                    </p>
+                  )}
+                  <p className="small muted" style={{ margin: '4px 0 0' }}>{x.x}</p>
+                </article>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  /* شاشة الأسئلة */
+  if (qs) {
+    const q = qs.list[qs.i]
+    const total = qs.list.length
+    const lastQ = qs.i === total - 1
+    const got = qs.pick.filter((x) => x >= 0).length
+    const pick = (k) => {
+      const p = qs.pick.slice()
+      p[qs.i] = k
+      setQs({ ...qs, pick: p })
+    }
+    return (
+      <div className="scroll">
+        <div className="row between" style={{ paddingTop: 20 }}>
+          <span className="small muted">{QPART[q.part]}</span>
+          <span className="small muted">
+            سؤال {ar(qs.i + 1)} من {ar(total)}
+          </span>
+        </div>
+        <div style={{ height: 6, borderRadius: 6, background: 'var(--gold-soft)', margin: '10px 0 18px', overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${((qs.i + 1) / total) * 100}%`, background: 'var(--gold)', borderRadius: 6, transition: 'width .3s' }} />
+        </div>
+        <p className="h3" style={{ marginTop: 0 }}>{q.q}</p>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {q.o.map((o, k) => (
+            <button
+              key={k}
+              type="button"
+              className="card"
+              style={{
+                padding: '12px 14px',
+                textAlign: 'right',
+                cursor: 'pointer',
+                border: qs.pick[qs.i] === k ? '2px solid var(--gold)' : undefined,
+              }}
+              onClick={() => pick(k)}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+        <div className="row between" style={{ marginTop: 16 }}>
+          <button type="button" className="btn btn-soft btn-sm" disabled={!qs.i} onClick={() => setQs({ ...qs, i: qs.i - 1 })}>
+            {t('examPrev')}
+          </button>
+          {lastQ ? (
+            <button type="button" className="btn btn-gold" disabled={busy} onClick={finish}>
+              {busy ? t('loading') : t('examSubmit')}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-gold" onClick={() => setQs({ ...qs, i: qs.i + 1 })}>
+              {t('examNext')}
+            </button>
+          )}
+        </div>
+        <p className="small muted" style={{ textAlign: 'center', marginTop: 10 }}>
+          جاوبت على {ar(got)} من {ar(total)}
+        </p>
+        {msg && <p className="small" style={{ textAlign: 'center', color: 'var(--bad, #c62828)' }}>{msg}</p>}
+      </div>
+    )
+  }
+
+  /* الشاشة الافتتاحية */
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('examTitle')} title={t('examTitle')} onBack={onBack} />
+      <div className="card" style={{ padding: 20 }}>
+        <span className="tag">{open ? t('examOpen') : t('examClosed')}</span>
+        <p className="h3" style={{ margin: '10px 0 4px' }}>{t('examTitle')}</p>
+        <p className="small muted" style={{ margin: 0 }}>{t('examSub')}</p>
+        <div className="row gap12" style={{ marginTop: 14, flexWrap: 'wrap', textAlign: 'center' }}>
+          {[
+            ['٣٠', 'سؤال'],
+            ['١٥', 'اختيار من متعدد'],
+            ['١٥', 'صح وغلط'],
+            ['١', 'محاولة واحدة'],
+          ].map(([b, s]) => (
+            <div key={s} style={{ flex: 1, minWidth: 90, padding: 10, borderRadius: 12, background: 'var(--gold-soft)' }}>
+              <b style={{ fontSize: 20 }}>{b}</b>
+              <p className="small muted" style={{ margin: 0 }}>{s}</p>
+            </div>
+          ))}
+        </div>
+        <ol className="small muted" style={{ marginTop: 14, paddingInlineStart: 20, lineHeight: 2 }}>
+          <li>{t('examStep1')}</li>
+          <li>{t('examStep2')}</li>
+          <li>{t('examStep3')}</li>
+          <li>{t('examStep4')}</li>
+        </ol>
+        {open ? (
+          <div style={{ marginTop: 8 }}>
+            <label className="small" htmlFor="qn">
+              {t('examNameLabel')}
+            </label>
+            <input
+              id="qn"
+              className="input"
+              maxLength={80}
+              autoComplete="name"
+              value={name}
+              placeholder={t('examNamePh')}
+              onChange={(e) => setName(e.target.value)}
+              style={{ width: '100%', marginTop: 6, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line, #ddd)', font: 'inherit' }}
+            />
+            <button type="button" className="btn btn-gold" style={{ marginTop: 12, width: '100%' }} disabled={busy} onClick={start}>
+              {busy ? t('loading') : t('examStart')}
+            </button>
+          </div>
+        ) : (
+          <div className="card" style={{ padding: 14, marginTop: 8, background: 'var(--gold-soft)', textAlign: 'center' }}>
+            <b>{t('examLocked')}</b>
+            <p className="small muted" style={{ margin: '4px 0 0' }}>{t('examLockedSub')}</p>
+            {why && <p className="small muted" style={{ margin: '6px 0 0', opacity: 0.7 }}>({why})</p>}
+          </div>
+        )}
+        {msg && <p className="small" style={{ color: 'var(--bad, #c62828)', marginTop: 8 }}>{msg}</p>}
+      </div>
+    </div>
+  )
+}
