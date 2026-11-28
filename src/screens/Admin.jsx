@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { adminPasswordLogin, adminPanelUrl } from '../lib/data.js'
 import { EmptyState, Icon } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
+import { supabase, isConfigured } from '../lib/supabase.js'
 
 // نفس أقسام admin.html الحالية (22 قسم)
 const SECTIONS = [
@@ -84,6 +85,128 @@ export function AdminGate({ onBack, onDone }) {
   )
 }
 
+
+// بوستر عام لأعضاء مختارين: الأمين بيرفع صورة ويختار الأعضاء، وهيظهر لهم في الرئيسية.
+function PosterAdmin() {
+  const { t } = useStore()
+  const [members, setMembers] = useState([])
+  const [picked, setPicked] = useState({})
+  const [q, setQ] = useState('')
+  const [caption, setCaption] = useState('')
+  const [file, setFile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [rows, setRows] = useState([])
+
+  async function load() {
+    if (!isConfigured) return
+    const { data: ms } = await supabase.from('members').select('id,full_name').order('full_name').limit(500)
+    setMembers(ms || [])
+    const { data: ps } = await supabase
+      .from('member_posters')
+      .select('id,caption,active,created_at,members(full_name)')
+      .order('created_at', { ascending: false })
+      .limit(30)
+    setRows(ps || [])
+  }
+  useEffect(() => {
+    load().catch(() => {})
+  }, [])
+
+  const chosen = Object.keys(picked).filter((k) => picked[k])
+  const shown = members.filter((m) => !q.trim() || (m.full_name || '').includes(q.trim()))
+
+  async function send() {
+    if (!file || !chosen.length) {
+      setMsg(t('posterPickErr'))
+      return
+    }
+    setBusy(true)
+    setMsg('')
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
+      const path = 'posters/' + crypto.randomUUID() + '.' + ext
+      const { error: ue } = await supabase.storage.from('member-posters').upload(path, file, { contentType: file.type || 'image/jpeg' })
+      if (ue) throw ue
+      const { error: ie } = await supabase.from('member_posters').insert(chosen.map((id) => ({ member_id: id, image_path: path, caption: caption.trim() })))
+      if (ie) throw ie
+      setMsg(t('posterSent'))
+      setPicked({})
+      setCaption('')
+      setFile(null)
+      await load()
+    } catch {
+      setMsg(t('loadError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove(id) {
+    await supabase.from('member_posters').delete().eq('id', id)
+    load().catch(() => {})
+  }
+
+  return (
+    <section className="card stack gap12" style={{ padding: 16, marginTop: 18 }}>
+      <p className="eyebrow" style={{ margin: 0 }}>{t('memberPosterAdmin')}</p>
+      <p className="small muted" style={{ margin: 0 }}>{t('memberPosterAdminText')}</p>
+      <input
+        type="file"
+        accept="image/*"
+        className="input"
+        onChange={(e) => setFile(e.target.files?.[0] || null)}
+        aria-label={t('posterImage')}
+      />
+      <input
+        className="input"
+        type="text"
+        placeholder={t('posterCaptionPh')}
+        value={caption}
+        onChange={(e) => setCaption(e.target.value)}
+      />
+      <input
+        className="input"
+        type="search"
+        placeholder={t('searchMembersPh')}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <div className="stack gap8" style={{ maxHeight: 220, overflowY: 'auto' }}>
+        {shown.map((m) => (
+          <label key={m.id} className="row gap8" style={{ alignItems: 'center' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(picked[m.id])}
+              onChange={(e) => setPicked((p) => ({ ...p, [m.id]: e.target.checked }))}
+            />
+            <span className="small">{m.full_name}</span>
+          </label>
+        ))}
+      </div>
+      <button type="button" className="btn btn-p btn-sm" disabled={busy || !file || !chosen.length} onClick={send}>
+        {busy ? '...' : `${t('posterSend')} (${chosen.length})`}
+      </button>
+      {msg && <p className="small" style={{ margin: 0, color: msg === t('posterSent') ? 'var(--gold-text)' : 'var(--danger)' }}>{msg}</p>}
+      {!!rows.length && (
+        <div className="stack gap8" style={{ marginTop: 6 }}>
+          <p className="eyebrow" style={{ margin: 0 }}>{t('posterRecent')}</p>
+          {rows.map((r) => (
+            <div key={r.id} className="row between" style={{ alignItems: 'center' }}>
+              <span className="small" style={{ flex: 1 }}>
+                {r.members?.full_name || '—'} {r.caption ? `· ${r.caption.slice(0, 30)}` : ''} {r.active ? '' : '· ' + t('posterHidden')}
+              </span>
+              <button type="button" className="btn btn-d btn-sm" onClick={() => remove(r.id)}>
+                {t('del')}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
 // لوحة الأمين: الصفحة القديمة نفسها (admin.html) داخل الصفحة، بكل أقسامها.
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
@@ -108,6 +231,8 @@ export function AdminPanel({ onBack }) {
       ) : (
         <EmptyState icon="shield" text="رابط لوحة الأمين لسه متظبطش (VITE_ADMIN_URL)." />
       )}
+
+      <PosterAdmin />
 
       <p className="eyebrow" style={{ margin: '22px 0 10px' }}>الأقسام (22)</p>
       <ul className="stack gap12" style={{ listStyle: 'none', padding: 0, margin: 0 }}>

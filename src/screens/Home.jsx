@@ -171,6 +171,78 @@ function BirthdayPosters({ onNotify }) {
   )
 }
 
+
+// بوسترات عامة بيوجّهها الأمين لأعضاء معينين (جدول member_posters)
+function MemberPosters({ onNotify }) {
+  const { t } = useStore()
+  const [rows, setRows] = useState([])
+  useEffect(() => {
+    if (!isConfigured) return
+    let alive = true
+    ;(async () => {
+      try {
+        const { data, error } = await supabase.rpc('my_posters')
+        if (error || !data?.length || !alive) return
+        const withUrls = []
+        for (const rw of data.filter((x) => x.image_path)) {
+          const { data: s2, error: se } = await supabase.storage.from('member-posters').createSignedUrl(rw.image_path, 600)
+          if (!se && s2?.signedUrl) withUrls.push({ ...rw, url: s2.signedUrl })
+        }
+        if (alive) setRows(withUrls)
+      } catch {
+        /* مفيش بوسترات */
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (!rows.length) return null
+  const share = async (rw) => {
+    const msg = rw.caption || ''
+    try {
+      const blob = await (await fetch(rw.url)).blob()
+      const file = new File([blob], 'poster.jpg', { type: 'image/jpeg' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: t('posterTitle'), text: msg })
+        return
+      }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = 'poster.jpg'
+      a.click()
+      if (msg) {
+        try {
+          await navigator.clipboard.writeText(msg)
+          onNotify?.(t('posterSavedCopied'))
+        } catch {
+          onNotify?.(t('posterSaved'))
+        }
+      } else {
+        onNotify?.(t('posterSaved'))
+      }
+    } catch {
+      /* المستخدم لغى المشاركة */
+    }
+  }
+  return (
+    <section style={{ marginTop: 18 }}>
+      <p className="eyebrow" style={{ margin: '0 0 8px' }}>{t('memberPosterTitle')}</p>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {rows.map((rw) => (
+          <div key={rw.id} className="card" style={{ padding: 14 }}>
+            <img src={rw.url} alt={rw.caption || t('memberPosterTitle')} loading="lazy" style={{ width: '100%', borderRadius: 12 }} />
+            {rw.caption ? <p className="small" style={{ whiteSpace: 'pre-line', margin: '8px 0' }}>{rw.caption}</p> : null}
+            <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
+              📤 {t('posterShare')}
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export default function Home({ onOpen, onNotify }) {
   const { t, S, session, lang } = useStore()
   const { me, photo } = useMe()
@@ -358,6 +430,7 @@ export default function Home({ onOpen, onNotify }) {
 
         <CustomSections />
         <BirthdayPosters onNotify={onNotify} />
+        <MemberPosters onNotify={onNotify} />
 
         {birthdays.length > 0 && (
           <button
