@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v6'
+const VERSION = 'ava-v7'
 const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
@@ -18,7 +18,10 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      // أي صفحة مفتوحة بنسخة قديمة تتحمّل تاني من النت
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((cs) => cs.forEach((c) => c.url && c.navigate(c.url).catch(() => {}))),
   )
 })
 
