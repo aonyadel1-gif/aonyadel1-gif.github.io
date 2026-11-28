@@ -52,10 +52,9 @@ function loadImg(src) {
 async function paintCard(x, text, ref, logo, bgImg) {
   const W = 1080
   const H = 1350
+  // الخلفية: صورة القديس مينا كاملة من غير تعتيم
   if (bgImg) {
     x.drawImage(bgImg, 0, 0, W, H)
-    x.fillStyle = 'rgba(14,17,32,0.55)'
-    x.fillRect(0, 0, W, H)
   } else {
     const g = x.createLinearGradient(0, 0, W, H)
     g.addColorStop(0, '#0e1120')
@@ -63,46 +62,91 @@ async function paintCard(x, text, ref, logo, bgImg) {
     x.fillStyle = g
     x.fillRect(0, 0, W, H)
   }
-  x.fillStyle = 'rgba(200,169,106,0.08)'
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) cross(x, 90 + i * 180, 84 + j * 180, 26)
-  x.strokeStyle = 'rgba(200,169,106,0.9)'
+  // صلبان خفيفة حوالين التصميم
+  x.fillStyle = 'rgba(200,169,106,0.10)'
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) cross(x, 90 + i * 180, 84 + j * 180, 24)
+  // إطار دهبي مزدوج
+  x.strokeStyle = 'rgba(200,169,106,0.95)'
   x.lineWidth = 3
-  rr(x, 28, 28, W - 56, H - 56, 26)
+  rr(x, 30, 30, W - 60, H - 60, 28)
   x.stroke()
   x.strokeStyle = 'rgba(200,169,106,0.45)'
   x.lineWidth = 1.5
-  rr(x, 44, 44, W - 88, H - 88, 20)
+  rr(x, 52, 52, W - 104, H - 104, 22)
   x.stroke()
-  // اللوجو صغير في الركن فوق، عشان وش الصورة يبقى واضح
+  // اللوجو: دايرة في الركن الشمال فوق بحلقة دهبية
   if (logo) {
-    const ls = 96
-    x.drawImage(logo, W - 70 - ls, 70, ls, ls)
+    const cx = 158
+    const cy = 178
+    const r = 80
+    x.save()
+    x.beginPath()
+    x.arc(cx, cy, r, 0, Math.PI * 2)
+    x.clip()
+    x.drawImage(logo, cx - r, cy - r, r * 2, r * 2)
+    x.restore()
+    x.strokeStyle = '#c8a96a'
+    x.lineWidth = 5
+    x.beginPath()
+    x.arc(cx, cy, r, 0, Math.PI * 2)
+    x.stroke()
+    x.strokeStyle = 'rgba(200,169,106,0.5)'
+    x.lineWidth = 1.5
+    x.beginPath()
+    x.arc(cx, cy, r + 8, 0, Math.PI * 2)
+    x.stroke()
   }
-  let y = 250
-  x.fillStyle = '#c8a96a'
-  x.font = '700 44px Amiri, serif'
+  // كارت الآية: مستطيل غامق شفاف في النص
+  const cardX = 90
+  const cardW = W - 180
+  const cardTop = Math.round(H * 0.32)
+  const cardBot = Math.round(H * 0.72)
+  x.fillStyle = 'rgba(13,18,38,0.88)'
+  rr(x, cardX, cardTop, cardW, cardBot - cardTop, 26)
+  x.fill()
+  x.strokeStyle = 'rgba(200,169,106,0.35)'
+  x.lineWidth = 1.5
+  rr(x, cardX, cardTop, cardW, cardBot - cardTop, 26)
+  x.stroke()
   x.textAlign = 'center'
+  // العنوان
+  let y = cardTop + 64
+  x.fillStyle = '#c8a96a'
+  x.font = '700 46px Amiri, serif'
   x.fillText('آية اليوم', W / 2, y)
-  y += 32
-  x.fillRect(W / 2 - 110, y, 220, 2)
-  y += 70
+  // خط تحت العنوان وصليب صغير في نصه
+  y += 34
+  x.fillRect(W / 2 - 195, y - 1, 160, 2)
+  x.fillRect(W / 2 + 35, y - 1, 160, 2)
+  x.font = '700 30px Amiri, serif'
+  x.fillText('†', W / 2, y + 8)
+  // الآية: بتتوسّط في المساحة اللي فاضلة فوق المرجع
   x.fillStyle = '#f5f3ee'
-  x.font = '700 56px Amiri, serif'
-  const lines = wrap(x, text, W - 220)
-  const lh = 92
-  let ty = y + (H - y - 160 - lines.length * lh) / 2
+  x.font = '700 54px Amiri, serif'
+  const lines = wrap(x, text, cardW - 120)
+  const lh = 86
+  const refY = cardBot - 56
+  let ty = y + 50 + (refY - (y + 50) - 30 - lines.length * lh) / 2
   for (const ln of lines) {
     x.fillText(ln, W / 2, ty)
     ty += lh
   }
-  const fy = Math.min(ty + 30, H - 190)
+  // المرجع دهبي تحت الآية
   x.fillStyle = '#c8a96a'
-  x.font = '700 52px "Cormorant Garamond", serif'
+  x.font = '700 44px Amiri, serif'
+  x.fillText(ref, W / 2, refY)
+  // صليب صغير تحت الكارت
+  x.font = '700 42px Amiri, serif'
+  x.fillText('†', W / 2, cardBot + 78)
+  // الفوتر: الاسم إنجليزي أبيض وتحته عربي دهبي
+  x.fillStyle = '#f5f3ee'
+  x.font = '600 62px "Cormorant Garamond", serif'
   x.direction = 'ltr'
-  x.fillText('† ' + ref + ' †', W / 2, fy)
-  x.font = '500 34px "IBM Plex Sans Arabic", sans-serif'
-  x.fillStyle = 'rgba(245,243,238,0.6)'
-  x.fillText('أسرة آڤا مينا • خدام مدارس الأحد', W / 2, H - 90)
+  x.fillText('Ava Mina Family', W / 2, H - 168)
+  x.font = '700 40px Amiri, serif'
+  x.fillStyle = '#c8a96a'
+  x.direction = 'rtl'
+  x.fillText('أسرة آڤا مينا • سوهاج', W / 2, H - 106)
 }
 // بيرجع Blob للصورة، أو null لو فشل التوليد.
 export async function makeVersePoster(text, ref) {
