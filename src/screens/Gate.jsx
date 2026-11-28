@@ -1,0 +1,108 @@
+import { useState, lazy, Suspense } from 'react'
+import { useStore } from '../lib/store.jsx'
+import { useMe, linkMyMemberChecked } from '../lib/member.js'
+import { Logo } from '../components/ui.jsx'
+import { PHONE_RE } from '../components/MemberInputs.jsx'
+
+const Join = lazy(() => import('./Join.jsx'))
+
+function Shell({ children }) {
+  return (
+    <div className="shell">
+      <div className="scroll" style={{ padding: '28px 22px 36px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+          <Logo size={96} float ring />
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// بوابة العضو: الحساب لازم يكون مربوط بعضوية، والعضوية لازم تتقبل قبل دخول التطبيق
+export default function Gate({ children }) {
+  const { isAdmin, signOut } = useStore()
+  const { loading, me, error, reload } = useMe()
+  const [mode, setMode] = useState('link') // link | register
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  if (isAdmin) return children
+  if (loading) return <Shell><p className="muted" style={{ textAlign: 'center' }}>…</p></Shell>
+  if (error) {
+    return (
+      <Shell>
+        <p className="muted" style={{ textAlign: 'center' }} role="alert">مقدرناش نتأكد من حسابك. اتأكد من النت وحاول تاني.</p>
+        <div className="stack gap12" style={{ marginTop: 16 }}>
+          <button className="btn btn-p" type="button" onClick={reload}>حاول تاني</button>
+          <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
+        </div>
+      </Shell>
+    )
+  }
+  if (me && me.status === 'accepted') return children
+
+  if (me) {
+    return (
+      <Shell>
+        <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+          <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
+            استلمنا بياناتك يا {String(me.full_name || '').split(' ')[0]}. أول ما أمين الأسرة يقبل عضويتك هتقدر تدخل التطبيق.
+          </p>
+        </div>
+        <div className="stack gap12" style={{ marginTop: 16 }}>
+          <button className="btn btn-p" type="button" onClick={reload}>تحديث الحالة</button>
+          <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
+        </div>
+      </Shell>
+    )
+  }
+
+  if (mode === 'register') {
+    return (
+      <div className="shell">
+        <Suspense fallback={null}>
+          <Join onNotify={(t) => setMsg(t)} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك زي ما سجلتهم عشان نربط حسابك.'); setMode('link') }} />
+        </Suspense>
+      </div>
+    )
+  }
+
+  async function link(e) {
+    e.preventDefault()
+    if (name.trim().length < 3) return setMsg('اكتب اسمك بالكامل')
+    if (!PHONE_RE.test(phone)) return setMsg('اكتب رقم الموبايل كامل (11 رقم)')
+    setBusy(true)
+    setMsg('')
+    try {
+      await linkMyMemberChecked(phone, name)
+      reload()
+    } catch (err) {
+      setMsg(String(err?.message || '').replace(/^.*?:\s*/, '') || 'حصلت مشكلة، حاول تاني')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Shell>
+      <form className="stack gap16" onSubmit={link} noValidate>
+        <div className="card" style={{ padding: 18 }}>
+          <p className="h3" style={{ margin: '0 0 6px' }}>هل أنت مسجّل في الأسرة؟</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+            لو سجلت قبل كده، اكتب اسمك ورقم موبايلك زي ما سجلتهم عشان نربط حسابك.
+          </p>
+        </div>
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
+        <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
+        {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
+        <button className="btn btn-p" type="submit" disabled={busy}>ربط حسابي</button>
+        <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لسه مسجلتش؟ سجّل دلوقتي</button>
+        <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
+      </form>
+    </Shell>
+  )
+}

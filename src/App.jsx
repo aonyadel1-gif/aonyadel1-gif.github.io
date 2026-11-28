@@ -4,6 +4,7 @@ import Dock from './components/Dock.jsx'
 import { Icon, Logo, Skeleton, Toast } from './components/ui.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
 import Home from './screens/Home.jsx'
+import Gate from './screens/Gate.jsx'
 
 // الشاشات التانية بتتحمل لما الشخص يفتحها، عشان التطبيق يفتح أسرع على النت الضعيف
 const Quiz = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Quiz })))
@@ -70,7 +71,7 @@ function Onboarding({ onDone }) {
   )
 }
 
-export default function App() {
+function AppInner() {
   const { t, S, isMember, isAdmin, ready, isConfigured } = useStore()
   const [tab, setTab] = useState('home')
   const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
@@ -362,3 +363,13 @@ export default function App() {
   )
 }
 
+
+export default function App() {
+  const { isMember, ready } = useStore()
+  if (!ready || !isMember) return <AppInner />
+  return (
+    <Gate>
+      <AppInner />
+    </Gate>
+  )
+}

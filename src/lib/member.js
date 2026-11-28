@@ -90,3 +90,11 @@ export async function linkMyMember(phone) {
   if (error) throw error
   return { demo: false }
 }
+
+// الربط بالاسم + الموبايل (الاتنين لازم يطابقوا العضوية)
+export async function linkMyMemberChecked(phone, name) {
+  if (!isConfigured || !supabase) return { demo: true }
+  const { error } = await supabase.rpc('link_my_member_checked', { p_phone: phone, p_name: name })
+  if (error) throw error
+  return { demo: false }
+}
