@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase.js'
 
 export const BUCKET = 'site-media'
@@ -66,7 +67,7 @@ export function useTable(table, { order = 'created_at', asc = false, select = '*
 }
 
 export function Modal({ title, onClose, children }) {
-  return (
+  return createPortal(
     <>
       <div className="dlg-back" onClick={onClose} />
       <div className="dlg" role="dialog" aria-label={title}>
@@ -76,7 +77,8 @@ export function Modal({ title, onClose, children }) {
         </div>
         {children}
       </div>
-    </>
+    </>,
+    document.querySelector('.shell') || document.body,
   )
 }
 
