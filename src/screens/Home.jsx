@@ -4,6 +4,7 @@ import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
 import { Icon, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
 import { useMe } from '../lib/member.js'
+import { verseOfDay } from '../lib/verses.js'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -29,6 +30,7 @@ export default function Home({ onOpen, onNotify }) {
   const { t, session, lang } = useStore()
   const { me, photo } = useMe()
   const online = useOnline()
+  const verse = verseOfDay()
   const [events, setEvents] = useState(() => {
     const saved = readCache('events')
     return saved ? { state: 'ok', data: saved } : { state: 'loading', data: [] }
@@ -124,13 +126,13 @@ export default function Home({ onOpen, onNotify }) {
       <div className="stack gap16" style={{ marginTop: 16 }}>
         <section className="verse reveal d1">
           <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
-          <p className="disp" style={{ fontFamily: 'var(--f-disp)' }}>«{demo.verse.text}»</p>
-          <p className="small" style={{ margin: '12px 0 0', opacity: 0.8 }}>{demo.verse.ref}</p>
+          <p className="disp" style={{ fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>«{verse.text}»</p>
+          <p className="small" style={{ margin: '12px 0 0', opacity: 0.8 }}>{verse.ref}</p>
           <div className="row gap8" style={{ marginTop: 16 }}>
             <button
               type="button"
               className="btn btn-sm btn-soft"
-              onClick={() => shareVerse(demo.verse, onNotify, t('copied'))}
+              onClick={() => shareVerse(verse, onNotify, t('copied'))}
             >
               <Icon name="share" size="sm" />
               {t('share')}
@@ -140,7 +142,7 @@ export default function Home({ onOpen, onNotify }) {
               className="btn btn-sm btn-soft"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(`${demo.verse.text}\n— ${demo.verse.ref}`)
+                  await navigator.clipboard.writeText(`${verse.text}\n— ${verse.ref}`)
                   onNotify(t('copied'))
                 } catch {
                   onNotify(t('loadError'))

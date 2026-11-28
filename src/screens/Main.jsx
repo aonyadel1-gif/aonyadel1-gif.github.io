@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { demo, load, eventFromRow } from '../lib/data.js'
 import { isConfigured } from '../lib/supabase.js'
 import { Icon, Skeleton, EmptyState, ErrorState } from '../components/ui.jsx'
 import { readCache, writeCache } from '../lib/net.js'
+import { useMe } from '../lib/member.js'
+import { DQ_CAT, dqWho, dqSave, dqForget, dqDigits, dqToday, dqOpen, dqAnswer, dqStats, dqErrText } from '../lib/daily.js'
 
 // هوك تحميل موحد: بيعرض آخر نسخة محفوظة فوراً، وبيحدّثها من الشبكة في الخلفية.
 // لو مفيش نت بنفضل على النسخة المحفوظة، ولو مفيش حاجة محفوظة بنعرض البيانات التجريبية.
@@ -78,57 +80,308 @@ export function List({ status, data, onRetry, empty, icon, render }) {
 }
 
 // ---------- المسابقات (سؤال اليوم) ----------
-// TODO: الإجابة الحقيقية بتتحفظ بدالة daily_answer، وده محتاج اسم وتليفون العضو.
-// لحد ما نراجع ده، الشاشة بتعرض السؤال التجريبي بس.
+// الوقت والتصحيح على السيرفر (daily_open / daily_answer)، والمتصفح بيعرض بس.
+// العضو المربوط بيجاوب باسمه ورقمه المحفوظين، والزائر بيكتبهم مرة واحدة على الجهاز.
+const DQ_LET = ['أ', 'ب', 'ج', 'د']
+
 export function Quiz({ onNotify }) {
   const { t } = useStore()
+  const { me, loading: meLoading } = useMe()
+  const [st, setSt] = useState({ phase: 'loading' })
+  const timer = useRef(null)
+
+  // الوضع التجريبي (مفيش Supabase): سؤال تفاعلي محلي
   const q = demo.daily
   const [choice, setChoice] = useState(null)
-  if (isConfigured) {
+
+  const who =
+    me?.full_name && me?.phone ? { name: me.full_name, phone: me.phone } : dqWho()
+
+  useEffect(() => {
+    if (!isConfigured || meLoading) return undefined
+    let alive = true
+    dqToday()
+      .then((qq) => {
+        if (!alive) return
+        if (!qq) setSt({ phase: 'empty' })
+        else setSt((s) => (s.phase === 'loading' ? { phase: 'intro', q: qq } : s))
+      })
+      .catch(() => alive && setSt({ phase: 'error' }))
+    return () => {
+      alive = false
+    }
+  }, [meLoading])
+
+  useEffect(() => () => clearInterval(timer.current), [])
+
+  function startTick(end, off) {
+    clearInterval(timer.current)
+    const step = () => {
+      const left = Math.max(0, Math.ceil((end - (Date.now() + off)) / 1000))
+      setSt((s) => (s.phase === 'run' ? { ...s, left } : s))
+      if (left <= 0) {
+        clearInterval(timer.current)
+        setSt((s) => (s.phase === 'run' ? { ...s, phase: 'done', expired: true } : s))
+      }
+    }
+    step()
+    timer.current = setInterval(step, 200)
+  }
+
+  async function start(name, phone) {
+    const w = who || { name: (name || '').trim().replace(/\s+/g, ' '), phone: dqDigits(phone) }
+    if (!who) {
+      if (w.name.split(' ').length < 2) {
+        setSt((s) => ({ ...s, msg: t('dqNeedName') }))
+        return
+      }
+      if (!/^01[0-9]{9}$/.test(w.phone)) {
+        setSt((s) => ({ ...s, msg: t('dqNeedPhone') }))
+        return
+      }
+    }
+    setSt((s) => ({ ...s, busy: true, msg: '' }))
+    try {
+      const d = await dqOpen(st.q, w)
+      dqSave(w)
+      const off = new Date(d.now).getTime() - Date.now()
+      const end = new Date(d.expires_at).getTime()
+      const qq = { ...st.q, question: d.question, options: d.options, kind: d.kind || st.q.kind, category: d.category || st.q.category }
+      if (d.status === 'answered') {
+        setSt({ phase: 'done', q: qq, result: { ...d, stored: true }, who: w })
+        loadStats(w)
+      } else if (d.status === 'expired') {
+        setSt({ phase: 'done', q: qq, expired: true, result: d, who: w })
+      } else {
+        setSt({ phase: 'run', q: qq, qpoints: d.qpoints, who: w, left: 30, end, off })
+        startTick(end, off)
+      }
+    } catch (e) {
+      const kind = dqErrText(e)
+      setSt((s) => ({ ...s, busy: false, msg: kind === 'not_member' ? t('dqNotMember') : t('loadError') }))
+    }
+  }
+
+  async function pickLive(i) {
+    if (st.phase !== 'run') return
+    clearInterval(timer.current)
+    setSt((s) => ({ ...s, phase: 'run', busy: true, picked: i }))
+    try {
+      const d = await dqAnswer(st.q, st.who, i)
+      setSt((s) => ({ ...s, phase: 'done', picked: i, result: d }))
+      loadStats(st.who)
+    } catch (e) {
+      const kind = dqErrText(e)
+      if (kind === 'expired') {
+        setSt((s) => ({ ...s, phase: 'done', expired: true }))
+      } else if (kind === 'already') {
+        // جاوب قبل كده من جهاز تاني: نحدّث الحالة من السيرفر
+        try {
+          const d = await dqOpen(st.q, st.who)
+          const qq = { ...st.q, question: d.question, options: d.options }
+          setSt({ phase: 'done', q: qq, result: { ...d, stored: true }, who: st.who })
+          loadStats(st.who)
+        } catch {
+          setSt((s) => ({ ...s, phase: 'error' }))
+        }
+      } else {
+        setSt((s) => ({ ...s, busy: false, picked: undefined, msg: t('dqRetry') }))
+        startTick(st.end, st.off)
+      }
+    }
+  }
+
+  async function loadStats(w) {
+    try {
+      const s = await dqStats(w)
+      setSt((prev) => ({ ...prev, stats: s }))
+    } catch {
+      /* الإحصائيات مش متاحة: منعرضهاش */
+    }
+  }
+
+  if (!isConfigured) {
+    function pick(i) {
+      if (choice !== null) return
+      setChoice(i)
+      onNotify?.(i === q.correct ? '+10 نقاط · إجابة صح' : `الصح: ${q.options[q.correct]}`)
+    }
+
     return (
       <div className="scroll">
         <Head eyebrow={t('questionOfDay')} title={t('quizTitle')} />
-        <EmptyState icon="calendar" text="المسابقات لسه مش متاحة في التطبيق الجديد. هتتفعل قريب." />
+        <section className="card reveal d1" style={{ padding: 20 }}>
+          <p className="h3" style={{ margin: '0 0 16px', lineHeight: 1.8 }}>{q.question}</p>
+          <div className="stack gap12">
+            {q.options.map((opt, i) => {
+              const right = choice !== null && i === q.correct
+              const wrong = choice === i && i !== q.correct
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  className="card press"
+                  disabled={choice !== null}
+                  onClick={() => pick(i)}
+                  style={{
+                    padding: '14px 16px',
+                    textAlign: 'start',
+                    cursor: choice === null ? 'pointer' : 'default',
+                    borderColor: right ? 'var(--gold)' : wrong ? 'var(--danger)' : undefined,
+                    background: right ? 'var(--gold-soft)' : undefined,
+                  }}
+                >
+                  {opt}
+                </button>
+              )
+            })}
+          </div>
+        </section>
       </div>
     )
   }
 
-  function pick(i) {
-    if (choice !== null) return
-    setChoice(i)
-    onNotify?.(i === q.correct ? '+10 نقاط · إجابة صح' : `الصح: ${q.options[q.correct]}`)
-  }
+  const cat = (st.q && (DQ_CAT[st.q.category] || ['سؤال', '❓'])) || ['سؤال', '❓']
+  const opts = st.q?.options || []
+  const res = st.result
 
   return (
     <div className="scroll">
       <Head eyebrow={t('questionOfDay')} title={t('quizTitle')} />
-      <section className="card reveal d1" style={{ padding: 20 }}>
-        <p className="h3" style={{ margin: '0 0 16px', lineHeight: 1.8 }}>{q.question}</p>
-        <div className="stack gap12">
-          {q.options.map((opt, i) => {
-            const right = choice !== null && i === q.correct
-            const wrong = choice === i && i !== q.correct
-            return (
+
+      {st.phase === 'loading' && <Skeleton rows={3} />}
+      {st.phase === 'error' && <ErrorState text={t('loadError')} onRetry={() => setSt({ phase: 'loading' })} retryLabel={t('retry')} />}
+      {st.phase === 'empty' && (
+        <EmptyState icon="quiz" text={t('dqEmpty')} />
+      )}
+
+      {st.phase === 'intro' && st.q && (
+        <section className="card reveal d1 stack gap12" style={{ padding: 20 }}>
+          <div className="row gap8">
+            <span className="tag">{cat[1]} {cat[0]}</span>
+            <span className="tag">{st.q.kind === 'tf' ? t('dqKindTf') : t('dqKindMcq')}</span>
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>{t('dqRule')}</p>
+          {!who && (
+            <div className="stack gap12">
+              <label className="stack gap8">
+                <span className="small">{t('fullName')}</span>
+                <input className="input" id="dqN" maxLength={80} autoComplete="name" placeholder={t('dqNamePh')} />
+              </label>
+              <label className="stack gap8">
+                <span className="small">{t('dqPhone')}</span>
+                <input className="input" id="dqP" inputMode="numeric" maxLength={14} autoComplete="tel" placeholder="01xxxxxxxxx" style={{ direction: 'ltr', textAlign: 'start' }} />
+              </label>
+              <p className="small muted" style={{ margin: 0 }}>{t('dqWhoNote')}</p>
+            </div>
+          )}
+          {who && (
+            <p className="small" style={{ margin: 0 }}>
+              {t('dqReady')} <b>{who.name}</b>{' '}
+              {!me?.phone && (
+                <button type="button" className="btn-ghost btn-sm" style={{ background: 'none', border: 'none', color: 'var(--gold-text)', fontWeight: 600 }} onClick={() => { dqForget(); setSt({ phase: 'intro', q: st.q }) }}>
+                  {t('dqNotYou')}
+                </button>
+              )}
+            </p>
+          )}
+          {st.msg ? <p className="small" style={{ margin: 0, color: 'var(--danger)' }}>{st.msg}</p> : null}
+          <button
+            type="button"
+            className="btn btn-p"
+            disabled={st.busy}
+            onClick={() => start(document.getElementById('dqN')?.value, document.getElementById('dqP')?.value)}
+          >
+            {st.busy ? t('dqChecking') : t('dqStart')}
+          </button>
+        </section>
+      )}
+
+      {st.phase === 'run' && st.q && (
+        <section className="card reveal d1 stack gap16" style={{ padding: 20 }}>
+          <div className="row between">
+            <span className="tag">{cat[1]} {cat[0]}</span>
+            <span className="tag" style={st.left <= 5 ? { background: 'var(--danger)', color: '#fff' } : undefined}>
+              ⏱ {st.left}
+            </span>
+          </div>
+          <div style={{ height: 6, borderRadius: 999, background: 'var(--gold-soft)', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${Math.min(30, st.left ?? 30) / 30 * 100}%`, background: 'var(--gold)', transition: 'width .2s linear' }} />
+          </div>
+          <p className="h3" style={{ margin: 0, lineHeight: 1.8 }}>{st.q.question}</p>
+          <p className="small muted" style={{ margin: 0 }}>{t('dqPoints', st.qpoints ?? 10)}</p>
+          <div className="stack gap12" role="group" aria-label={t('quizTitle')}>
+            {opts.map((opt, i) => (
               <button
-                key={opt}
+                key={i}
                 type="button"
                 className="card press"
-                disabled={choice !== null}
-                onClick={() => pick(i)}
-                style={{
-                  padding: '14px 16px',
-                  textAlign: 'start',
-                  cursor: choice === null ? 'pointer' : 'default',
-                  borderColor: right ? 'var(--gold)' : wrong ? 'var(--danger)' : undefined,
-                  background: right ? 'var(--gold-soft)' : undefined,
-                }}
+                disabled={st.busy}
+                onClick={() => pickLive(i)}
+                style={{ padding: '14px 16px', textAlign: 'start', display: 'flex', gap: 10, alignItems: 'center' }}
               >
-                {opt}
+                {st.q.kind !== 'tf' && <span className="tag">{DQ_LET[i]}</span>}
+                <span>{opt}</span>
               </button>
-            )
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+          {st.msg ? <p className="small" style={{ margin: 0, color: 'var(--danger)' }}>{st.msg}</p> : null}
+        </section>
+      )}
+
+      {st.phase === 'done' && st.q && (
+        <section className="card reveal d1 stack gap16" style={{ padding: 20 }}>
+          <div className="row gap8">
+            <span className="tag">{cat[1]} {cat[0]}</span>
+          </div>
+          <p className="h3" style={{ margin: 0, lineHeight: 1.8 }}>{st.q.question}</p>
+          <div className="stack gap12">
+            {opts.map((opt, i) => {
+              const right = res?.correct != null && i === res.correct
+              const wrong = st.picked === i && res && !res.is_correct
+              return (
+                <div
+                  key={i}
+                  className="card"
+                  style={{
+                    padding: '14px 16px',
+                    display: 'flex',
+                    gap: 10,
+                    alignItems: 'center',
+                    borderColor: right ? 'var(--gold)' : wrong ? 'var(--danger)' : undefined,
+                    background: right ? 'var(--gold-soft)' : undefined,
+                    opacity: right || wrong ? 1 : 0.6,
+                  }}
+                >
+                  {st.q.kind !== 'tf' && <span className="tag">{DQ_LET[i]}</span>}
+                  <span>{opt}</span>
+                  {right && <span style={{ marginInlineStart: 'auto' }}>✓</span>}
+                  {wrong && <span style={{ marginInlineStart: 'auto' }}>✗</span>}
+                </div>
+              )
+            })}
+          </div>
+          {st.expired ? (
+            <p className="h3" style={{ margin: 0 }}>{t('dqExpired')}</p>
+          ) : res ? (
+            <>
+              <p className="h3" style={{ margin: 0 }}>
+                {res.stored ? t('dqStoredBefore') + ' ' : ''}
+                {res.is_correct ? t('dqCorrect') : t('dqWrong')}
+              </p>
+              <p className="small muted" style={{ margin: 0 }}>
+                +{res.points || 0} {t('dqPts')}
+                {res.seconds != null ? ` · ${t('dqSecs', res.seconds)}` : ''}
+              </p>
+            </>
+          ) : null}
+          {st.stats && (
+            <p className="small" style={{ margin: 0 }}>
+              {t('dqStats', st.stats.total, st.stats.rank, st.stats.players)}
+            </p>
+          )}
+        </section>
+      )}
     </div>
   )
 }

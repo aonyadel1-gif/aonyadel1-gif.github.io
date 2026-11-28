@@ -98,6 +98,30 @@ const dict = {
     birthdays: 'الأعياد',
     prayers: 'الصلوات',
     searchPlaceholder: 'ابحث في الفعاليات والمكتبة…',
+    // سؤال اليوم
+    dqEmpty: 'سؤال النهارده لسه ماتنزلش. ارجع بعد شوية، كل يوم فيه سؤال جديد.',
+    dqKindTf: 'صح ولا غلط؟',
+    dqKindMcq: 'اختار الإجابة الصح',
+    dqRule: 'عندك 30 ثانية بالظبط من لحظة ما تفتح السؤال. بعدها بيتقفل لوحده، والإجابة المتأخرة مابتتحسبش.',
+    dqNamePh: 'الاسم الثلاثي',
+    dqPhone: 'رقم موبايلك المسجل',
+    dqWhoNote: 'بتكتب اسمك ورقمك مرة واحدة بس، وبعدين تجاوب على طول.',
+    dqNeedName: 'اكتب اسمك الأول والتاني على الأقل، زي ما هو مسجل',
+    dqNeedPhone: 'رقم الموبايل لازم يكون 11 رقم وبيبدأ بـ 01',
+    dqNotMember: 'الاسم أو الرقم ده مش مسجلين في الأسرة. اتأكد منهم زي ما سجلت بالظبط.',
+    dqReady: 'أهلاً',
+    dqNotYou: 'مش أنا؟',
+    dqChecking: 'جاري التحقق…',
+    dqStart: 'ابدأ السؤال',
+    dqRetry: 'الإجابة ماتسجلتش، جرّب تضغط تاني',
+    dqPoints: 'الإجابة الصح بـ {0} نقطة',
+    dqExpired: '⏱️ الوقت خلص! السؤال اتقفل، ومابتتحسبش إجابة بعد كده.',
+    dqCorrect: '✅ إجابة صح!',
+    dqWrong: '❌ مش المرة دي، الإجابة الصح موضحة فوق',
+    dqStoredBefore: 'جاوبت على السؤال ده قبل كده.',
+    dqPts: 'نقطة في رصيدك',
+    dqSecs: 'جاوبت في {0} ثانية',
+    dqStats: 'مجموع نقطك: {0} · المركز {1} من {2}',
     lang: 'العربية',
     switchToEn: 'English',
   },
@@ -193,6 +217,29 @@ const dict = {
     birthdays: 'Birthdays',
     prayers: 'Prayers',
     searchPlaceholder: 'Search events and library…',
+    dqEmpty: "Today's question is not out yet. Check back later, there is a new question every day.",
+    dqKindTf: 'True or false?',
+    dqKindMcq: 'Pick the right answer',
+    dqRule: 'You have exactly 30 seconds from the moment you open the question. After that it locks, and late answers do not count.',
+    dqNamePh: 'Full name',
+    dqPhone: 'Your registered mobile number',
+    dqWhoNote: 'You enter your name and number once, then you answer directly.',
+    dqNeedName: 'Enter at least your first and second name, as registered',
+    dqNeedPhone: 'The mobile number must be 11 digits starting with 01',
+    dqNotMember: 'This name or number is not registered in the family. Check them exactly as you registered.',
+    dqReady: 'Welcome',
+    dqNotYou: 'Not me?',
+    dqChecking: 'Checking…',
+    dqStart: 'Start the question',
+    dqRetry: 'Your answer was not saved, tap again',
+    dqPoints: 'Correct answer is worth {0} points',
+    dqExpired: '⏱️ Time is up! The question locked, and answers no longer count.',
+    dqCorrect: '✅ Correct!',
+    dqWrong: '❌ Not this time, the right answer is marked above',
+    dqStoredBefore: 'You already answered this question.',
+    dqPts: 'points in your balance',
+    dqSecs: 'answered in {0} seconds',
+    dqStats: 'Your total: {0} · rank {1} of {2}',
     lang: 'English',
     switchToEn: 'العربية',
   },
@@ -200,5 +247,11 @@ const dict = {
 
 export function makeT(lang) {
   const d = dict[lang] || dict.ar
-  return (key) => d[key] ?? dict.ar[key] ?? key
+  return (key, ...args) => {
+    let s = d[key] ?? dict.ar[key] ?? key
+    args.forEach((a, i) => {
+      s = s.replaceAll(`{${i}}`, String(a))
+    })
+    return s
+  }
 }
