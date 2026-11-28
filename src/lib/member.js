@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react'
+import { supabase, isConfigured } from './supabase.js'
+import { useStore } from './store.jsx'
+
+const BUCKET = 'member-photos'
+
+// الجنس في الداتابيز بالعربي (ولد / بنت)، والفورم بيستخدم female / male
+export const GENDER_TO_DB = { female: 'بنت', male: 'ولد' }
+export const GENDER_FROM_DB = { بنت: 'female', ولد: 'male' }
+
+export function newMemberId() {
+  return crypto.randomUUID()
+}
+
+// صف العضو المربوط بالحساب الحالي (الدالة my_member بترجع صفه هو بس)
+export async function fetchMe() {
+  if (!isConfigured || !supabase) return null
+  const { data, error } = await supabase.rpc('my_member')
+  if (error) throw error
+  return data?.[0] || null
+}
+
+async function signedPhoto(path) {
+  if (!path || !supabase) return null
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600)
+  return error ? null : data.signedUrl
+}
+
+// هوك بيجيب بيانات العضو وصورته. reload بيعيد التحميل بعد أي تعديل.
+export function useMe() {
+  const { session } = useStore()
+  const [state, setState] = useState({ loading: true, me: null, photo: null, error: null })
+  const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    let alive = true
+    fetchMe()
+      .then(async (me) => ({ me, photo: await signedPhoto(me?.photo_path) }))
+      .then(({ me, photo }) => {
+        if (alive) setState({ loading: false, me, photo, error: null })
+      })
+      .catch((error) => {
+        if (alive) setState({ loading: false, me: null, photo: null, error })
+      })
+    return () => {
+      alive = false
+    }
+  }, [session, tick])
+
+  return { ...state, reload: () => setTick((n) => n + 1) }
+}
+
+async function uploadPhoto(id, file, upsert) {
+  const path = `${id}/photo.jpg`
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+    contentType: file.type || 'image/jpeg',
+    upsert,
+  })
+  if (error) throw error
+  return path
+}
+
+// التسجيل: الصورة الأول، وبعدين صف العضو. نفس الترتيب اللي في الموقع الحالي.
+export async function registerMember(row, photoFile) {
+  if (!isConfigured || !supabase) return { demo: true }
+  const photo_path = await uploadPhoto(row.id, photoFile, false)
+  const { error } = await supabase.from('members').insert({ ...row, photo_path })
+  if (error) throw error
+  return { demo: false }
+}
+
+// تعديل بيانات العضو نفسه (الصلاحية في قاعدة البيانات بتمنع أي حاجة تانية)
+export async function saveMember(id, patch) {
+  if (!isConfigured || !supabase) return { demo: true }
+  const { error } = await supabase.from('members').update(patch).eq('id', id)
+  if (error) throw error
+  return { demo: false }
+}
+
+export async function uploadMemberPhoto(id, file) {
+  const path = await uploadPhoto(id, file, true)
+  await saveMember(id, { photo_path: path })
+  return path
+}
+
+// ربط الحساب بالعضوية بالرقم (نفس الدالة اللي الموقع الحالي بيستخدمها)
+export async function linkMyMember(phone) {
+  if (!isConfigured || !supabase) return { demo: true }
+  const { error } = await supabase.rpc('link_my_member', { p_phone: phone })
+  if (error) throw error
+  return { demo: false }
+}
