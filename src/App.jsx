@@ -90,6 +90,20 @@ export default function App() {
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
   const navRef = useRef({ tab: 'home', stack: [], sheet: false, authStep: 'welcome' })
   navRef.current = { tab, stack, sheet, authStep }
+  const [fabHide, setFabHide] = useState(false)
+  useEffect(() => {
+    let tm
+    const on = () => {
+      setFabHide(true)
+      clearTimeout(tm)
+      tm = setTimeout(() => setFabHide(false), 700)
+    }
+    document.addEventListener('scroll', on, true)
+    return () => {
+      document.removeEventListener('scroll', on, true)
+      clearTimeout(tm)
+    }
+  }, [])
   const apply = useCallback((n) => {
     setTab(n.tab)
     setStack(n.stack)
@@ -222,9 +236,9 @@ export default function App() {
       </div>
 
       {tab === 'home' && !current && !sheet && (
-        <button type="button" className="ai-fab" aria-label={t('مساعد ذكي')} onClick={() => push('assistant')}>
+        <button type="button" className={`ai-fab${fabHide ? ' hide' : ''}`} aria-label="AI Assistant" onClick={() => push('assistant')}>
           <span className="ai-fab-ic"><Icon name="sparkle" /></span>
-          <span className="ai-fab-lb">{t('مساعد ذكي')}</span>
+          <span className="ai-fab-lb">AI Assistant</span>
         </button>
       )}
 

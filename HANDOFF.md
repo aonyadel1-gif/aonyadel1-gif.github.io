@@ -1,0 +1,31 @@
+# HANDOFF
+
+Shared notes between Instinct (the assistant working for Aony) and Claude Code. Keep it secret-free.
+
+## Where things live
+- src/App.jsx: shell, tabs, More sheet (tile grid), navigation stack, floating AI Assistant button (.ai-fab in src/styles/app.css).
+- src/screens/Home.jsx: Home (verse, daily question, events, birthday-today card under events, custom sections, birthday posters, member posters "بوسترات ليك").
+- src/screens/Main.jsx + src/lib/daily.js: daily question (rpc daily_today / daily_open / daily_answer).
+- src/screens/Assistant.jsx + src/lib/assistant.js: assistant chat (FAQ, falls back/asks ask-agent).
+- src/screens/Admin.jsx and src/screens/admin/*.jsx: native admin, 23 tabs. Competitions tab (tabs1.jsx) holds certificates tool (admin/certs.jsx) and quiz results.
+- src/lib/i18n.js, i18n-extra.js: Arabic/English strings. DB values stay Arabic (e.g. gender "بنت"/"ولد"); translate labels only.
+
+## Certificates (Competitions tab > شهادات تقدير)
+Upload template image, set name position/size/color on a canvas, pick recipients (picked members, top of exam, top of daily question). Delivery: WhatsApp (share sheet with image on phones, else download + wa.me link) or in-app via member_posters (bucket member-posters, path certs/<uuid>.jpg), shown on Home under "بوسترات ليك". No DB change was needed.
+
+## Assistant button spec
+Round dark-blue sparkle button, gold ring, gold pill label "AI Assistant" (always English), bottom-left above the nav on Home only, gentle float + pulse, fades while scrolling so it never covers content. Opens the assistant screen. The More tile stays.
+
+## DB / RLS state (checked Nov 28, 2026 against live)
+- Backup before hardening: taken Nov 28 (schema + data JSON), kept outside the repo.
+- OK: birthdays_today() not callable by anon; ask-agent requires login; member_accounts policies (self read, staff manage); members self-update guarded by trigger members_guard_self_update; staff-only writes on site-media, member-posters, birthday-private.
+- OPEN, waiting for owner decision: (1) daily_open/daily_answer callable by anon with name+phone (impersonation). Fix: use daily_open_me/daily_answer_me for signed-in members, revoke anon on the old two (guests could no longer play). (2) birthdays_today returns full names to signed-in users; change to first name only. (3) anon upload to member-photos has no size/type limit; add bucket limit.
+- Never run the real promote_academic_year. A call with year '0001/0002' is a safe no-op.
+
+## Known gaps
+- Real new-member signup gate test with a fresh Google account not done.
+- Which of migrations 0001-0032 were applied is not mapped file by file; compare live functions with RUN-THIS-0025-to-0032.sql.
+- WhatsApp cannot attach an image from a link: phones use the share sheet, others download the image first.
+
+## Log (append newest at the bottom, format: date, who, what)
+- 2026-11-28, Instinct: ported app to new repo; native admin (23 tabs, 5-tap entry); certificates tool; Home AI Assistant button; birthday-today card moved under events; RLS audit above.
