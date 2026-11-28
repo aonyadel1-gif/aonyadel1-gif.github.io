@@ -15,7 +15,7 @@ function greetingKey() {
 }
 
 // مشاركة أو نسخ الآية. لو الجهاز مش بيدعم المشاركة، بننسخ.
-async function shareVerse(verse, onNotify, copiedText) {
+async function shareVerse(verse, onNotify, copiedText, t) {
   const text = `${verse.text}\n— ${verse.ref}`
   // الأول نحاول صورة البوستر (زي النسخة القديمة)، ولو فشلت نرجع للنص.
   try {
@@ -23,7 +23,7 @@ async function shareVerse(verse, onNotify, copiedText) {
     if (blob) {
       const file = new File([blob], 'aya.jpg', { type: 'image/jpeg' })
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'آية اليوم', text })
+        await navigator.share({ files: [file], title: t ? t('آية اليوم') : 'آية اليوم', text })
         return
       }
       const a = document.createElement('a')
@@ -64,7 +64,7 @@ function AnnounceBar({ text, link }) {
   const body = (
     <>
       <span style={{ flex: 1 }}>{text}</span>
-      <button type="button" className="btn btn-soft btn-sm" aria-label="إغلاق" onClick={close}>
+      <button type="button" className="btn btn-soft btn-sm" aria-label={t('إغلاق')} onClick={close}>
         ×
       </button>
     </>
@@ -97,10 +97,10 @@ function AnnounceBar({ text, link }) {
 
 
 // بوسترات أعياد الميلاد: بتظهر بس للأعضاء اللي الأمين سمح لهم، ومحترمة إخفاء الأدمن (hide_bday)
-function bdMsg(g) {
+function bdMsg(g, t) {
   if (g === 'بنت')
-    return 'كل سنة وانتِ طيبة وبخير وعقبال سنين كتير حلوة وتحققي كل اللي نفسكِ فيه وتلمسي ايدين ربنا فيها أكتر واكتر وتكوني دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقتي🥰❤️'
-  return 'كل سنة وانت طيب وبخير وعقبال سنين كتير حلوة وتحقق كل اللي نفسك فيه وتلمس ايدين ربنا فيها أكتر واكتر وتكون دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقي🥰❤️'
+    return t('كل سنة وانتِ طيبة وبخير وعقبال سنين كتير حلوة وتحققي كل اللي نفسكِ فيه وتلمسي ايدين ربنا فيها أكتر واكتر وتكوني دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقتي🥰❤️')
+  return t('كل سنة وانت طيب وبخير وعقبال سنين كتير حلوة وتحقق كل اللي نفسك فيه وتلمس ايدين ربنا فيها أكتر واكتر وتكون دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقي🥰❤️')
 }
 
 function BirthdayPosters({ onNotify }) {
@@ -129,13 +129,13 @@ function BirthdayPosters({ onNotify }) {
   }, [S.hide_bday])
   if (!rows.length) return null
   const share = async (rw) => {
-    const msg = bdMsg(rw.gender)
+    const msg = bdMsg(rw.gender, t)
     const name = (rw.full_name || '').trim()
     try {
       const blob = await (await fetch(rw.url)).blob()
       const file = new File([blob], 'birthday-' + name + '.png', { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: '🎂 كل سنة ' + name, text: msg })
+        await navigator.share({ files: [file], title: '🎂 ' + t('كل سنة') + ' ' + name, text: msg })
         return
       }
       const a = document.createElement('a')
@@ -158,9 +158,9 @@ function BirthdayPosters({ onNotify }) {
       <div style={{ display: 'grid', gap: 12 }}>
         {rows.map((rw, i) => (
           <div key={i} className="card" style={{ padding: 14 }}>
-            <img src={rw.url} alt={'بوستر عيد ميلاد ' + rw.full_name} loading="lazy" style={{ width: '100%', borderRadius: 12 }} />
+            <img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" style={{ width: '100%', borderRadius: 12 }} />
             <b style={{ display: 'block', marginTop: 8 }}>🎂 {rw.full_name}</b>
-            <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender)}</p>
+            <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
             <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
               📤 {t('posterShare')}
             </button>
@@ -352,7 +352,7 @@ export default function Home({ onOpen, onNotify }) {
             <button
               type="button"
               className="btn btn-sm btn-soft"
-              onClick={() => shareVerse(verse, onNotify, t('copied'))}
+              onClick={() => shareVerse(verse, onNotify, t('copied'), t)}
             >
               <Icon name="share" size="sm" />
               {t('share')}
@@ -444,7 +444,7 @@ export default function Home({ onOpen, onNotify }) {
             </span>
             <span style={{ flex: 1 }}>
               <span className="h3" style={{ display: 'block' }}>{t('birthdayToday')}</span>
-              <span className="small muted">{birthdays[0].name} · {birthdays[0].count} أعضاء بيهنوه</span>
+              <span className="small muted">{birthdays[0].name} · {birthdays[0].count} {t('أعضاء بيهنوه')}</span>
             </span>
             <Icon name="back" size="sm" className="muted" style={{ transform: lang === 'en' ? 'scaleX(-1)' : 'none' }} />
           </button>

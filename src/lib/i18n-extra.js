@@ -401,5 +401,11 @@ export const EXTRA_EN = {
 "تكنولوجيا وبرمجة": "Tech & programming",
 "معاينة كعضو (تجريبي)": "Preview as member (demo)",
 "بياناتي": "My info",
-"وضع تجريبي: لسه مفيش إعدادات Supabase": "Demo mode: Supabase not configured yet"
+"وضع تجريبي: لسه مفيش إعدادات Supabase": "Demo mode: Supabase not configured yet",
+"كل سنة وانتِ طيبة وبخير وعقبال سنين كتير حلوة وتحققي كل اللي نفسكِ فيه وتلمسي ايدين ربنا فيها أكتر واكتر وتكوني دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقتي🥰❤️": "Happy birthday, many happy returns, may you achieve all you wish and feel God's hands in it more and more, and may you always stay with us, your presence always matters❤️❤️\nAva Mina Family loves you so much and wishes you a happy year, dear friend🥰❤️",
+"كل سنة وانت طيب وبخير وعقبال سنين كتير حلوة وتحقق كل اللي نفسك فيه وتلمس ايدين ربنا فيها أكتر واكتر وتكون دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقي🥰❤️": "Happy birthday, many happy returns, may you achieve all you wish and feel God's hands in it more and more, and may you always stay with us, your presence always matters❤️❤️\nAva Mina Family loves you so much and wishes you a happy year, dear friend🥰❤️",
+"أعضاء بيهنوه": "members celebrating",
+"إغلاق": "Close",
+"كل سنة": "Happy birthday",
+"بوستر عيد ميلاد": "Birthday poster"
 }
