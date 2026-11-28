@@ -125,7 +125,7 @@ export default function Gate({ children }) {
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
         <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
         {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-        <button className="btn btn-p" type="submit" disabled={busy}>ربط حسابي</button>
+        <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
         <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
         <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
       </form>
