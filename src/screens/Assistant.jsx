@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from 'react'
+import { useStore } from '../lib/store.jsx'
+import { Head } from './Main.jsx'
+import { Icon } from '../components/ui.jsx'
+import { SUGGESTIONS, reply } from '../lib/assistant.js'
+
+// مساعد الأسرة: شات بسيط بيجاوب من محتوى التطبيق (lib/assistant.js).
+// مفيش أي API أو مفتاح، فمفيش تكلفة ومفيش حاجة تقف لو النت قطع.
+export default function Assistant({ onBack, onOpen }) {
+  const { t, lang } = useStore()
+  const [msgs, setMsgs] = useState([])
+  const [input, setInput] = useState('')
+  const listRef = useRef(null)
+
+  useEffect(() => {
+    const el = listRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [msgs])
+
+  function send(raw) {
+    const text = String(raw ?? input).trim()
+    if (!text) return
+    const r = reply(text, lang)
+    setMsgs((m) => [...m, { who: 'me', text }, { who: 'bot', text: r.text, entry: r.entry, fallback: !!r.fallback }])
+    setInput('')
+  }
+
+  return (
+    <div className="scroll" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' }}>
+      <Head eyebrow={t('مساعد الأسرة')} title={t('مساعد الأسرة')} onBack={onBack} />
+
+      <div ref={listRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'grid', gap: 10, paddingBottom: 12 }}>
+        <div className="card" style={{ padding: 14, background: 'var(--gold-soft)' }}>
+          <p className="small" style={{ margin: 0, color: 'var(--gold-text)', fontWeight: 600 }}>
+            {t('اسأل عن التسجيل، الدخول، سؤال اليوم، الفعاليات، أو أي حاجة في التطبيق.')}
+          </p>
+        </div>
+
+        {msgs.map((m, i) => (
+          <div
+            key={i}
+            style={{
+              justifySelf: m.who === 'me' ? 'end' : 'start',
+              maxWidth: '88%',
+              padding: '12px 14px',
+              borderRadius: 18,
+              borderEndStartRadius: m.who === 'me' ? 18 : 6,
+              borderEndEndRadius: m.who === 'me' ? 6 : 18,
+              background: m.who === 'me' ? 'var(--navy)' : 'var(--surface)',
+              color: m.who === 'me' ? '#fff' : 'var(--ink)',
+              border: m.who === 'me' ? 'none' : '1px solid var(--line)',
+              lineHeight: 1.9,
+            }}
+          >
+            <p className="small" style={{ margin: 0 }}>{m.text}</p>
+            {m.entry?.go && (
+              <button
+                type="button"
+                className="btn btn-d btn-sm"
+                style={{ marginTop: 10 }}
+                onClick={() => onOpen?.(m.entry.go)}
+              >
+                <Icon name="back" size="sm" />
+                {t('افتح')} {t(m.entry.goLabel || '')}
+              </button>
+            )}
+            {m.fallback && (
+              <div className="row gap8" style={{ flexWrap: 'wrap', marginTop: 10 }}>
+                <button type="button" className="btn btn-d btn-sm" onClick={() => onOpen?.('contact')}>
+                  {t('تواصل معنا')}
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {msgs.length === 0 && (
+        <div style={{ paddingBottom: 10 }}>
+          <p className="small muted" style={{ margin: '0 0 8px' }}>{t('أسئلة سريعة')}</p>
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            {SUGGESTIONS.map((s) => (
+              <button key={s} type="button" className="chip" onClick={() => send(s)}>
+                {t(s)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
+        className="row gap8"
+        style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}
+      >
+        <input
+          className="input"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t('اكتب سؤالك...')}
+          aria-label={t('اكتب سؤالك...')}
+          style={{ flex: 1 }}
+        />
+        <button className="btn btn-p" type="submit" disabled={!input.trim()} aria-label={t('ابعت')}>
+          <Icon name="share" size="sm" />
+        </button>
+      </form>
+
+      <p className="small muted" style={{ margin: '8px 0 0', textAlign: 'center' }}>
+        {t('المساعد بيجاوب من محتوى التطبيق بس. لو محتاج مساعدة شخصية كلّم الأمين.')}
+      </p>
+    </div>
+  )
+}

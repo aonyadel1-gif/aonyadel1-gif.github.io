@@ -27,6 +27,7 @@ const Poll = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.P
 const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Competitions })))
 const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
 const Forms = lazy(() => import('./screens/Forms.jsx').then((m) => ({ default: m.Forms })))
+const Assistant = lazy(() => import('./screens/Assistant.jsx'))
 const AdminGate = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminGate })))
 const AdminPanel = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminPanel })))
 
@@ -181,6 +182,7 @@ export default function App() {
       />
     )
   else if (current === 'search') screen = <Search onBack={back} />
+  else if (current === 'assistant') screen = <Assistant onBack={back} onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} />
   else if (current === 'events') screen = <Events onBack={back} />
   else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />
   else if (current === 'birthdays') screen = <Birthdays onBack={back} />
@@ -231,6 +233,9 @@ export default function App() {
           <div className="sheet-back" onClick={() => window.history.back()} />
           <div className="sheet" role="dialog" aria-label={t('more')}>
             <div className="sheet-grip" />
+            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'assistant'] }, true)}>
+              <Icon name="question" /> {t('مساعد الأسرة')}
+            </button>
             <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'prayers'] }, true)}>
               <Icon name="pray" /> {t('prayers')}
             </button>
