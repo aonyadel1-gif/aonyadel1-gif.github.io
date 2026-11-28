@@ -1,0 +1,168 @@
+import { useEffect, useState } from 'react'
+import '../styles/avatar.css'
+
+const PATHS = {
+  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  quiz: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z',
+  join: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M22 11h-6',
+  library: 'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z',
+  archive: 'M3 4h18v5H3zM5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  back: 'M9 6l6 6-6 6',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5',
+  share: 'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13',
+  copy: 'M9 9h11v11H9zM5 15V5a2 2 0 0 1 2-2h10',
+  lock: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  calendar: 'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18',
+  users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7',
+  pray: 'M12 3v4M8 9l4-2 4 2M7 21v-6a5 5 0 0 1 10 0v6M4 21h16',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+  cake: 'M4 21h16M5 21v-8h14v8M5 13a2 2 0 0 1 0-4M12 9V5M9 9a3 3 0 0 1 6 0',
+  alert: 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  wifi: 'M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M3 3l18 18',
+  check: 'M5 12l4 4 9-9',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
+  question: 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15M12 19h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z',
+  play: 'M8 5v14l11-7z',
+  down: 'M6 9l6 6 6-6',
+}
+
+export function Icon({ name, size, className = '', ...rest }) {
+  return (
+    <svg
+      className={`ic ${size === 'sm' ? 'sm' : ''} ${className}`}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      {...rest}
+    >
+      <path d={PATHS[name] || ''} />
+    </svg>
+  )
+}
+
+export function Logo({ size = 44, float = false, ring = false, className = '' }) {
+  return (
+    <span className={`logo-wrap ${className}`} style={{ width: size, height: size }}>
+      {ring && <span className="logo-ring" />}
+      <img
+        src="/logo.webp"
+        decoding="async"
+        alt=""
+        width={size}
+        height={size}
+        className={`logo-img ${float ? 'logo-float' : ''}`}
+        style={{ width: size, height: size }}
+      />
+    </span>
+  )
+}
+
+// صورة العضو بإطار ذهبي متحرك. لو مفيش صورة بنعرض أول حرف من الاسم.
+export function Avatar({ src, name = '', size = 56 }) {
+  const initial = name.trim().charAt(0) || '؟'
+  return (
+    <span className="avatar" style={{ width: size, height: size }}>
+      <span className="avatar-ring" aria-hidden="true" />
+      <span className="avatar-in">
+        {src ? <img src={src} alt={name} /> : <span aria-hidden="true">{initial}</span>}
+      </span>
+    </span>
+  )
+}
+
+export function Top({ left, right, title, eyebrow, children }) {
+  return (
+    <header className="row between" style={{ padding: '18px 22px 12px', gap: 12 }}>
+      <div className="row gap12" style={{ minWidth: 0 }}>{left}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        {title && <h1 className="title">{title}</h1>}
+        {children}
+      </div>
+      <div className="row gap8">{right}</div>
+    </header>
+  )
+}
+
+export function BackBtn({ onClick, label }) {
+  return (
+    <button type="button" className="ibtn" onClick={onClick} aria-label={label}>
+      <Icon name="back" />
+    </button>
+  )
+}
+
+export function Skeleton({ rows = 2 }) {
+  return (
+    <div className="stack gap12" aria-busy="true">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className={`card row gap12 reveal d${i + 1}`} style={{ padding: 14 }}>
+          <div className="sk" style={{ width: 56, height: 56, borderRadius: 18, flex: 'none' }} />
+          <div style={{ flex: 1 }}>
+            <div className="sk" style={{ height: 14, width: '70%', marginBottom: 8 }} />
+            <div className="sk" style={{ height: 12, width: '45%' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function EmptyState({ icon = 'calendar', text }) {
+  return (
+    <div className="card empty reveal">
+      <div className="empty-ico">
+        <Icon name={icon} />
+      </div>
+      <p className="muted" style={{ margin: 0 }}>{text}</p>
+    </div>
+  )
+}
+
+export function ErrorState({ text, onRetry, retryLabel }) {
+  return (
+    <div className="card row gap12 reveal" style={{ borderColor: 'var(--danger)', padding: 16 }}>
+      <Icon name="alert" style={{ color: 'var(--danger)' }} />
+      <div style={{ flex: 1 }}>
+        <p className="h3" style={{ margin: 0 }}>{text}</p>
+      </div>
+      {onRetry && (
+        <button type="button" className="btn btn-p btn-sm" onClick={onRetry}>
+          {retryLabel}
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function Toast({ text, onDone }) {
+  useEffect(() => {
+    const id = setTimeout(onDone, 2200)
+    return () => clearTimeout(id)
+  }, [onDone])
+  return (
+    <div className="toast" role="status">
+      {text}
+    </div>
+  )
+}
+
+// هوك بيتابع الاتصال، عشان لو النت قطع نعرض رسالة أوفلاين
+export function useOnline() {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine))
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
+  return online
+}
