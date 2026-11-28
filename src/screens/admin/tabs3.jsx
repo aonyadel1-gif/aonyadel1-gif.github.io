@@ -1,0 +1,718 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase.js'
+import { CrudTab, FormDialog, Modal, Item, Btn, Tag, Loading, useTable, ask, upImg, rmImg, pubUrl, cairoDay, dt } from './kit.jsx'
+import { useMembers, bdi, YEARS } from './members.jsx'
+
+/* ---------- إعدادات الموقع (site_settings) ---------- */
+export function useSettings() {
+  const [S, setS] = useState({})
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const load = useCallback(async () => {
+    const r = await supabase.from('site_settings').select('key,value')
+    if (r.error) setError(r.error.message)
+    else {
+      const o = {}
+      ;(r.data || []).forEach((x) => (o[x.key] = x.value || ''))
+      setS(o)
+      setError('')
+    }
+    setLoading(false)
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load])
+  const save = async (rows) => {
+    const r = await supabase.from('site_settings').upsert(rows, { onConflict: 'key' }).select()
+    if (r.error) throw r.error
+    if (!r.data?.length) throw new Error('ماتحفظش: إيميلك مش في الأمناء')
+    setS((p) => {
+      const o = { ...p }
+      rows.forEach((x) => (o[x.key] = x.value))
+      return o
+    })
+  }
+  return { S, save, error, loading }
+}
+
+const HIDE_ITEMS = [['about', 'عن الأسرة'], ['servants', 'الخدام'], ['rules', 'القواعد'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['gallery', 'الصور'], ['join', 'تسجيل عضو'], ['voice', 'صلاة واقتراحات'], ['contact', 'تواصل'], ['first', 'أول مرة؟'], ['audio', 'مكتبة الصوتيات'], ['resources', 'المكتبة'], ['bday', '🎂 بوستر أعياد الميلاد'], ['forms', '📝 النماذج'], ['hymn', 'الترنيمة 🎵']]
+
+function Section({ title, children, hint }) {
+  return (
+    <section className="card stack gap8" style={{ padding: 14 }}>
+      <b>{title}</b>
+      {hint && <p className="small muted" style={{ margin: 0 }}>{hint}</p>}
+      {children}
+    </section>
+  )
+}
+
+function useMsg() {
+  const [m, setM] = useState('')
+  return [m, (x) => { setM(x); if (x) setTimeout(() => setM(''), 3500) }]
+}
+
+function Announce({ S, save }) {
+  const [text, setText] = useState(S.announce_text || '')
+  const [link, setLink] = useState(S.announce_link || '')
+  const [wd, setWd] = useState(S.welcome_show !== '0')
+  const [msg, setMsg] = useMsg()
+  return (
+    <Section title="📢 شريط الإعلان" hint="بيظهر فوق التطبيق. سيبه فاضي لو مش عايز إعلان.">
+      <textarea className="input" rows={2} maxLength={200} style={{ height: 'auto', padding: 12 }} placeholder="نص الإعلان" value={text} onChange={(e) => setText(e.target.value)} />
+      <input className="input" type="url" dir="ltr" placeholder="رابط عند الضغط (اختياري، https://)" value={link} onChange={(e) => setLink(e.target.value)} />
+      <label className="row gap8 small" style={{ alignItems: 'center' }}><input type="checkbox" checked={wd} onChange={(e) => setWd(e.target.checked)} /> كارت Welcome Day في صفحة الفعاليات ظاهر</label>
+      <Btn kind="p" onClick={async () => {
+        if (link.trim() && !/^https?:\/\//i.test(link.trim())) return setMsg('الرابط لازم يبدأ بـ https://')
+        try { await save([{ key: 'announce_text', value: text.trim() }, { key: 'announce_link', value: link.trim() }, { key: 'welcome_show', value: wd ? '1' : '0' }]); setMsg('اتحفظ ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) }
+      }}>حفظ</Btn>
+      {msg && <span className="small">{msg}</span>}
+    </Section>
+  )
+}
+
+function HideBlock({ S, save }) {
+  const [on, setOn] = useState(() => Object.fromEntries(HIDE_ITEMS.map(([k]) => [k, S['hide_' + k] !== '1'])))
+  const [msg, setMsg] = useMsg()
+  return (
+    <Section title="👁️ إظهار وإخفاء أقسام التطبيق" hint="اللي متعلم بيظهر للأعضاء، واللي مش متعلم بيتخفي.">
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {HIDE_ITEMS.map(([k, l]) => (
+          <label key={k} className="row gap8 small" style={{ alignItems: 'center', fontWeight: 600 }}>
+            <input type="checkbox" checked={on[k]} onChange={(e) => setOn((p) => ({ ...p, [k]: e.target.checked }))} /> {l}
+          </label>
+        ))}
+      </div>
+      <Btn kind="p" onClick={async () => { try { await save(HIDE_ITEMS.map(([k]) => ({ key: 'hide_' + k, value: on[k] ? '0' : '1' }))); setMsg('اتحفظ ✓ هيظهر بعد تحديث الصفحة') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>حفظ الإظهار</Btn>
+      {msg && <span className="small">{msg}</span>}
+    </Section>
+  )
+}
+
+function Season({ S, save }) {
+  const [v, setV] = useState(S.season || '')
+  const [msg, setMsg] = useMsg()
+  const covers = [['', 'الافتراضي (كل السنة)'], ['lent', 'الصوم الكبير'], ['easter', 'القيامة'], ['christmas', 'الميلاد']]
+  async function setCover(k, file) {
+    try {
+      const old = S['cover_' + k]
+      const np = await upImg(file, 'covers')
+      await save([{ key: 'cover_' + k, value: np }])
+      if (old && old !== np) await rmImg(old)
+      setMsg('اتحفظت الصورة ✓')
+    } catch (e) { setMsg('ماتحفظتش: ' + e.message) }
+  }
+  async function rmCover(k) {
+    if (!(await ask('تشيل الصورة دي؟'))) return
+    const old = S['cover_' + k]
+    await save([{ key: 'cover_' + k, value: '' }])
+    if (old) await rmImg(old)
+  }
+  return (
+    <Section title="🌿 موسم الثيم وصور الغلاف" hint="الأعضاء اللي اختاروا ثيم بنفسهم ماتتغيرش عندهم.">
+      <select className="input" value={v} onChange={(e) => setV(e.target.value)}>
+        <option value="">بدون (الثيم العادي)</option><option value="lent">الصوم الكبير (بنفسجي)</option><option value="easter">القيامة (ذهبي ورملي)</option><option value="christmas">الميلاد (أخضر)</option>
+      </select>
+      <Btn kind="p" onClick={async () => { try { await save([{ key: 'season', value: v }]); setMsg('اتحفظ ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>حفظ الموسم</Btn>
+      {covers.map(([k, l]) => (
+        <div key={k} className="stack gap8" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+          <b className="small">{l}</b>
+          {S['cover_' + k] ? <img src={pubUrl(S['cover_' + k])} alt="" style={{ width: 160, height: 90, objectFit: 'cover', borderRadius: 12 }} /> : <span className="small muted">مفيش صورة، التطبيق بيستخدم الافتراضية</span>}
+          <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setCover(k, e.target.files[0])} />
+          {S['cover_' + k] && <Btn onClick={() => rmCover(k)}>شيل الصورة</Btn>}
+        </div>
+      ))}
+      {msg && <span className="small">{msg}</span>}
+    </Section>
+  )
+}
+
+function QuickSwitches() {
+  const { rows, reload, loading } = useTable('polls')
+  const items = [['quiz-deuteronomy', '📝 امتحان سفر التثنية', 'مفتوح للأعضاء', 'مقفول'], ['welcome-day', '🗳️ التصويت على مكان Welcome Day', 'شغال', 'مقفول']]
+  return (
+    <Section title="🎛️ مفاتيح سريعة">
+      {loading && <span className="small muted">بيحمّل...</span>}
+      {items.map(([slug, l, onT, offT]) => {
+        const p = rows.find((x) => x.slug === slug)
+        if (!p) return <div key={slug} className="small muted">{l}: مش موجود</div>
+        const o = p.status === 'open'
+        return (
+          <div key={slug} className="row between" style={{ alignItems: 'center' }}>
+            <span className="small"><b>{l}</b> <Tag tone={o ? 'ok' : 'bad'}>{o ? onT : offT}</Tag></span>
+            <Btn kind={o ? 'd' : 'p'} onClick={async () => { const { error } = await supabase.from('polls').update({ status: o ? 'closed' : 'open' }).eq('id', p.id); if (error) return window.alert(error.message); reload() }}>{o ? 'اقفله' : 'افتحه'}</Btn>
+          </div>
+        )
+      })}
+    </Section>
+  )
+}
+
+function Quotes() {
+  return (
+    <Section title="💬 كلام من الأعضاء" hint="بيظهر في الصفحة الرئيسية وبيتبدل كل شوية.">
+      <CrudTab
+        table="member_quotes"
+        addLabel="إضافة كلام"
+        fields={[{ name: 'name', label: 'الاسم', required: true }, { name: 'text', label: 'الكلام', type: 'textarea', required: true }]}
+        title={(q) => q.name}
+        sub={(q) => q.text}
+        toRow={(v) => ({ name: v.name.trim(), text: v.text.trim() })}
+      />
+    </Section>
+  )
+}
+
+function audioDur(file) {
+  return new Promise((res) => {
+    const a = new Audio()
+    const u = URL.createObjectURL(file)
+    a.preload = 'metadata'
+    a.onloadedmetadata = () => { res(a.duration || 0); URL.revokeObjectURL(u) }
+    a.onerror = () => { res(0); URL.revokeObjectURL(u) }
+    a.src = u
+  })
+}
+
+function Audio_() {
+  const { rows, reload, loading } = useTable('audio_items')
+  const [dlg, setDlg] = useState(false)
+  return (
+    <Section title={`🎧 مكتبة الصوتيات (${rows.length})`}>
+      <Btn kind="p" onClick={() => setDlg(true)}>＋ إضافة مقطع صوتي</Btn>
+      {loading && <span className="small muted">بيحمّل...</span>}
+      {rows.map((a) => (
+        <div key={a.id} className="row between small" style={{ gap: 8, alignItems: 'center' }}>
+          <span><b>{a.title}</b> · {a.kind}{a.speaker ? ' · ' + a.speaker : ''}</span>
+          <Btn onClick={async () => { if (!(await ask('تمسح المقطع ده؟'))) return; const r = await supabase.from('audio_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
+        </div>
+      ))}
+      {dlg && (
+        <FormDialog
+          title="مقطع صوتي جديد"
+          fields={[
+            { name: 'title', label: 'العنوان', required: true },
+            { name: 'kind', label: 'النوع', type: 'select', options: [['ترنيمة', 'ترنيمة'], ['عظة', 'عظة'], ['أخرى', 'أخرى']], def: 'ترنيمة' },
+            { name: 'title_en', label: 'العنوان بالإنجليزي (اختياري)' },
+            { name: 'speaker', label: 'المتحدث / المرتل (اختياري)' },
+            { name: 'file__file', label: 'الملف (mp3)', type: 'file', required: true },
+          ]}
+          onSave={async (v) => {
+            const file = v.file__file
+            if (!file) throw new Error('اختار الملف')
+            const dur = await audioDur(file)
+            const ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3'
+            const path = `audio/${crypto.randomUUID()}.${ext}`
+            const up = await supabase.storage.from('site-media').upload(path, file, { contentType: file.type || 'audio/mpeg' })
+            if (up.error) throw up.error
+            const ins = await supabase.from('audio_items').insert({ title: v.title.trim(), title_en: (v.title_en || '').trim() || null, kind: v.kind, speaker: (v.speaker || '').trim() || null, duration_sec: Math.round(dur), path })
+            if (ins.error) { await rmImg(path); throw ins.error }
+            reload()
+          }}
+          onClose={() => setDlg(false)}
+        />
+      )}
+    </Section>
+  )
+}
+
+const RC = { notes: 'مذكرات وملخصات', pdf: 'ملفات PDF', courses: 'كورسات تعليمية', spiritual: 'محتوى روحي ودراسي', videos: 'فيديوهات ومصادر مفيدة' }
+
+function Resources() {
+  const { rows, reload, loading } = useTable('resource_items')
+  const [dlg, setDlg] = useState(false)
+  return (
+    <Section title={`📚 المكتبة (${rows.length})`}>
+      <Btn kind="p" onClick={() => setDlg(true)}>＋ إضافة للمكتبة</Btn>
+      {loading && <span className="small muted">بيحمّل...</span>}
+      {rows.map((a) => (
+        <div key={a.id} className="row between small" style={{ gap: 8, alignItems: 'center' }}>
+          <span><b>{a.title}</b> · {RC[a.category] || a.category}</span>
+          <Btn onClick={async () => { if (!(await ask('حذف العنصر ده؟'))) return; const r = await supabase.from('resource_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
+        </div>
+      ))}
+      {dlg && (
+        <FormDialog
+          title="إضافة للمكتبة"
+          fields={[
+            { name: 'category', label: 'القسم', type: 'select', options: Object.entries(RC), def: 'notes' },
+            { name: 'title', label: 'العنوان', required: true },
+            { name: 'title_en', label: 'العنوان بالإنجليزي (اختياري)' },
+            { name: 'description', label: 'وصف قصير (اختياري)', type: 'textarea', rows: 2 },
+            { name: 'description_en', label: 'الوصف بالإنجليزي (اختياري)', type: 'textarea', rows: 2 },
+            { name: 'url', label: 'رابط https (اختياري)', type: 'url', dir: 'ltr' },
+            { name: 'file__file', label: 'أو ملف (PDF أو مستند)', type: 'file' },
+          ]}
+          onSave={async (v) => {
+            const url = (v.url || '').trim()
+            const file = v.file__file
+            if (!url && !file) throw new Error('لازم تكتب رابط أو ترفع ملف')
+            if (url && !/^https:\/\//i.test(url)) throw new Error('الرابط لازم يبدأ بـ https://')
+            let path = null
+            if (file) {
+              const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf'
+              path = `resources/${crypto.randomUUID()}.${ext}`
+              const up = await supabase.storage.from('site-media').upload(path, file, { contentType: file.type || 'application/octet-stream' })
+              if (up.error) throw up.error
+            }
+            const n = (k) => (v[k] || '').trim() || null
+            const ins = await supabase.from('resource_items').insert({ category: v.category, title: v.title.trim(), title_en: n('title_en'), description: n('description'), description_en: n('description_en'), url: url || null, path })
+            if (ins.error) { if (path) await rmImg(path); throw ins.error }
+            reload()
+          }}
+          onClose={() => setDlg(false)}
+        />
+      )}
+    </Section>
+  )
+}
+
+function Backup() {
+  const [busy, setBusy] = useState(false)
+  async function run() {
+    setBusy(true)
+    try {
+      const tables = ['members', 'notes', 'events', 'competitions', 'archive_items', 'polls', 'poll_options', 'poll_votes', 'prayers', 'suggestions', 'quiz_results', 'daily_questions', 'daily_answers', 'forms', 'form_responses', 'site_settings', 'member_quotes', 'audio_items', 'resource_items', 'staff', 'birthday_posts', 'birthday_viewers', 'member_posters']
+      const out = {}
+      for (const t of tables) {
+        const r = await supabase.from(t).select('*').limit(50000)
+        out[t] = r.error ? { error: r.error.message } : r.data
+      }
+      const blob = new Blob([JSON.stringify({ at: new Date().toISOString(), data: out }, null, 1)], { type: 'application/json' })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `ava-backup-${cairoDay()}.json`
+      a.click()
+    } catch (e) { window.alert(e.message) }
+    setBusy(false)
+  }
+  return (
+    <Section title="💾 نسخة احتياطية" hint="بتنزّل ملف فيه كل بيانات التطبيق (الأعضاء والفعاليات والنتايج وغيرها).">
+      <Btn kind="p" onClick={run} disabled={busy}>{busy ? 'بيجهّز...' : '⬇️ نزّل نسخة احتياطية'}</Btn>
+    </Section>
+  )
+}
+
+export function SiteControlTab() {
+  const { S, save, loading, error } = useSettings()
+  if (loading || error) return <Loading loading={loading} error={error} />
+  return (
+    <div className="stack gap12">
+      <QuickSwitches />
+      <Announce S={S} save={save} />
+      <HideBlock S={S} save={save} />
+      <Season S={S} save={save} />
+      <Quotes />
+      <Audio_ />
+      <Resources />
+      <Backup />
+    </div>
+  )
+}
+
+/* ---------- نصوص الموقع ---------- */
+const TEXT_KEYS = [['sec_about_h', 'عنوان قسم عن الأسرة', 'عن الأسرة'], ['sec_about_p', 'وصف قسم عن الأسرة', 'أسرة بتجمع طلاب الكلية في جو روحي واجتماعي مليان محبة'], ['sec_servants_h', 'عنوان قسم خدام الأسرة', 'خدام الأسرة'], ['sec_servants_p', 'وصف قسم خدام الأسرة', 'الراعي والخدام اللي معانا في كل خطوة'], ['sec_rules_h', 'عنوان قسم قواعد الأسرة', 'قواعد الأسرة'], ['sec_rules_p', 'وصف قسم قواعد الأسرة', 'قواعد بنتفق عليها عشان يفضل الوسط مريح للكل'], ['sec_events_h', 'عنوان قسم الفعاليات', 'فعاليات الأسرة'], ['sec_events_p', 'وصف قسم الفعاليات', 'الاجتماعات والرحلات والكرنفالات بتظهر هنا'], ['sec_competitions_h', 'عنوان قسم المسابقات', 'مسابقات الأسرة'], ['sec_competitions_p', 'وصف قسم المسابقات', 'شارك واكسب، وخلّي روح التنافس الحلو تكبر'], ['sec_bday_h', 'عنوان قسم عيد الميلاد', '🎂 النهارده عيد ميلاد'], ['sec_bday_p', 'وصف قسم عيد الميلاد', 'كل سنة وانتو طيبين'], ['sec_first_h', 'عنوان قسم أول مرة تزورنا', 'أول مرة تزورنا؟'], ['sec_first_p', 'وصف قسم أول مرة تزورنا', 'خطوات بسيطة تبدأ بيها'], ['sec_audio_h', 'عنوان قسم مكتبة الصوتيات', 'مكتبة الصوتيات'], ['sec_audio_p', 'وصف قسم مكتبة الصوتيات', 'ترانيم وعظات مسجلة، اسمعها في أي وقت'], ['sec_resources_h', 'عنوان قسم المكتبة', 'المكتبة'], ['sec_resources_p', 'وصف قسم المكتبة', 'مذكرات، ملفات، كورسات، ومحتوى روحي ومفيد'], ['sec_daily_h', 'عنوان قسم سؤال اليوم', 'سؤال اليوم'], ['sec_daily_p', 'وصف قسم سؤال اليوم', 'سؤال جديد كل يوم. عندك 30 ثانية بس'], ['sec_archive_h', 'عنوان قسم الأرشيف', 'أرشيف الأسرة'], ['sec_archive_p', 'وصف قسم الأرشيف', 'ذكريات الأسرة سنة بسنة'], ['sec_gallery_h', 'عنوان قسم صور الأسرة', 'صور الأسرة'], ['sec_gallery_p', 'وصف قسم صور الأسرة', 'لحظات من اجتماعاتنا ورحلاتنا'], ['sec_join_h', 'عنوان قسم تسجيل عضو', 'تسجيل عضو'], ['sec_join_p', 'وصف قسم تسجيل عضو', 'خطوتين بس وتبقى واحد مننا'], ['sec_voice_h', 'عنوان قسم صلاة واقتراحات', 'صلاة واقتراحات'], ['sec_voice_p', 'وصف قسم صلاة واقتراحات', 'محتاج صلاة، أو عندك فكرة؟ اكتبها هنا'], ['sec_contact_h', 'عنوان قسم تواصل معنا', 'تواصل معنا'], ['sec_contact_p', 'وصف قسم تواصل معنا', 'إحنا موجودين دايماً'], ['sec_forms_h', 'عنوان قسم النماذج', 'نماذج الأسرة'], ['sec_forms_p', 'وصف قسم النماذج', 'فورمات بتجمع بيانات، املاها لو محتاجها']]
+
+export function TextsTab() {
+  const { S, save, loading, error } = useSettings()
+  const [v, setV] = useState(null)
+  const [msg, setMsg] = useMsg()
+  useEffect(() => {
+    if (!loading && !error && !v) setV(Object.fromEntries(TEXT_KEYS.map(([k]) => [k, S['t_' + k] || ''])))
+  }, [loading, error, S, v])
+  if (loading || error || !v) return <Loading loading error={error} />
+  return (
+    <div className="stack gap12">
+      <p className="small muted" style={{ margin: 0 }}>عدّل عناوين الأقسام والوصف اللي تحتها. سيب الخانة فاضية عشان يرجع النص الأصلي.</p>
+      {TEXT_KEYS.map(([k, l, orig]) => (
+        <div key={k}>
+          <label className="label" htmlFor={'t-' + k}>{l}</label>
+          <input id={'t-' + k} className="input" maxLength={300} placeholder={orig} value={v[k]} onChange={(e) => setV((p) => ({ ...p, [k]: e.target.value }))} />
+        </div>
+      ))}
+      <Btn kind="p" onClick={async () => { try { await save(TEXT_KEYS.map(([k]) => ({ key: 't_' + k, value: v[k].trim() }))); setMsg('اتحفظت النصوص ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>احفظ النصوص</Btn>
+      {msg && <span className="small">{msg}</span>}
+    </div>
+  )
+}
+
+/* ---------- أقسام مخصصة ---------- */
+export function CustomSectionsTab() {
+  const { S, save, loading, error } = useSettings()
+  const [dlg, setDlg] = useState(false)
+  if (loading || error) return <Loading loading error={error} />
+  let list = []
+  try { const a = Array.isArray(S.custom_sections) ? S.custom_sections : JSON.parse(S.custom_sections || '[]'); if (Array.isArray(a)) list = a } catch { /* فاضي */ }
+  const put = async (l) => { try { await save([{ key: 'custom_sections', value: JSON.stringify(l) }]) } catch (e) { window.alert('ماتحفظش: ' + e.message) } }
+  return (
+    <div className="stack gap12">
+      <p className="small muted" style={{ margin: 0 }}>أضف قسم بعنوان ونص، ويظهر في التطبيق في الرئيسية.</p>
+      <Btn kind="p" onClick={() => setDlg(true)}>＋ قسم جديد</Btn>
+      {!list.length && <p className="small muted">مفيش أقسام مخصصة لسه.</p>}
+      {list.map((c, i) => (
+        <Item key={c.id || i} title={c.title} tag={<Tag tone={c.visible === false ? 'bad' : 'ok'}>{c.visible === false ? 'مخفي' : 'ظاهر'}</Tag>} sub={c.body}
+          actions={<>
+            <Btn onClick={() => put(list.map((x, j) => (j === i ? { ...x, visible: x.visible === false } : x)))}>{c.visible === false ? 'إظهار' : 'إخفاء'}</Btn>
+            <Btn onClick={async () => { if (await ask('حذف القسم ده؟')) put(list.filter((_, j) => j !== i)) }}>حذف</Btn>
+          </>} />
+      ))}
+      {dlg && (
+        <FormDialog title="قسم مخصص جديد"
+          fields={[{ name: 'title', label: 'العنوان', required: true }, { name: 'body', label: 'النص', type: 'textarea', rows: 4 }, { name: 'title_en', label: 'العنوان بالإنجليزي (اختياري)' }, { name: 'body_en', label: 'النص بالإنجليزي (اختياري)', type: 'textarea', rows: 3 }, { name: 'visible', label: 'الظهور', type: 'checkbox', hint: 'يظهر في التطبيق', def: true }]}
+          initial={{ visible: true }}
+          onSave={async (v) => { await save([{ key: 'custom_sections', value: JSON.stringify(list.concat([{ id: 'cs' + Date.now().toString(36), title: v.title.trim(), body: (v.body || '').trim(), title_en: (v.title_en || '').trim(), body_en: (v.body_en || '').trim(), visible: !!v.visible }])) }]) }}
+          onClose={() => setDlg(false)} />
+      )}
+    </div>
+  )
+}
+
+/* ---------- روابط للمشاركة ---------- */
+const LK_SECS = [['home', 'الصفحة الرئيسية'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['join', 'تسجيل عضو'], ['contact', 'تواصل']]
+export function LinksTab() {
+  const base = new URL('./', window.location.href).href
+  const link = (id) => (id === 'home' ? base : base + '#' + id)
+  const [custom, setCustom] = useState('')
+  const cu = (() => { const v = custom.trim(); if (!v) return ''; return /^https?:\/\//i.test(v) ? v : base + v.replace(/^\.?\/?/, '') })()
+  const copy = async (u, b) => { try { await navigator.clipboard.writeText(u); b.textContent = '✓ اتنسخ'; setTimeout(() => (b.textContent = 'نسخ'), 1500) } catch { window.prompt('انسخ الرابط ده:', u) } }
+  const row = (l, u) => (
+    <div key={l} className="card stack gap8" style={{ padding: 12 }}>
+      <b className="small">{l}</b>
+      <div dir="ltr" className="small muted" style={{ overflowWrap: 'anywhere' }}>{u}</div>
+      <div className="row gap8">
+        <button type="button" className="btn btn-d btn-sm" onClick={(e) => copy(u, e.currentTarget)}>نسخ</button>
+        <a className="btn btn-soft btn-sm" target="_blank" rel="noopener noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(l + ' ❤️\n' + u)}>واتساب</a>
+      </div>
+    </div>
+  )
+  return (
+    <div className="stack gap12">
+      <p className="small muted" style={{ margin: 0 }}>انسخ الرابط أو ابعته مباشرة على الواتساب.</p>
+      {LK_SECS.map(([id, l]) => row(l, link(id)))}
+      <b>✨ رابط مخصص</b>
+      <input className="input" dir="ltr" placeholder="#competitions أو https://..." value={custom} onChange={(e) => setCustom(e.target.value)} />
+      {cu && row('رابط مخصص', cu)}
+    </div>
+  )
+}
+
+/* ---------- الأمناء ---------- */
+export function StaffTab() {
+  const { rows, reload, loading, error } = useTable('staff', { order: 'email', asc: true })
+  const [me, setMe] = useState('')
+  const [email, setEmail] = useState('')
+  useEffect(() => { supabase.auth.getSession().then((r) => setMe((r.data.session?.user?.email || '').toLowerCase())) }, [])
+  async function add(e) {
+    e.preventDefault()
+    const em = email.trim().toLowerCase()
+    if (!em) return
+    const { error: er } = await supabase.from('staff').insert({ email: em })
+    if (er) return window.alert(er.code === '23505' ? 'الإيميل ده مضاف قبل كده' : 'فشل الإضافة: ' + er.message)
+    setEmail('')
+    reload()
+  }
+  return (
+    <div className="stack gap12">
+      <p className="small muted" style={{ margin: 0 }}>أي إيميل هنا يقدر يدخل لوحة الأمين ويدير كل حاجة. لازم الإيميل يكون له حساب دخول.</p>
+      <Loading loading={loading} error={error} />
+      <div className="card stack gap8" style={{ padding: 14 }}>
+        <b>الأمناء ({rows.length})</b>
+        {rows.map((s) => (
+          <div key={s.email} className="row between" style={{ alignItems: 'center' }}>
+            <span dir="ltr" className="small">{s.email}{s.email.toLowerCase() === me ? ' (أنت)' : ''}</span>
+            {s.email.toLowerCase() !== me && <Btn onClick={async () => { if (await ask(`تشيل ${s.email} من الأمناء؟`)) { const r = await supabase.from('staff').delete().eq('email', s.email); if (r.error) return window.alert(r.error.message); reload() } }}>شيل</Btn>}
+          </div>
+        ))}
+        <form onSubmit={add} className="row gap8">
+          <input className="input" type="email" required dir="ltr" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="btn btn-p btn-sm" style={{ flex: 'none' }}>＋ إضافة</button>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- سؤال اليوم ---------- */
+const DQ_CAT = { bible: 'كتاب مقدس', church: 'كنيسة وطقس', saints: 'قديسين', general: 'معلومات عامة', life: 'حياتي', fun: 'ترفيه' }
+export function DailyTab() {
+  const qs = useTable('daily_questions', { order: 'q_date', asc: false, limit: 200 })
+  const ans = useTable('daily_answers', { order: 'opened_at', asc: false, limit: 10000 })
+  const [dlg, setDlg] = useState(null)
+  const [open, setOpen] = useState(null)
+  const [cats, setCats] = useState(DQ_CAT)
+  useEffect(() => { const s = new Set(qs.rows.map((q) => q.category)); const o = { ...DQ_CAT }; s.forEach((k) => { if (!o[k]) o[k] = k }); setCats(o) }, [qs.rows])
+  const lb = {}
+  ans.rows.forEach((x) => { if (!x.answered_at) return; const e = lb[x.member_id] || (lb[x.member_id] = { name: x.member_name, pts: 0, ok: 0, n: 0 }); e.pts += x.points || 0; e.n++; if (x.is_correct) e.ok++ })
+  const L = Object.values(lb).sort((a, b) => b.pts - a.pts || b.ok - a.ok)
+  const reloadAll = () => { qs.reload(); ans.reload() }
+  return (
+    <div className="stack gap12">
+      <Btn kind="p" onClick={() => setDlg({})}>＋ سؤال جديد</Btn>
+      <Loading loading={qs.loading} error={qs.error} />
+      <section className="card stack gap8" style={{ padding: 14 }}>
+        <b>🏆 لوحة نقط سؤال اليوم ({L.length} مشارك)</b>
+        {!L.length && <span className="small muted">لسه ماحدش جاوب</span>}
+        {L.slice(0, 30).map((x, i) => <div key={i} className="small row between"><span>{i + 1}{i === 0 ? ' 🥇' : i === 1 ? ' 🥈' : i === 2 ? ' 🥉' : ''} {x.name}</span><b>{x.pts} نقطة · {x.ok}/{x.n}</b></div>)}
+      </section>
+      <b>📚 الأسئلة اللي نزلت ({qs.rows.length})</b>
+      {qs.rows.slice(0, 60).map((q) => {
+        const xs = ans.rows.filter((x) => x.q_id === q.id)
+        const done = xs.filter((x) => x.answered_at)
+        const ok = done.filter((x) => x.is_correct).length
+        return (
+          <Item key={q.id} title={q.question} tag={<Tag>{q.q_date}</Tag>} sub={`${cats[q.category] || q.category} · ${done.length} جاوب / ${ok} صح · ${q.points ?? 10} نقطة · الصح: ${q.options?.[q.correct] ?? ''}`}
+            actions={<>
+              <Btn onClick={() => setOpen(open === q.id ? null : q.id)}>التفاصيل</Btn>
+              <Btn onClick={() => setDlg(q)}>تعديل</Btn>
+              <Btn onClick={async () => { if (!(await ask('حذف السؤال ده وكل إجاباته ونقطه؟'))) return; const r = await supabase.from('daily_questions').delete().eq('id', q.id); if (r.error) return window.alert(r.error.message); reloadAll() }}>حذف</Btn>
+            </>}>
+            {open === q.id && (
+              <div className="stack gap8">
+                {!xs.length && <span className="small muted">ماحدش فتح السؤال ده</span>}
+                {xs.map((x) => <div key={x.id} className="small row between"><span>{x.member_name}</span><span>{x.answered_at ? (x.is_correct ? '✅' : '❌') + ' ' + (q.options?.[x.choice] ?? '') : '⏱️ ما جاوبش'} · {x.points || 0}</span></div>)}
+              </div>
+            )}
+          </Item>
+        )
+      })}
+      {dlg && <DqForm q={dlg} cats={cats} existing={qs.rows} answers={ans.rows} onClose={() => setDlg(null)} onSaved={reloadAll} />}
+    </div>
+  )
+}
+
+function DqForm({ q, cats, existing, answers, onClose, onSaved }) {
+  const editing = !!q.id
+  const tf = q.kind === 'tf'
+  const [v, setV] = useState({ d: q.q_date || cairoDay(), c: q.category || 'bible', p: q.points ?? 10, q: q.question || '', o: q.options && q.kind !== 'tf' ? [...q.options] : ['', '', '', ''], r: q.correct ?? 0 })
+  const fields = [
+    { name: 'd', label: 'التاريخ', type: 'date', required: true },
+    { name: 'c', label: 'القسم', type: 'select', options: Object.entries(cats) },
+    { name: 'k', label: 'النوع', type: 'select', options: [['mcq', 'اختيارات (4)'], ['tf', 'صح ولا غلط']] },
+    { name: 'p', label: 'النقط للإجابة الصح', type: 'number', min: 0, max: 100, required: true },
+    { name: 'q', label: 'السؤال', type: 'textarea', required: true },
+    { name: 'o0', label: 'الاختيار 1 (أ)', show: (x) => x.k !== 'tf' }, { name: 'o1', label: 'الاختيار 2 (ب)', show: (x) => x.k !== 'tf' },
+    { name: 'o2', label: 'الاختيار 3 (ج)', show: (x) => x.k !== 'tf' }, { name: 'o3', label: 'الاختيار 4 (د)', show: (x) => x.k !== 'tf' },
+    { name: 'r', label: 'الإجابة الصح', type: 'select', options: (x) => x.k === 'tf' ? [['0', 'صح'], ['1', 'غلط']] : [['0', 'الاختيار 1 (أ)'], ['1', 'الاختيار 2 (ب)'], ['2', 'الاختيار 3 (ج)'], ['3', 'الاختيار 4 (د)']] },
+  ]
+  const init = { d: v.d, c: v.c, k: tf ? 'tf' : 'mcq', p: v.p, q: v.q, o0: v.o[0], o1: v.o[1], o2: v.o[2], o3: v.o[3], r: String(v.r) }
+  return (
+    <FormDialog title={editing ? 'تعديل السؤال' : '➕ سؤال جديد'} fields={fields} initial={init} onClose={onClose}
+      onSave={async (f) => {
+        const isTf = f.k === 'tf'
+        const opts = isTf ? ['صح', 'غلط'] : [f.o0, f.o1, f.o2, f.o3].map((s) => (s || '').trim())
+        if (!isTf && opts.some((x) => !x)) throw new Error('اكتب الأربع اختيارات')
+        const r = +f.r
+        if (!(r >= 0 && r < opts.length)) throw new Error('اختار الإجابة الصح')
+        const pts = parseInt(f.p, 10)
+        if (!(pts >= 0 && pts <= 100)) throw new Error('النقط من 0 لـ 100')
+        const ex = existing.find((x) => x.q_date === f.d && x.id !== q.id)
+        if (ex && answers.some((x) => x.q_id === ex.id) && !(await ask('فيه أعضاء جاوبوا على سؤال اليوم ده. لو غيّرته إجاباتهم هتبقى على سؤال مختلف. متأكد؟'))) throw new Error('اتلغى')
+        const row = { q_date: f.d, category: f.c, kind: f.k, question: f.q.trim(), options: opts, correct: r, points: pts }
+        const res = editing && q.q_date === f.d ? await supabase.from('daily_questions').update(row).eq('id', q.id).select() : await supabase.from('daily_questions').upsert(row, { onConflict: 'q_date' }).select()
+        if (res.error) throw res.error
+        onSaved()
+      }} />
+  )
+}
+
+/* ---------- النماذج ---------- */
+const FQ_TYPES = [['text', 'نص قصير'], ['long', 'نص طويل'], ['email', 'بريد إلكتروني'], ['phone', 'رقم تليفون'], ['number', 'رقم'], ['date', 'تاريخ'], ['choice', 'قائمة منسدلة'], ['radio', 'اختيار واحد'], ['multi', 'اختيارات متعددة'], ['yesno', 'صح ولا غلط'], ['rating', 'تقييم بالنجوم'], ['image', 'صورة'], ['file', 'ملف']]
+const newQid = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+
+function FormEditor({ form, onClose, onSaved }) {
+  const [f, setF] = useState(() => ({ title: form?.title || '', description: form?.description || '', show_on_site: !!form?.show_on_site, active: form ? form.active : true, fields: form?.fields ? JSON.parse(JSON.stringify(form.fields)) : [] }))
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const upd = (i, k, val) => setF((p) => ({ ...p, fields: p.fields.map((q, j) => (j === i ? { ...q, [k]: val } : q)) }))
+  const mv = (i, d) => setF((p) => { const a = [...p.fields]; const j = i + d; if (j < 0 || j >= a.length) return p; [a[i], a[j]] = [a[j], a[i]]; return { ...p, fields: a } })
+  async function save() {
+    if (!f.title.trim()) return setErr('اكتب عنوان النموذج')
+    if (!f.fields.length) return setErr('ضيف سؤال واحد على الأقل')
+    if (f.fields.some((q) => !q.label.trim())) return setErr('كل سؤال لازم يكون له عنوان')
+    setBusy(true)
+    const row = { title: f.title.trim(), description: f.description.trim() || null, show_on_site: f.show_on_site, active: f.active, fields: f.fields.map((q) => ({ ...q, label: q.label.trim(), options: ['choice', 'radio', 'multi'].includes(q.type) ? (q.options || []).filter(Boolean) : [] })) }
+    const r = form ? await supabase.from('forms').update(row).eq('id', form.id).select() : await supabase.from('forms').insert(row).select()
+    setBusy(false)
+    if (r.error) return setErr(r.error.message)
+    onSaved()
+    onClose()
+  }
+  return (
+    <Modal title={form ? 'تعديل النموذج' : 'نموذج جديد'} onClose={onClose}>
+      <div className="stack gap12">
+        <input className="input" placeholder="عنوان النموذج" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <textarea className="input" rows={2} style={{ height: 'auto', padding: 12 }} placeholder="وصف (اختياري)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        <label className="row gap8 small"><input type="checkbox" checked={f.show_on_site} onChange={(e) => setF({ ...f, show_on_site: e.target.checked })} /> يظهر في التطبيق</label>
+        <label className="row gap8 small"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> شغال (بيقبل ردود)</label>
+        {f.fields.map((q, i) => (
+          <div key={q.id} className="card stack gap8" style={{ padding: 10 }}>
+            <input className="input" placeholder={`سؤال ${i + 1}`} value={q.label} onChange={(e) => upd(i, 'label', e.target.value)} />
+            <select className="input" value={q.type} onChange={(e) => upd(i, 'type', e.target.value)}>{FQ_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            {['choice', 'radio', 'multi'].includes(q.type) && <input className="input" placeholder="الاختيارات مفصولة بفاصلة" value={(q.options || []).join(', ')} onChange={(e) => upd(i, 'options', e.target.value.split(',').map((x) => x.trim()))} />}
+            <label className="row gap8 small"><input type="checkbox" checked={!!q.required} onChange={(e) => upd(i, 'required', e.target.checked)} /> إجباري</label>
+            <div className="row gap8"><Btn onClick={() => mv(i, -1)}>↑</Btn><Btn onClick={() => mv(i, 1)}>↓</Btn><Btn onClick={() => setF((p) => ({ ...p, fields: p.fields.filter((_, j) => j !== i) }))}>حذف السؤال</Btn></div>
+          </div>
+        ))}
+        <Btn onClick={() => setF((p) => ({ ...p, fields: [...p.fields, { id: newQid(), label: '', type: 'text', required: false, options: [] }] }))}>＋ إضافة سؤال</Btn>
+        {err && <p className="small" style={{ color: 'var(--danger)', margin: 0 }}>{err}</p>}
+        <button type="button" className="btn btn-p" disabled={busy} onClick={save}>{busy ? '...' : 'حفظ النموذج'}</button>
+      </div>
+    </Modal>
+  )
+}
+
+function Responses({ form, onClose }) {
+  const { rows, loading, error, reload } = useTable('form_responses', { order: 'created_at' })
+  const l = rows.filter((r) => r.form_id === form.id)
+  const val = (q, a) => { const x = a?.[q.id]; return Array.isArray(x) ? x.join('، ') : x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x) }
+  function csv() {
+    const head = ['التاريخ', ...form.fields.map((q) => q.label)]
+    const esc = (s) => '"' + String(s).replace(/"/g, '""') + '"'
+    const lines = [head.map(esc).join(','), ...l.map((r) => [new Date(r.created_at).toLocaleString('ar-EG'), ...form.fields.map((q) => val(q, r.answers))].map(esc).join(','))]
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }))
+    a.download = `form-${form.title}.csv`
+    a.click()
+  }
+  async function openFile(path) {
+    const s = await supabase.storage.from('member-photos').createSignedUrl(path, 600)
+    if (s.data) window.open(s.data.signedUrl, '_blank')
+    else window.alert('ماقدرتش أفتح الملف')
+  }
+  return (
+    <Modal title={`الردود: ${form.title} (${l.length})`} onClose={onClose}>
+      <div className="stack gap12">
+        <Btn onClick={csv} disabled={!l.length}>⬇️ تنزيل CSV</Btn>
+        <Loading loading={loading} error={error} />
+        {!loading && !l.length && <p className="small muted">مفيش ردود لسه.</p>}
+        {l.map((r) => (
+          <div key={r.id} className="card stack gap8" style={{ padding: 10 }}>
+            <div className="small muted">{dt(r.created_at)}</div>
+            {form.fields.map((q) => {
+              const v = val(q, r.answers)
+              return <div key={q.id} className="small"><b>{q.label}:</b> {(q.type === 'image' || q.type === 'file') && v ? <button type="button" className="btn btn-d btn-sm" onClick={() => openFile(v)}>فتح الملف</button> : v || '—'}</div>
+            })}
+            <Btn onClick={async () => { if (await ask('حذف الرد ده؟')) { await supabase.from('form_responses').delete().eq('id', r.id); reload() } }}>حذف</Btn>
+          </div>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+export function FormsTab() {
+  const { rows, loading, error, reload } = useTable('forms')
+  const [ed, setEd] = useState(null)
+  const [view, setView] = useState(null)
+  return (
+    <div className="stack gap12">
+      <Btn kind="p" onClick={() => setEd({})}>＋ نموذج جديد</Btn>
+      <Loading loading={loading} error={error} />
+      {!loading && !rows.length && <p className="small muted">مفيش نماذج لسه.</p>}
+      {rows.map((f) => (
+        <Item key={f.id} title={f.title} tag={<><Tag tone={f.active ? 'ok' : 'bad'}>{f.active ? 'شغال' : 'مقفول'}</Tag>{f.show_on_site && <Tag>ظاهر</Tag>}</>} sub={`${f.fields?.length || 0} سؤال`}
+          actions={<>
+            <Btn onClick={() => setView(f)}>الردود</Btn>
+            <Btn onClick={() => setEd(f)}>تعديل</Btn>
+            <Btn onClick={async () => { const r = await supabase.from('forms').update({ active: !f.active }).eq('id', f.id); if (r.error) return window.alert(r.error.message); reload() }}>{f.active ? 'اقفله' : 'افتحه'}</Btn>
+            <Btn onClick={async () => { if (!(await ask(`حذف "${f.title}" وكل ردوده؟`))) return; const r = await supabase.from('forms').delete().eq('id', f.id); if (r.error) return window.alert(r.error.message); reload() }}>حذف</Btn>
+          </>} />
+      ))}
+      {ed && <FormEditor form={ed.id ? ed : null} onClose={() => setEd(null)} onSaved={reload} />}
+      {view && <Responses form={view} onClose={() => setView(null)} />}
+    </div>
+  )
+}
+
+/* ---------- أعياد الميلاد: مين يشوف + بوسترات ---------- */
+async function compose(url) {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error('مقدرتش أحمّل صورة العضو')
+  const bmp = await createImageBitmap(await r.blob())
+  const fr = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('ملف الإطار مش موجود')); i.src = import.meta.env.BASE_URL + 'img/birthday-frame.webp' })
+  const c = document.createElement('canvas')
+  c.width = c.height = 1000
+  const x = c.getContext('2d')
+  const cx = 508.7, cy = 472.7
+  x.fillStyle = '#ece4d1'
+  x.fillRect(0, 0, 1000, 1000)
+  x.save()
+  x.beginPath()
+  x.ellipse(cx, cy, 312, 286, 0, 0, Math.PI * 2)
+  x.clip()
+  const sc = Math.max(624 / bmp.width, 572 / bmp.height)
+  const w = bmp.width * sc, h = bmp.height * sc
+  x.drawImage(bmp, cx - w / 2, cy - h / 2, w, h)
+  x.restore()
+  x.drawImage(fr, 0, 0, 1000, 1000)
+  return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('البوستر مش متعمل'))), 'image/jpeg', 0.92))
+}
+
+function BpInner() {
+  const { all, urls } = useMembers()
+  const posts = useTable('birthday_posts', { order: 'created_at' })
+  const viewers = useTable('birthday_viewers', { order: 'created_at' })
+  const [thumbs, setThumbs] = useState({})
+  const [busy, setBusy] = useState('')
+  const [sel, setSel] = useState('')
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      const o = {}
+      await Promise.all(posts.rows.map(async (r) => { const s = await supabase.storage.from('birthday-private').createSignedUrl(r.photo_path, 3600); if (s.data?.signedUrl) o[r.member_id] = s.data.signedUrl }))
+      if (alive) setThumbs(o)
+    })()
+    return () => { alive = false }
+  }, [posts.rows])
+  const by = Object.fromEntries(posts.rows.map((r) => [r.member_id, r]))
+  const vids = Object.fromEntries(viewers.rows.map((r) => [r.member_id, true]))
+  const on = all.filter((m) => vids[m.id]).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))
+  const off = all.filter((m) => !vids[m.id]).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))
+  const l = all.map((m) => ({ m, b: bdi(m) })).filter((x) => x.b && (x.b.days <= 7 || by[x.m.id])).sort((a, b) => a.b.days - b.b.days)
+  const run = async (id, fn) => { setBusy(id); try { await fn(); await posts.reload() } catch (e) { window.alert('حصلت مشكلة: ' + (e.message || e)) } setBusy('') }
+  return (
+    <div className="stack gap12">
+      <section className="card stack gap8" style={{ padding: 14 }}>
+        <b>👀 مين يشوف البوسترات</b>
+        <p className="small muted" style={{ margin: 0 }}>البوستر مش ظاهر لأي حد غير اللي هنا. لازم العضو يكون سجّل حساب واتربط برقم موبايله.</p>
+        <div className="row gap8">
+          <select className="input" value={sel} onChange={(e) => setSel(e.target.value)}><option value="">— اختار عضو —</option>{off.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select>
+          <Btn kind="p" onClick={async () => { if (!sel) return window.alert('اختار عضو الأول'); const r = await supabase.from('birthday_viewers').insert({ member_id: sel }); if (r.error) return window.alert(r.error.message); setSel(''); viewers.reload() }}>ضيفه</Btn>
+        </div>
+        {!on.length && <span className="small muted">مفيش حد مسموح له حتى الآن.</span>}
+        {on.map((m) => <div key={m.id} className="row between small" style={{ alignItems: 'center' }}><b>{m.full_name}</b><Btn onClick={async () => { if (await ask('يشيله من اللي يشوفوا البوسترات؟')) { await supabase.from('birthday_viewers').delete().eq('member_id', m.id); viewers.reload() } }}>شيله</Btn></div>)}
+      </section>
+      <b>🖼️ بوسترات أعياد الميلاد</b>
+      <p className="small muted" style={{ margin: 0 }}>البوستر بيتعمل من صورة العضو جوه الإطار، وبيظهر يوم عيده بس. هنا اللي عيدهم خلال 7 أيام أو ليهم بوستر.</p>
+      {!l.length && <p className="small muted">مفيش أعياد قريبة ولا بوسترات.</p>}
+      {l.map(({ m, b }) => {
+        const p = by[m.id]
+        return (
+          <div key={m.id} className="card stack gap8" style={{ padding: 12 }}>
+            <div className="row gap12" style={{ alignItems: 'center' }}>
+              {thumbs[m.id] && <img src={thumbs[m.id]} alt="بوستر" style={{ width: 72, height: 72, borderRadius: 14, objectFit: 'cover' }} />}
+              <div style={{ flex: 1 }}><b>{m.full_name}</b><div className="small muted">{b.d}/{b.mo} · {b.days === 0 ? '🎉 النهاردة' : `بعد ${b.days} يوم`} · {p ? (p.hidden ? 'البوستر مخفي' : 'البوستر متسجل') : 'مفيش بوستر'}</div></div>
+            </div>
+            <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+              {m.photo_path ? (
+                <Btn disabled={busy === m.id} onClick={() => run(m.id, async () => {
+                  const u = urls[m.photo_path] || (await supabase.storage.from('member-photos').createSignedUrl(m.photo_path, 600)).data?.signedUrl
+                  if (!u) throw new Error('مقدرتش أقرا صورة العضو')
+                  const blob = await compose(u)
+                  const path = `birthday/${m.id}.jpg`
+                  const up = await supabase.storage.from('birthday-private').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+                  if (up.error) throw up.error
+                  const r = await supabase.from('birthday_posts').upsert({ member_id: m.id, photo_path: path, hidden: p ? p.hidden : false }, { onConflict: 'member_id' })
+                  if (r.error) throw r.error
+                })}>{busy === m.id ? 'بنجهز...' : p ? 'تحديث البوستر' : 'إنشاء البوستر'}</Btn>
+              ) : <span className="small muted">ضيف صورة للعضو الأول</span>}
+              {p && <Btn onClick={() => run(m.id, async () => { const r = await supabase.from('birthday_posts').update({ hidden: !p.hidden }).eq('member_id', m.id); if (r.error) throw r.error })}>{p.hidden ? 'إظهار' : 'إخفاء'}</Btn>}
+              {p && <Btn onClick={() => run(m.id, async () => { if (!(await ask('حذف البوستر ده؟'))) return; await supabase.storage.from('birthday-private').remove([p.photo_path]); const r = await supabase.from('birthday_posts').delete().eq('member_id', m.id); if (r.error) throw r.error })}>حذف</Btn>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+export const BirthdayPostersTab = BpInner

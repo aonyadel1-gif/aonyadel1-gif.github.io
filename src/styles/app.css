@@ -776,3 +776,72 @@ button {
     transition: none !important;
   }
 }
+
+/* ===== لوحة الأمين (أدمن) ===== */
+.dlg-back {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 19, 33, 0.45);
+  z-index: 60;
+}
+
+.dlg {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  max-height: 92%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  padding: 18px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 61;
+  animation: sheetUp 0.3s var(--ease);
+}
+
+.adm-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.adm-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  min-height: 74px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  position: relative;
+}
+
+.adm-tab .em {
+  font-size: 22px;
+}
+
+.adm-tab.on {
+  background: var(--gold-soft);
+  border-color: var(--gold-text);
+}
+
+.adm-badge {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 6px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--danger, #b3261e);
+  color: #fff;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+}

@@ -1,0 +1,472 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase.js'
+import { FormDialog, Modal, Item, Btn, Tag, Loading, ask, dt, waLink, shrinkImg } from './kit.jsx'
+
+const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
+export const YEARS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة']
+const nk = (s) => (s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ')
+
+export function bdi(m) {
+  if (!m.birth_date) return null
+  const p = m.birth_date.split('-')
+  const mo = +p[1], d = +p[2]
+  const t = new Date(), y = t.getFullYear()
+  const td = new Date(y, t.getMonth(), t.getDate())
+  let n = new Date(y, mo - 1, d)
+  if (n < td) n = new Date(y + 1, mo - 1, d)
+  return { mo, d, days: Math.round((n - td) / 864e5), age: n.getFullYear() - +p[0] }
+}
+
+const Ctx = createContext(null)
+export const useMembers = () => useContext(Ctx)
+
+export function MembersProvider({ children }) {
+  const [all, setAll] = useState([])
+  const [grads, setGrads] = useState([])
+  const [notes, setNotes] = useState([])
+  const [urls, setUrls] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const reload = useCallback(async () => {
+    setLoading(true)
+    const r = await supabase.from('members').select('*').order('created_at', { ascending: false }).limit(2000)
+    if (r.error) {
+      setError(r.error.message)
+      setLoading(false)
+      return
+    }
+    setError('')
+    const mem = r.data || []
+    setGrads(mem.filter((m) => !!m.graduated_year))
+    setAll(mem.filter((m) => !m.graduated_year))
+    const n = await supabase.from('notes').select('*').order('created_at', { ascending: false }).limit(5000)
+    setNotes(n.data || [])
+    const paths = mem.map((m) => m.photo_path).filter(Boolean)
+    if (paths.length) {
+      const s = await supabase.storage.from('member-photos').createSignedUrls(paths, 3600)
+      const o = {}
+      ;(s.data || []).forEach((x) => {
+        if (x.path) o[x.path] = x.signedUrl
+      })
+      setUrls(o)
+    }
+    setLoading(false)
+  }, [])
+  useEffect(() => {
+    reload()
+  }, [reload])
+
+  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload }}>{children}</Ctx.Provider>
+}
+
+function Ava({ m, size = 44 }) {
+  const { urls } = useMembers()
+  const u = urls[m.photo_path]
+  return u ? (
+    <img src={u} alt="" style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} loading="lazy" />
+  ) : (
+    <span style={{ width: size, height: size, borderRadius: '50%', background: 'var(--gold-soft)', display: 'grid', placeItems: 'center', flex: 'none' }}>👤</span>
+  )
+}
+
+const MEMBER_FIELDS = [
+  { name: 'full_name', label: 'الاسم', required: true },
+  { name: 'phone', label: 'الهاتف', required: true, dir: 'ltr' },
+  { name: 'gender', label: 'النوع', type: 'select', options: [['', '-'], ['بنت', 'بنت'], ['ولد', 'ولد']] },
+  { name: 'email', label: 'الإيميل', type: 'email', dir: 'ltr' },
+  { name: 'year', label: 'الفرقة', type: 'select', options: YEARS.map((y) => [y, y]) },
+  { name: 'department', label: 'القسم' },
+  { name: 'section', label: 'الشعبة' },
+  { name: 'birth_date', label: 'تاريخ الميلاد', type: 'date' },
+  { name: 'joined_year', label: 'سنة الانضمام', type: 'number' },
+  { name: 'skills', label: 'مهارات', type: 'textarea' },
+  { name: 'denomination', label: 'الطائفة' },
+  { name: 'governorate', label: 'المحافظة' },
+  { name: 'district', label: 'المركز / الحي' },
+  { name: 'village', label: 'القرية' },
+  { name: 'housing_name', label: 'السكن' },
+  { name: 'housing_desc', label: 'وصف السكن' },
+  { name: 'landlord_name', label: 'اسم صاحب السكن' },
+  { name: 'landlord_phone', label: 'هاتف صاحب السكن', dir: 'ltr' },
+  { name: 'confessor_name', label: 'أب الاعتراف' },
+  { name: 'confessor_phone', label: 'هاتف أب الاعتراف', dir: 'ltr' },
+  { name: 'guardian_type', label: 'ولي الأمر' },
+  { name: 'guardian_phone', label: 'هاتف ولي الأمر', dir: 'ltr' },
+  { name: 'photo_path', label: 'الصورة الشخصية', type: 'image' },
+]
+
+function Notes({ m, onClose }) {
+  const { notes, reload } = useMembers()
+  const list = notes.filter((n) => n.member_id === m.id)
+  const [kind, setKind] = useState('call')
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function add(e) {
+    e.preventDefault()
+    if (!text.trim()) return
+    setBusy(true)
+    const { error } = await supabase.from('notes').insert({ member_id: m.id, kind, note: text.trim() })
+    setBusy(false)
+    if (error) return window.alert(error.message)
+    setText('')
+    reload()
+  }
+  return (
+    <Modal title={'📝 متابعة: ' + m.full_name} onClose={onClose}>
+      <form onSubmit={add} className="stack gap8">
+        <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
+          {Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <textarea className="input" rows={3} style={{ height: 'auto', padding: 12 }} placeholder="اتصلت بيه، ظروفه..." value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn btn-p btn-sm" disabled={busy}>حفظ الملاحظة</button>
+      </form>
+      <div className="stack gap8" style={{ marginTop: 14 }}>
+        {!list.length && <p className="small muted">مفيش متابعات لسه.</p>}
+        {list.map((n) => (
+          <div key={n.id} className="card" style={{ padding: 10 }}>
+            <div className="small"><b>{KINDS[n.kind] || n.kind}</b> · <span className="muted">{dt(n.created_at)}</span></div>
+            <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{n.note}</div>
+            <Btn onClick={async () => { if (await ask('حذف الملاحظة؟')) { await supabase.from('notes').delete().eq('id', n.id); reload() } }}>حذف</Btn>
+          </div>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+function Details({ m, onClose }) {
+  const rows = [
+    ['الهاتف', m.phone], ['الإيميل', m.email], ['الفرقة / القسم', [m.year, m.department, m.section].filter(Boolean).join(' / ')], ['الميلاد', m.birth_date],
+    ['الطائفة', m.denomination], ['المحافظة', m.governorate], ['المركز / الحي', m.district], ['القرية', m.village],
+    ['السكن', m.housing_name], ['وصف السكن', m.housing_desc], ['صاحب السكن', [m.landlord_name, m.landlord_phone].filter(Boolean).join(' - ')],
+    ['أب الاعتراف', [m.confessor_name, m.confessor_phone].filter(Boolean).join(' - ')], ['ولي الأمر', [m.guardian_type, m.guardian_phone].filter(Boolean).join(' - ')],
+    ['سنة الانضمام', m.joined_year], ['مهارات', m.skills], ['خدمة سابقة', m.prev_service ? 'نعم' : 'لا'], ['السنة الدراسية', m.academic_year],
+  ]
+  return (
+    <Modal title={'👁️ ' + m.full_name} onClose={onClose}>
+      <div className="row gap12" style={{ marginBottom: 10 }}><Ava m={m} size={72} /></div>
+      <div className="stack gap8">
+        {rows.filter((r) => r[1]).map(([k, v]) => (
+          <div key={k} className="row between small" style={{ gap: 10, borderBottom: '1px solid var(--line)', paddingBottom: 6 }}>
+            <b>{k}</b>
+            <span style={{ overflowWrap: 'anywhere', textAlign: 'end' }}>{v}</span>
+          </div>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+export function MemberCard({ m }) {
+  const { reload, notes } = useMembers()
+  const [dlg, setDlg] = useState(null)
+  const nc = notes.filter((n) => n.member_id === m.id).length
+
+  async function save(v) {
+    const row = {}
+    MEMBER_FIELDS.forEach((f) => {
+      if (f.type === 'image') return
+      const x = (v[f.name] ?? '').toString().trim()
+      row[f.name] = f.name === 'joined_year' ? (x ? +x : null) : x || null
+    })
+    row.full_name = v.full_name.trim()
+    row.phone = v.phone.trim()
+    row.year = v.year || m.year
+    const file = v.photo_path__file
+    if (file) {
+      const b = await shrinkImg(file, 900)
+      if (!b) throw new Error('الصورة مش مقروءة')
+      const path = `${m.id}-${Date.now()}.jpg`
+      const up = await supabase.storage.from('member-photos').upload(path, b, { contentType: 'image/jpeg' })
+      if (up.error) throw up.error
+      row.photo_path = path
+    }
+    const r = await supabase.from('members').update(row).eq('id', m.id).select()
+    if (r.error) throw r.error
+    if (!r.data?.length) throw new Error('ماتحفظش: صلاحيات الأمين')
+    if (file && m.photo_path) await supabase.storage.from('member-photos').remove([m.photo_path])
+    await reload()
+  }
+
+  return (
+    <>
+      <div className="card stack gap8" style={{ padding: 14 }}>
+        <div className="row gap12" style={{ alignItems: 'center' }}>
+          <Ava m={m} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {m.status === 'accepted' ? <Tag tone="ok">تم القبول</Tag> : <Tag>جديد</Tag>}
+            <div className="small muted">{[m.year, m.department, m.section].filter(Boolean).join(' / ')}</div>
+            <a className="small" dir="ltr" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer">{m.phone}</a>
+          </div>
+        </div>
+        <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+          {m.status !== 'accepted' && <Btn kind="p" onClick={async () => { await supabase.from('members').update({ status: 'accepted' }).eq('id', m.id); reload() }}>قبول</Btn>}
+          <Btn onClick={() => setDlg('d')}>👁️ تفاصيل</Btn>
+          <Btn onClick={() => setDlg('e')}>تعديل</Btn>
+          <Btn onClick={() => setDlg('n')}>📝 متابعة{nc ? ` (${nc})` : ''}</Btn>
+          <Btn onClick={async () => {
+            if (!(await ask(`حذف ${m.full_name} نهائياً؟`))) return
+            const { error } = await supabase.from('members').delete().eq('id', m.id)
+            if (error) return window.alert(error.message)
+            if (m.photo_path) await supabase.storage.from('member-photos').remove([m.photo_path])
+            reload()
+          }}>حذف</Btn>
+        </div>
+      </div>
+      {dlg === 'd' && <Details m={m} onClose={() => setDlg(null)} />}
+      {dlg === 'n' && <Notes m={m} onClose={() => setDlg(null)} />}
+      {dlg === 'e' && <FormDialog title="✏️ تعديل بيانات العضو" fields={MEMBER_FIELDS} initial={m} onSave={save} onClose={() => setDlg(null)} />}
+    </>
+  )
+}
+
+function Gate({ children }) {
+  const { loading, error } = useMembers()
+  if (error || loading) return <Loading loading={loading} error={error} />
+  return children
+}
+
+function Chips({ items, cur, onPick }) {
+  return (
+    <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+      {items.map(([k, l, n]) => (
+        <button key={k} type="button" className={'chip' + (cur === k ? ' on' : '')} onClick={() => onPick(k)}>{l} ({n})</button>
+      ))}
+    </div>
+  )
+}
+
+function AllInner() {
+  const { all } = useMembers()
+  const [q, setQ] = useState('')
+  const [st, setSt] = useState('all')
+  const [yr, setYr] = useState('')
+  const list = all.filter((m) => (st === 'all' || (st === 'new' ? m.status !== 'accepted' : m.status === 'accepted')) && (!yr || nk(m.year) === nk(yr)) && (!q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim()))))
+  return (
+    <div className="stack gap12">
+      <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'جديد', all.filter((m) => m.status !== 'accepted').length], ['ok', 'مقبول', all.filter((m) => m.status === 'accepted').length]]} />
+      <Chips cur={yr} onPick={(k) => setYr(yr === k ? '' : k)} items={YEARS.map((y) => [y, y, all.filter((m) => nk(m.year) === nk(y)).length])} />
+      {!list.length && <p className="small muted">مفيش أعضاء هنا لسه.</p>}
+      {list.map((m) => <MemberCard key={m.id} m={m} />)}
+    </div>
+  )
+}
+export const AllTab = () => <Gate><AllInner /></Gate>
+
+function GroupInner({ keyName }) {
+  const { all } = useMembers()
+  const groups = useMemo(() => {
+    const g = {}
+    all.forEach((m) => {
+      const k = nk(m[keyName])
+      if (!k) return
+      ;(g[k] = g[k] || { l: m[keyName].trim(), n: [] }).n.push(m)
+    })
+    return g
+  }, [all, keyName])
+  const ks = Object.keys(groups).sort()
+  const [cur, setCur] = useState('')
+  const sel = cur && groups[cur] ? cur : ks[0]
+  return (
+    <div className="stack gap12">
+      <Chips cur={sel} onPick={setCur} items={ks.map((k) => [k, groups[k].l, groups[k].n.length])} />
+      {!ks.length && <p className="small muted">مفيش أعضاء.</p>}
+      {sel && groups[sel].n.map((m) => <MemberCard key={m.id} m={m} />)}
+    </div>
+  )
+}
+export const YearsTab = () => <Gate><GroupInner keyName="year" /></Gate>
+export const DeptsTab = () => <Gate><GroupInner keyName="department" /></Gate>
+
+function FollowInner() {
+  const { all, notes } = useMembers()
+  const [days, setDays] = useState(30)
+  const lim = Date.now() - days * 864e5
+  const last = (id) => notes.find((n) => n.member_id === id)?.created_at
+  const l = all.map((m) => ({ m, l: last(m.id) })).filter((x) => !x.l || new Date(x.l).getTime() < lim).sort((a, b) => (a.l ? new Date(a.l).getTime() : 0) - (b.l ? new Date(b.l).getTime() : 0))
+  const G = { 'بنت': [], 'ولد': [], none: [] }
+  l.forEach((x) => (G[x.m.gender] || G.none).push(x))
+  const sec = (title, arr) => (
+    <div className="stack gap8" key={title}>
+      <p className="eyebrow" style={{ margin: '8px 0 0' }}>{title} ({arr.length})</p>
+      {!arr.length && <p className="small muted">مفيش حد هنا</p>}
+      {arr.map((x) => (
+        <div key={x.m.id}>
+          <div className="small muted" style={{ marginBottom: 4 }}>{x.l ? 'آخر افتقاد: ' + dt(x.l) : 'لسه ماتفتقدش'}</div>
+          <MemberCard m={x.m} />
+        </div>
+      ))}
+    </div>
+  )
+  return (
+    <div className="stack gap12">
+      <div className="row gap8" style={{ alignItems: 'center' }}>
+        <span className="small">اللي ماتفتقدش من آخر</span>
+        <select className="input" style={{ width: 'auto', height: 40 }} value={days} onChange={(e) => setDays(+e.target.value)}>
+          {[14, 30, 60, 90].map((d) => <option key={d} value={d}>{d} يوم</option>)}
+        </select>
+        <b className="small">{l.length} عضو</b>
+      </div>
+      {!l.length ? <p className="small muted">كله متفتقد 👏</p> : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع مش متسجل', G.none) : null}</>}
+    </div>
+  )
+}
+export const FollowTab = () => <Gate><FollowInner /></Gate>
+
+function PhotosInner() {
+  const { all, urls } = useMembers()
+  const [zoom, setZoom] = useState(null)
+  const by = {}
+  const none = []
+  all.forEach((m) => {
+    if (m.birth_date) {
+      const p = m.birth_date.split('-')
+      ;(by[+p[1]] = by[+p[1]] || []).push({ m, d: +p[2] })
+    } else none.push({ m, d: 0 })
+  })
+  const cell = (o) => (
+    <button key={o.m.id} type="button" onClick={() => setZoom(o.m)} style={{ border: 0, background: 'none', padding: 0, width: 92, textAlign: 'center' }}>
+      <Ava m={o.m} size={84} />
+      <div style={{ fontWeight: 700, fontSize: 12, lineHeight: 1.3, marginTop: 4 }}>{o.m.full_name}</div>
+      {o.d ? <small>{o.d}</small> : null}
+    </button>
+  )
+  return (
+    <div className="stack gap12">
+      <p className="small muted" style={{ margin: 0 }}>كل شهر لوحده حسب تاريخ الميلاد، واضغط على أي صورة تكبّرها.</p>
+      {MN.map((mn, i) => {
+        const l = (by[i + 1] || []).sort((a, b) => a.d - b.d)
+        return (
+          <div key={mn} className="card" style={{ padding: 12 }}>
+            <b>شهر {i + 1} — {mn} ({l.length})</b>
+            <div className="row" style={{ flexWrap: 'wrap', gap: 12, marginTop: 10 }}>{l.length ? l.map(cell) : <span className="small muted">مفيش أعضاء</span>}</div>
+          </div>
+        )
+      })}
+      {!!none.length && <div className="card" style={{ padding: 12 }}><b>من غير تاريخ ميلاد ({none.length})</b><div className="row" style={{ flexWrap: 'wrap', gap: 12, marginTop: 10 }}>{none.map(cell)}</div></div>}
+      {zoom && (
+        <Modal title={zoom.full_name} onClose={() => setZoom(null)}>
+          {urls[zoom.photo_path] ? <img src={urls[zoom.photo_path]} alt="" style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 12 }} /> : <p className="small muted">مفيش صورة</p>}
+          <p className="small">{[zoom.year, zoom.department, zoom.section, zoom.birth_date, zoom.phone].filter(Boolean).join(' • ')}</p>
+        </Modal>
+      )}
+    </div>
+  )
+}
+export const PhotosTab = () => <Gate><PhotosInner /></Gate>
+
+const greet = (m) => `كل سنة وانت طيب يا ${m.full_name.split(' ')[0]} ❤️\nربنا يفرّح قلبك ويبارك حياتك ويحفظك قريب منه.\nأسرة آڤا مينا`
+
+function BdInner() {
+  const { all } = useMembers()
+  const l = all.map((m) => ({ m, b: bdi(m) })).filter((x) => x.b).sort((a, b) => a.b.days - b.b.days)
+  const no = all.length - l.length
+  return (
+    <div className="stack gap12">
+      <p className="small muted" style={{ margin: 0 }}>{l.length} عضو له تاريخ ميلاد{no ? `، و${no} من غير تاريخ` : ''}. مرتبين الأقرب أولاً.</p>
+      {l.map(({ m, b }) => (
+        <div key={m.id} className="card row gap12" style={{ padding: 12, alignItems: 'center', background: b.days === 0 ? 'var(--gold-soft)' : undefined }}>
+          <div style={{ textAlign: 'center', minWidth: 46 }}><b>{b.d}</b><div className="small muted">{MN[b.mo - 1]}</div></div>
+          <Ava m={m} size={40} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
+            <div className="small muted">هيكمل {b.age} سنة {b.days === 0 ? '· 🎉 النهاردة' : b.days <= 30 ? `· بعد ${b.days} يوم` : ''}</div>
+          </div>
+          <a className="btn btn-soft btn-sm" href={waLink(m.phone, greet(m))} target="_blank" rel="noopener noreferrer">🎂 تهنئة</a>
+        </div>
+      ))}
+    </div>
+  )
+}
+export const BirthdaysTab = () => <Gate><BdInner /></Gate>
+
+function OverInner({ go }) {
+  const { all, grads, notes } = useMembers()
+  const [pr, setPr] = useState(0)
+  useEffect(() => {
+    supabase.from('prayers').select('id', { count: 'exact', head: true }).eq('status', 'new').then((r) => setPr(r.count || 0))
+  }, [])
+  const wk = all.map((m) => ({ m, b: bdi(m) })).filter((x) => x.b && x.b.days <= 7).sort((a, b) => a.b.days - b.b.days)
+  const np = all.filter((m) => m.status !== 'accepted').length
+  const nop = all.filter((m) => !m.photo_path).length
+  const yc = YEARS.map((y) => [y, all.filter((m) => nk(m.year) === nk(y)).length])
+  const stat = (n, l) => (
+    <div className="card" style={{ padding: 12, textAlign: 'center' }}><b style={{ fontSize: 22 }}>{n}</b><div className="small muted">{l}</div></div>
+  )
+  return (
+    <div className="stack gap12">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 10 }}>
+        {stat(all.length, 'أعضاء نشطين')}{stat(np, 'جدد مستنيين القبول')}{stat(grads.length, 'متخرجين')}{stat(pr, 'طلبات صلاة جديدة')}
+      </div>
+      <div className="card stack gap8" style={{ padding: 14 }}>
+        <b>تنبيهات</b>
+        {!!np && <div className="small">🆕 <b>{np}</b> عضو جديد مستني قبولك <Btn onClick={() => go('all')}>افتح</Btn></div>}
+        {!!pr && <div className="small">🙏 <b>{pr}</b> طلب صلاة جديد <Btn onClick={() => go('pr')}>افتح</Btn></div>}
+        {!!wk.length && <div className="small">🎂 أعياد ميلاد الأسبوع: {wk.map((x) => x.m.full_name + (x.b.days === 0 ? ' (النهاردة)' : ` (بعد ${x.b.days} يوم)`)).join('، ')}</div>}
+        {!!nop && <div className="small">📷 <b>{nop}</b> عضو من غير صورة</div>}
+        {!np && !pr && !wk.length && !nop && <div className="small muted">مفيش تنبيهات 👏</div>}
+      </div>
+      <div className="card" style={{ padding: 14 }}>
+        <b>الأعضاء حسب الفرقة</b>
+        <div className="small" style={{ marginTop: 6 }}>{yc.map(([y, n]) => `${y}: ${n}`).join(' · ')}</div>
+      </div>
+      <div className="card" style={{ padding: 14 }}><b>متابعات مسجلة</b><div className="small muted">{notes.length} ملاحظة افتقاد</div></div>
+    </div>
+  )
+}
+export const OverviewTab = (p) => <Gate><OverInner {...p} /></Gate>
+
+const acYear = (d) => {
+  const y = d.getFullYear()
+  const s = d.getMonth() >= 8 ? y : y - 1
+  return `${s}/${s + 1}`
+}
+
+function GradsInner() {
+  const { all, grads, reload } = useMembers()
+  const [y, setY] = useState(acYear(new Date()))
+  const [busy, setBusy] = useState(false)
+  const yrs = {}
+  all.concat(grads).forEach((m) => {
+    const k = m.academic_year || '—'
+    yrs[k] = (yrs[k] || 0) + 1
+  })
+  async function promote() {
+    if (!/^\d{4}\/\d{4}$/.test(y.trim())) return window.alert('اكتب السنة بالشكل 2027/2028')
+    const toMove = all.filter((m) => m.academic_year && m.academic_year < y.trim()).length
+    const toGrad = all.filter((m) => m.year === 'الرابعة' && m.academic_year && m.academic_year < y.trim()).length
+    if (!toMove) return window.alert('مفيش أعضاء محتاجين ترقية للسنة ' + y + '. يا إما الترقية اتعملت قبل كده، يا إما السنة غلط.')
+    if (!(await ask(`هيترقى ${toMove} عضو، ومنهم ${toGrad} هيتخرجوا. الترقية مش بترجع. متأكد؟`))) return
+    if (window.prompt('اكتب كلمة ترقية عشان تأكّد:') !== 'ترقية') return
+    setBusy(true)
+    const r = await supabase.rpc('promote_academic_year', { p_new_year: y.trim() })
+    setBusy(false)
+    if (r.error) return window.alert('ماتمش الترقية: ' + r.error.message)
+    window.alert(`تمت الترقية: ${r.data.promoted} عضو ترقّى، و${r.data.graduated} اتخرجوا.`)
+    reload()
+  }
+  return (
+    <div className="stack gap12">
+      <div className="card stack gap8" style={{ padding: 14 }}>
+        <b>🎓 ترقية السنة الدراسية</b>
+        <p className="small muted" style={{ margin: 0 }}>الأعداد حسب السنة الدراسية: {Object.keys(yrs).sort().map((k) => `${k} (${yrs[k]})`).join(' · ')}</p>
+        <label className="label" htmlFor="promy">السنة الدراسية اللي بتبدأ</label>
+        <input id="promy" className="input" dir="ltr" value={y} onChange={(e) => setY(e.target.value)} placeholder="2027/2028" />
+        <Btn kind="p" onClick={promote} disabled={busy}>🎓 ترقية الأعضاء</Btn>
+        <p className="small muted" style={{ margin: 0 }}>اعملها مرة واحدة في بداية السنة (سبتمبر). الأولى تبقى تانية، والتانية تالتة، والتالتة رابعة، والرابعة يتخرجوا. خد نسخة احتياطية قبلها.</p>
+      </div>
+      <b>🎓 المتخرجين ({grads.length})</b>
+      {!grads.length && <p className="small muted">لسه مفيش متخرجين. أول ترقية للرابعة هتظهر هنا.</p>}
+      {[...grads].sort((a, b) => String(a.full_name).localeCompare(String(b.full_name), 'ar')).map((m) => (
+        <div key={m.id} className="card row between small" style={{ padding: 10, gap: 8 }}>
+          <span><b>{m.full_name}</b> · {m.department || ''}</span>
+          <span dir="ltr">{m.phone} · {m.graduated_year}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+export const GradsTab = () => <Gate><GradsInner /></Gate>

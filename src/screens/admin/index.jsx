@@ -1,0 +1,36 @@
+import { PosterAdmin } from '../Admin.jsx'
+import { EventsTab, CompsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
+import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, BirthdaysTab, OverviewTab, GradsTab } from './members.jsx'
+import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, StaffTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
+
+const withM = (C) => (p) => (
+  <MembersProvider>
+    <C {...p} />
+  </MembersProvider>
+)
+
+export const ADMIN_TABS = {
+  over: withM(OverviewTab),
+  bd: withM(BirthdaysTab),
+  bp: withM(BirthdayPostersTab),
+  mp: PosterAdmin,
+  cs: CustomSectionsTab,
+  yr: withM(YearsTab),
+  dp: withM(DeptsTab),
+  fu: withM(FollowTab),
+  all: withM(AllTab),
+  sg: SuggestionsTab,
+  pr: PrayersTab,
+  ev: EventsTab,
+  cp: CompsTab,
+  ar: ArchiveTab,
+  pl: PollsTab,
+  ph: withM(PhotosTab),
+  stf: StaffTab,
+  dq: DailyTab,
+  lk: LinksTab,
+  gr: withM(GradsTab),
+  set: SiteControlTab,
+  txt: TextsTab,
+  frm: FormsTab,
+}

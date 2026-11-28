@@ -4,6 +4,7 @@ import { adminPasswordLogin, adminPanelUrl } from '../lib/data.js'
 import { EmptyState, Icon } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
+import { ADMIN_TABS } from './admin/index.jsx'
 
 // نفس أقسام admin.html الحالية (22 قسم)
 const SECTIONS = [
@@ -87,7 +88,7 @@ export function AdminGate({ onBack, onDone }) {
 
 
 // بوستر عام لأعضاء مختارين: الأمين بيرفع صورة ويختار الأعضاء، وهيظهر لهم في الرئيسية.
-function PosterAdmin() {
+export function PosterAdmin() {
   const { t } = useStore()
   const [members, setMembers] = useState([])
   const [picked, setPicked] = useState({})
@@ -207,43 +208,42 @@ function PosterAdmin() {
   )
 }
 
-// لوحة الأمين: الصفحة القديمة نفسها (admin.html) داخل الصفحة، بكل أقسامها.
+// لوحة الأمين: كل الأقسام native جوه التطبيق
+const TABS = [
+  ['over', '📊', 'نظرة عامة'], ['bd', '🎂', 'أعياد الميلاد'], ['bp', '🖼️', 'بوسترات الأعياد'], ['mp', '📌', 'بوسترات الأعضاء'],
+  ['cs', '🧩', 'أقسام مخصصة'], ['yr', '🎓', 'الفرق'], ['dp', '🏛️', 'الأقسام'], ['fu', '🤝', 'الافتقاد'],
+  ['all', '👥', 'كل الأعضاء'], ['sg', '💡', 'الاقتراحات'], ['pr', '🙏', 'طلبات الصلاة'], ['ev', '📅', 'الفعاليات'],
+  ['cp', '🏆', 'المسابقات'], ['ar', '🗂️', 'الأرشيف'], ['pl', '🗳️', 'التصويت'], ['ph', '📸', 'الصور بالشهور'],
+  ['stf', '🛡️', 'الأمناء'], ['dq', '🧠', 'سؤال اليوم'], ['lk', '🔗', 'روابط للمشاركة'], ['gr', '🎓', 'المتخرجين'],
+  ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'],
+]
+
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
+  const [tab, setTab] = useState(null)
+  const cur = TABS.find((x) => x[0] === tab)
+  const Comp = tab ? ADMIN_TABS[tab] : null
   const url = adminPanelUrl()
 
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column' }}>
-      <Head onBack={onBack} eyebrow={t('adminOnly')} title={t('adminPanelTitle')} />
-      <p className="small muted reveal" style={{ margin: '0 0 14px' }}>{t('adminPanelText')}</p>
-
-      {url ? (
-        <>
-          <a className="btn btn-p" href={url} target="_blank" rel="noopener noreferrer">
-            {t('openFullPanel')}
-          </a>
-          <iframe
-            title={t('adminPanelTitle')}
-            src={url}
-            style={{ width: '100%', minHeight: 560, border: '1px solid var(--line)', borderRadius: 18, marginTop: 16, background: 'var(--surface)' }}
-          />
-        </>
-      ) : (
-        <EmptyState icon="shield" text={t('رابط لوحة الأمين لسه متظبطش (VITE_ADMIN_URL).')} />
+      <Head onBack={tab ? () => setTab(null) : onBack} eyebrow={t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
+      {!tab && (
+        <div className="adm-tabs">
+          {TABS.map(([id, em, label]) => (
+            <button key={id} type="button" className="adm-tab" onClick={() => setTab(id)}>
+              <span className="em" aria-hidden="true">{em}</span>
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
       )}
-
-      <PosterAdmin />
-
-      <p className="eyebrow" style={{ margin: '22px 0 10px' }}>{t('الأقسام')} (22)</p>
-      <ul className="stack gap12" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-        {SECTIONS.map(([emoji, label], i) => (
-          <li key={label} className="card row gap12" style={{ padding: '12px 14px' }}>
-            <span aria-hidden="true">{emoji}</span>
-            <span className="small" style={{ flex: 1 }}>{t(label)}</span>
-            <span className="small muted" dir="ltr">{i + 1}</span>
-          </li>
-        ))}
-      </ul>
+      {tab && (Comp ? <Comp go={setTab} /> : (
+        <div className="card stack gap12" style={{ padding: 16 }}>
+          <p className="small muted" style={{ margin: 0 }}>القسم ده لسه بيتنقل للتطبيق. تقدر تديره من اللوحة القديمة دلوقتي.</p>
+          {url && <a className="btn btn-p btn-sm" href={url} target="_blank" rel="noopener noreferrer">افتح اللوحة القديمة</a>}
+        </div>
+      ))}
     </div>
   )
 }
