@@ -18,6 +18,11 @@ const Settings = lazy(() => import('./screens/Account.jsx').then((m) => ({ defau
 const Prayers = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Prayers })))
 const Birthdays = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Birthdays })))
 const Audio = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Audio })))
+const About = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.About })))
+const First = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.First })))
+const Contact = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Contact })))
+const Gallery = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Gallery })))
+const Hymn = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Hymn })))
 const Poll = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Poll })))
 const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Competitions })))
 const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
@@ -127,6 +132,11 @@ export default function App() {
   else if (current === 'birthdays') screen = <Birthdays onBack={back} />
   else if (current === 'library') screen = <Library onBack={back} />
   else if (current === 'audio') screen = <Audio onBack={back} />
+  else if (current === 'about') screen = <About onBack={back} />
+  else if (current === 'first') screen = <First onBack={back} onJoin={() => go({ tab: 'join', stack: [] })} />
+  else if (current === 'contact') screen = <Contact onBack={back} onNotify={notify} />
+  else if (current === 'gallery') screen = <Gallery onBack={back} />
+  else if (current === 'hymn') screen = <Hymn onBack={back} />
   else if (current === 'poll') screen = <Poll onBack={back} />
   else if (current === 'comps') screen = <Competitions onBack={back} />
   else if (current === 'exam') screen = <Exam onBack={back} />
@@ -184,6 +194,31 @@ export default function App() {
             {S.hide_audio !== '1' && (
               <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'audio'] }, true)}>
                 <Icon name="audio" /> {t('audio')}
+              </button>
+            )}
+            {S.hide_about !== '1' && (
+              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'about'] }, true)}>
+                <Icon name="users" /> {t('about')}
+              </button>
+            )}
+            {S.hide_first !== '1' && (
+              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'first'] }, true)}>
+                <Icon name="question" /> {t('first')}
+              </button>
+            )}
+            {S.hide_gallery !== '1' && (
+              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'gallery'] }, true)}>
+                <Icon name="eye" /> {t('gallery')}
+              </button>
+            )}
+            {S.hide_hymn !== '1' && (
+              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'hymn'] }, true)}>
+                <Icon name="play" /> {t('hymn')}
+              </button>
+            )}
+            {S.hide_contact !== '1' && (
+              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'contact'] }, true)}>
+                <Icon name="bell" /> {t('contact')}
               </button>
             )}
             <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'poll'] }, true)}>

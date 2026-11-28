@@ -1,0 +1,320 @@
+import { useRef, useState } from 'react'
+import { useStore } from '../lib/store.jsx'
+import { Icon } from '../components/ui.jsx'
+import { Head } from './Main.jsx'
+import {
+  RULES, SERVANTS, GALLERY, COVER, FATHER, MARINA, SECRETARY, HYMN_MP3,
+  oldMedia, GROUP_MAIN, FAMILY_PHONE, PRIEST_PHONE, FACEBOOK,
+} from '../lib/sections.js'
+import { customSections } from '../lib/settings.js'
+
+/* ---------- عن الأسرة (تعريف + الخدام + القواعد) ---------- */
+const FACTS = [
+  ['مين إحنا', 'أسرة آڤا مينا (Ava Mina Family)، أسرة جامعيين بتجمع طلاب الكلية في جو روحي واجتماعي مليان محبة'],
+  ['التخصص والمكان', 'علوم مالية وإدارية، سوهاج'],
+  ['أب الأسرة والراعي', 'أبونا ديفيد، كاهن كنيسة مارمينا بالحواويش في الكوثر، موكّل من مطرانية أخميم وساقلته للأقباط الأرثوذكس لرعاية الأسرة'],
+  ['أهدافنا', 'نبني علاقات محبة حقيقية، ونشجع بعض روحياً، ونكتشف مواهبنا ونخدم بيها، ونحمي بعض في أي مكان'],
+  ['رؤيتنا', 'أسرة جامعية مترابطة، كل فرد فيها له دور، وحضوره بيفرق'],
+]
+
+const LEADERS = [
+  { role: 'أب الأسرة والراعي', name: 'Father : David William', sub: 'كاهن كنيسة مارمينا بالحواويش، الكوثر', img: FATHER },
+  { role: 'أمين الأسرة', name: 'Aony Adel', sub: '', img: SECRETARY },
+  { role: 'أمينة الأسرة', name: 'Marina Safwat', sub: '', img: MARINA },
+]
+
+export function About({ onBack }) {
+  const { t } = useStore()
+  const [openRule, setOpenRule] = useState(null)
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('aboutTitle')} title={t('aboutTitle')} onBack={onBack} />
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <img src={oldMedia(COVER)} alt={t('aboutTitle')} loading="lazy" style={{ width: '100%', display: 'block' }} />
+        <p className="small muted" style={{ textAlign: 'center', margin: '8px 0 0', paddingBottom: 10 }}>
+          برعاية مطرانية الأقباط الأرثوذكس بأخميم وساقلته
+        </p>
+      </div>
+      <div className="card" style={{ padding: 18, marginTop: 12 }}>
+        {FACTS.map(([dt, dd]) => (
+          <div key={dt} style={{ marginBottom: 12 }}>
+            <b>{dt}</b>
+            <p className="small muted" style={{ margin: '2px 0 0' }}>{dd}</p>
+          </div>
+        ))}
+      </div>
+
+      <p className="eyebrow" style={{ margin: '18px 0 8px' }}>{t('servantsTitle')}</p>
+      <div style={{ display: 'grid', gap: 10 }}>
+        {LEADERS.map((l) => (
+          <div key={l.name} className="card row" style={{ padding: 12, alignItems: 'center', gap: 12 }}>
+            <img src={oldMedia(l.img)} alt={l.name} loading="lazy" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover' }} />
+            <div>
+              <span className="small muted">{l.role}</span>
+              <p className="h3" style={{ margin: 0 }} dir="ltr">{l.name}</p>
+              {l.sub && <p className="small muted" style={{ margin: 0 }}>{l.sub}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+          gap: 10,
+          marginTop: 12,
+        }}
+      >
+        {SERVANTS.slice()
+          .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
+          .map((s) => (
+            <div key={s.name} className="card" style={{ padding: 10, textAlign: 'center' }}>
+              <img
+                src={oldMedia(s.img)}
+                alt={s.name}
+                loading="lazy"
+                style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', margin: '0 auto 6px' }}
+              />
+              <b className="small" dir="ltr">{s.name}</b>
+            </div>
+          ))}
+      </div>
+
+      <p className="eyebrow" style={{ margin: '18px 0 8px' }}>{t('rulesTitle')}</p>
+      <div style={{ display: 'grid', gap: 8, paddingBottom: 20 }}>
+        {RULES.map((r, i) => (
+          <div key={i} className="card" style={{ padding: 14 }}>
+            <button
+              type="button"
+              className="row between"
+              style={{ width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'right' }}
+              aria-expanded={openRule === i}
+              onClick={() => setOpenRule(openRule === i ? null : i)}
+            >
+              <b>{r.t}</b>
+              <Icon name="down" size="sm" />
+            </button>
+            {openRule === i && (
+              <>
+                <p className="small" style={{ margin: '8px 0 0', color: 'var(--gold-text)' }}>{r.v}</p>
+                <p className="small muted" style={{ margin: '6px 0 0' }}>{r.x}</p>
+              </>
+            )}
+          </div>
+        ))}
+        <div className="card" style={{ padding: 16, background: 'var(--gold-soft)' }}>
+          <b>الالتزام بالقواعد</b>
+          <p className="small" style={{ margin: '6px 0 0' }}>
+            في حال عدم التزام أي شخص داخل الأسرة بقواعد الأسرة، يقوم أب الأسرة والأمناء بعمل جلسة فردية معه لتقديم الإرشاد والتقييم الروحي،
+            وبناءً على نتيجة التقييم يحق لأب الأسرة والأمناء اتخاذ الإجراءات المناسبة، والتي قد تشمل حرمان الشخص مؤقتاً من المشاركة في
+            الكرنفالات أو أيام الأسرة بشكل عام
+          </p>
+          <p className="small" style={{ margin: '8px 0 0', textAlign: 'center' }}>وعلى ابن الطاعة تحل البركة ❤️</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- أول مرة تزورنا؟ (خطوات التسجيل + أسئلة شائعة) ---------- */
+const STEPS = [
+  ['عرّفنا بنفسك', 'الاسم بالكامل ورقم الموبايل، وبعدها: النوع، الإيميل، تاريخ الميلاد، الطايفة، المحافظة والمركز والقرية، والصورة الشخصية.'],
+  ['دراستك في الكلية', 'الفرقة والقسم والشعبة، وسنة انضمامك للأسرة. ولو شاركت في خدمة قبل كده، اختار "نعم".'],
+  ['فين ساكن وقت الدراسة', 'لو ساكن في البيت، مش هتحتاج تكتب حاجة. ولو ساكن في سكن بعيد، اكتب اسم السكن ووصفه واسم صاحبه.'],
+  ['أب اعترافك وأهلك', 'اسم أبو اعترافك، وبيانات أهلك للطوارئ.'],
+  ['قواعد الأسرة', 'اقرأ القواعد واضغط موافق، وخلاص! بتتسجل وتقدر تبدأ تتابع الفعاليات والجروبات.'],
+]
+const FAQ = [
+  ['هل التسجيل لازم؟', 'مش لازم، بس التسجيل بيخلينا نتابعك ونبعتلك الفعاليات والتذكيرات، ويوصلك رابط جروب الأسرة.'],
+  ['بياناتي في أمان؟', 'البيانات بتتحفظ في قاعدة بيانات محمية، والوصول ليها للأمناء بس.'],
+  ['عايز أعدّل بياناتي؟', 'كلّم الأمين، وهو يعدّلها لك.'],
+  ['أنا متسجل قبل كده؟', 'الموقع هيقولك، ومتحتاجش تسجل تاني.'],
+]
+
+export function First({ onBack, onJoin }) {
+  const { t } = useStore()
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('firstTitle')} title={t('firstTitle')} onBack={onBack} />
+      <p className="small muted" style={{ marginTop: 0 }}>التسجيل في 5 خطوات بسيطة، ومش هياخد أكتر من 5 دقايق</p>
+      <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
+        {STEPS.map(([b, p], i) => (
+          <li key={i} className="card row" style={{ padding: 14, gap: 12, alignItems: 'flex-start' }}>
+            <span
+              style={{
+                minWidth: 32,
+                height: 32,
+                borderRadius: '50%',
+                background: 'var(--gold)',
+                color: '#fff',
+                display: 'grid',
+                placeItems: 'center',
+                fontWeight: 700,
+              }}
+            >
+              {i + 1}
+            </span>
+            <div>
+              <b>{b}</b>
+              <p className="small muted" style={{ margin: '4px 0 0' }}>{p}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {onJoin && (
+        <button type="button" className="btn btn-gold" style={{ width: '100%', marginTop: 14 }} onClick={onJoin}>
+          ابدأ التسجيل دلوقتي
+        </button>
+      )}
+      <div style={{ display: 'grid', gap: 8, margin: '16px 0 20px' }}>
+        {FAQ.map(([q, a]) => (
+          <details key={q} className="card" style={{ padding: 14 }}>
+            <summary style={{ cursor: 'pointer' }}><b>{q}</b></summary>
+            <p className="small muted" style={{ margin: '8px 0 0' }}>{a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- تواصل معنا ---------- */
+function PhoneCard({ title, num, onNotify, copiedMsg }) {
+  const fmt = '+20 ' + num.slice(2).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')
+  return (
+    <div className="card" style={{ padding: 16, textAlign: 'center' }}>
+      <p className="h3" style={{ margin: 0 }}>{title}</p>
+      <p style={{ margin: '6px 0 10px', fontWeight: 700, letterSpacing: 1 }} dir="ltr">{fmt}</p>
+      <div className="row gap8" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+        <a className="btn btn-gold btn-sm" href={`https://wa.me/${num}`} target="_blank" rel="noopener noreferrer">واتساب</a>
+        <a className="btn btn-soft btn-sm" href={`tel:+${num}`}>اتصال</a>
+        <button
+          type="button"
+          className="btn btn-soft btn-sm"
+          onClick={() => navigator.clipboard?.writeText('+' + num).then(() => onNotify?.(copiedMsg))}
+        >
+          نسخ الرقم
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function Contact({ onBack, onNotify }) {
+  const { t } = useStore()
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('contactTitle')} title={t('contactTitle')} onBack={onBack} />
+      <div style={{ display: 'grid', gap: 10, paddingBottom: 20 }}>
+        <div className="card" style={{ padding: 16, textAlign: 'center' }}>
+          <p className="h3" style={{ margin: 0 }}>صفحة الأسرة على فيسبوك</p>
+          <p className="small muted" style={{ margin: '6px 0 10px' }} dir="ltr">Ava Mina Family</p>
+          <a className="btn btn-gold btn-sm" href={FACEBOOK} target="_blank" rel="noopener noreferrer">افتح الصفحة</a>
+        </div>
+        <div className="card" style={{ padding: 16, textAlign: 'center' }}>
+          <p className="h3" style={{ margin: 0 }}>الجروب الرسمي للأسرة</p>
+          <p className="small muted" style={{ margin: '6px 0 10px' }}>واتساب</p>
+          <a className="btn btn-gold btn-sm" href={GROUP_MAIN} target="_blank" rel="noopener noreferrer">انضم للجروب</a>
+        </div>
+        <PhoneCard title="رقم الأسرة" num={FAMILY_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />
+        <PhoneCard title="أبونا ديفيد، راعي الأسرة" num={PRIEST_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />
+      </div>
+    </div>
+  )
+}
+
+/* ---------- صور الأسرة ---------- */
+export function Gallery({ onBack }) {
+  const { t } = useStore()
+  const [open, setOpen] = useState(null)
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('galleryTitle')} title={t('galleryTitle')} onBack={onBack} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, paddingBottom: 20 }}>
+        {GALLERY.map((g, i) => (
+          <button key={g} type="button" style={{ padding: 0, border: 0, background: 'none', cursor: 'zoom-in' }} onClick={() => setOpen(i)}>
+            <img src={oldMedia(g)} alt="" loading="lazy" style={{ width: '100%', borderRadius: 14, display: 'block', aspectRatio: '1', objectFit: 'cover' }} />
+          </button>
+        ))}
+      </div>
+      {open !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.9)', zIndex: 50, display: 'grid', placeItems: 'center' }}
+          onClick={() => setOpen(null)}
+        >
+          <img src={oldMedia(GALLERY[open])} alt="" style={{ maxWidth: '92%', maxHeight: '82%', borderRadius: 12 }} />
+          <button
+            type="button"
+            aria-label="السابقة"
+            style={{ position: 'absolute', insetInlineStart: 12, top: '50%', fontSize: 32, color: '#fff', background: 'none', border: 0 }}
+            onClick={(e) => { e.stopPropagation(); setOpen((open + GALLERY.length - 1) % GALLERY.length) }}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="التالية"
+            style={{ position: 'absolute', insetInlineEnd: 12, top: '50%', fontSize: 32, color: '#fff', background: 'none', border: 0 }}
+            onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % GALLERY.length) }}
+          >
+            ›
+          </button>
+          <span style={{ position: 'absolute', bottom: 18, color: '#fff' }} className="small">
+            {open + 1} / {GALLERY.length}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ---------- ترنيمة الأسرة ---------- */
+export function Hymn({ onBack }) {
+  const { t } = useStore()
+  const elRef = useRef(null)
+  const [playing, setPlaying] = useState(false)
+  const toggle = () => {
+    if (!elRef.current) {
+      elRef.current = new window.Audio(oldMedia(HYMN_MP3))
+      elRef.current.onended = () => setPlaying(false)
+    }
+    if (playing) {
+      elRef.current.pause()
+      setPlaying(false)
+    } else {
+      elRef.current.play().catch(() => {})
+      setPlaying(true)
+    }
+  }
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('hymnTitle')} title={t('hymnTitle')} onBack={onBack} />
+      <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+        <button type="button" className={`btn ${playing ? 'btn-gold' : 'btn-soft'}`} onClick={toggle}>
+          <Icon name={playing ? 'pause' : 'play'} size="sm" /> {playing ? t('hymnStop') : t('hymnPlay')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- الأقسام المخصصة من لوحة الأدمن (زي القصص) ---------- */
+export function CustomSections() {
+  const { S } = useStore()
+  const secs = customSections(S)
+  if (!secs.length) return null
+  return (
+    <>
+      {secs.map((c, i) => (
+        <section key={i} style={{ marginTop: 18 }}>
+          <p className="eyebrow" style={{ margin: '0 0 8px' }}>{c.title}</p>
+          <div className="card" style={{ padding: 16 }}>
+            <p className="small" style={{ margin: 0, whiteSpace: 'pre-line', lineHeight: 1.9 }}>{c.body || c.text || ''}</p>
+          </div>
+        </section>
+      ))}
+    </>
+  )
+}
