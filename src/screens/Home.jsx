@@ -5,6 +5,7 @@ import { readCache, writeCache } from '../lib/net.js'
 import { Icon, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
 import { useMe } from '../lib/member.js'
 import { verseOfDay } from '../lib/verses.js'
+import { CustomSections } from './Sections.jsx'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -233,6 +234,8 @@ export default function Home({ onOpen, onNotify }) {
             </div>
           )}
         </section>
+
+        <CustomSections />
 
         {birthdays.length > 0 && (
           <button
