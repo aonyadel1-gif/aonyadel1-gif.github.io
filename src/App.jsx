@@ -169,7 +169,7 @@ export default function App() {
     screen = (
       <Settings
         onBack={back}
-        onAdminEntry={() => push('adminGate')}
+        onAdminEntry={() => push(isAdmin ? 'adminPanel' : 'adminGate')}
         onNotify={notify}
         onWelcome={() => {
           try {
@@ -313,6 +313,12 @@ export default function App() {
               <span className="more-ic"><Icon name="user" /></span>
                 <span className="more-lb">{t('account')}</span>
             </button>
+            {isAdmin && (
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'adminPanel'] }, true)}>
+                <span className="more-ic"><Icon name="lock" /></span>
+                <span className="more-lb">لوحة الأمين</span>
+              </button>
+            )}
           </div>
           </div>
         </>
