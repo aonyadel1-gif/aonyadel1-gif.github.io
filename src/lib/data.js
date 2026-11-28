@@ -63,7 +63,7 @@ export function eventFromRow(r) {
 
 export async function sendOtp(email) {
   if (!isConfigured || !supabase) return { ok: true, demo: true }
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + '/' } })
   if (error) throw error
   return { ok: true, demo: false }
 }
