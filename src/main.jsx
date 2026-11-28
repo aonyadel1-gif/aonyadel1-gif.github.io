@@ -15,7 +15,24 @@ createRoot(document.getElementById('root')).render(
 
 // الكاش بيشتغل في الإنتاج بس، ومش بيأثر على التطوير
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  // لو فيه نسخة جديدة: تتفعّل لوحدها والصفحة تتحمّل تاني مرة واحدة
+  const hadController = !!navigator.serviceWorker.controller
+  let reloaded = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return
+    reloaded = true
+    window.location.reload()
+  })
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        const check = () => reg.update().catch(() => {})
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') check()
+        })
+        setInterval(check, 30 * 60 * 1000)
+      })
+      .catch(() => {})
   })
 }

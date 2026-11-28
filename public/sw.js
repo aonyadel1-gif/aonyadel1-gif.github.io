@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v5'
+const VERSION = 'ava-v6'
 const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
@@ -56,7 +56,7 @@ async function staleWhileRevalidate(req) {
 async function networkFirst(req, ms) {
   const cache = await caches.open(VERSION)
   try {
-    const res = await timeout(fetch(req), ms)
+    const res = await timeout(fetch(req, { cache: 'no-cache' }), ms)
     if (res.ok) cache.put(req, res.clone())
     return res
   } catch {
