@@ -163,7 +163,22 @@ export default function App() {
 
   const current = stack.at(-1)
   let screen
-  if (current === 'settings') screen = <Settings onBack={back} onAdminEntry={() => push('adminGate')} onNotify={notify} />
+  if (current === 'settings')
+    screen = (
+      <Settings
+        onBack={back}
+        onAdminEntry={() => push('adminGate')}
+        onNotify={notify}
+        onWelcome={() => {
+          try {
+            localStorage.removeItem('ava_onb')
+          } catch {
+            /* مفيش تخزين */
+          }
+          setShowOnb(true)
+        }}
+      />
+    )
   else if (current === 'search') screen = <Search onBack={back} />
   else if (current === 'events') screen = <Events onBack={back} />
   else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />
@@ -184,14 +199,13 @@ export default function App() {
   else if (current === 'adminGate') screen = <AdminGate onBack={back} onDone={() => go({ stack: ['adminPanel'] }, true)} />
   else if (current === 'adminPanel') screen = isAdmin ? <AdminPanel onBack={back} /> : null
   else {
-    if (tab === 'home') screen = <Home onOpen={push} onNotify={notify} />
+    if (tab === 'home') screen = <Home onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} onNotify={notify} />
     else if (tab === 'quiz') screen = <Quiz onNotify={notify} />
     else if (tab === 'join') screen = <Join onNotify={notify} onDone={() => pickTab('home')} />
     else if (tab === 'library') screen = <Library />
     else if (tab === 'archive') screen = <Archive />
   }
 
-  const showingOverlay = Boolean(current)
 
   return (
     <div className="shell">
@@ -204,14 +218,12 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </div>
 
-      {!showingOverlay && (
-        <Dock
-          active={tab}
-          onTab={pickTab}
-          onMore={() => go({ sheet: true })}
-          libraryVisible={libraryVisible}
-        />
-      )}
+      <Dock
+        active={tab}
+        onTab={pickTab}
+        onMore={() => go({ sheet: true })}
+        libraryVisible={libraryVisible}
+      />
 
       {sheet && (
         <>
@@ -270,9 +282,6 @@ export default function App() {
             </button>
             <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'comps'] }, true)}>
               <Icon name="quiz" /> {t('comps')}
-            </button>
-            <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'exam'] }, true)}>
-              <Icon name="library" /> {t('exam')}
             </button>
             <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'search'] }, true)}>
               <Icon name="search" /> {t('search')}

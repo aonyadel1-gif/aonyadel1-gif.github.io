@@ -7,6 +7,7 @@ import { useMe } from '../lib/member.js'
 import { verseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
+import { makeVersePoster } from '../lib/versePoster.js'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -16,6 +17,30 @@ function greetingKey() {
 // مشاركة أو نسخ الآية. لو الجهاز مش بيدعم المشاركة، بننسخ.
 async function shareVerse(verse, onNotify, copiedText) {
   const text = `${verse.text}\n— ${verse.ref}`
+  // الأول نحاول صورة البوستر (زي النسخة القديمة)، ولو فشلت نرجع للنص.
+  try {
+    const blob = await makeVersePoster(verse.text, verse.ref)
+    if (blob) {
+      const file = new File([blob], 'aya.jpg', { type: 'image/jpeg' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'آية اليوم', text })
+        return
+      }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = 'aya.jpg'
+      a.click()
+      try {
+        await navigator.clipboard.writeText(text)
+        onNotify(copiedText)
+      } catch {
+        /* الصورة اتحفظت والنص مش ضروري */
+      }
+      return
+    }
+  } catch {
+    /* نكمل بالمشاركة النصية */
+  }
   try {
     if (navigator.share) {
       await navigator.share({ text })
@@ -278,13 +303,32 @@ export default function Home({ onOpen, onNotify }) {
           </div>
         </section>
 
-        <section className="card row between breathe reveal d2" style={{ padding: '16px 18px' }}>
+        <section
+          className="card row between breathe reveal d2"
+          style={{ padding: '16px 18px', cursor: 'pointer' }}
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpen('quiz')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              onOpen('quiz')
+            }
+          }}
+        >
           <div>
             <p className="eyebrow" style={{ margin: 0 }}>{t('questionOfDay')}</p>
             <p className="h3" style={{ margin: '4px 0 0' }}>{t('answerIn30')}</p>
             <p className="small muted" style={{ margin: '2px 0 0' }}>{t('plus10')}</p>
           </div>
-          <button type="button" className="btn btn-p btn-sm" onClick={() => onOpen('quiz')}>
+          <button
+            type="button"
+            className="btn btn-p btn-sm"
+            onClick={(e) => {
+              e.stopPropagation()
+              onOpen('quiz')
+            }}
+          >
             {t('start')}
           </button>
         </section>

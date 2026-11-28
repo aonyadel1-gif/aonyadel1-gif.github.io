@@ -115,7 +115,7 @@ function PushCard({ onNotify }) {
   )
 }
 
-export function Settings({ onBack, onAdminEntry, onNotify }) {
+export function Settings({ onBack, onAdminEntry, onNotify, onWelcome }) {
   const { t, lang, setLang, theme, setTheme } = useStore()
   const taps = useRef({ n: 0, timer: null })
 
@@ -170,6 +170,11 @@ export function Settings({ onBack, onAdminEntry, onNotify }) {
       <section className="card reveal d2" style={{ padding: '6px 16px', marginTop: 12 }}>
         <Row label={t('notifications')}>
           <span className="small muted">{t('bdayNotify')}</span>
+        </Row>
+        <Row label={t('welcomeScreen')}>
+          <button type="button" className="btn btn-d btn-sm" onClick={onWelcome}>
+            {t('view')}
+          </button>
         </Row>
         {/* الإصدار: مفيش فيه أي تلميح إنه بيفتح حاجة */}
         <button

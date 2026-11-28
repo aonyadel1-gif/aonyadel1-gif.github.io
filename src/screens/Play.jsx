@@ -283,6 +283,7 @@ export function Competitions({ onBack }) {
   return (
     <div className="scroll">
       <Head eyebrow={t('compsTitle')} title={t('compsTitle')} onBack={onBack} />
+      <Exam embedded />
       {!!(data || []).length && (
         <div className="row gap8" style={{ paddingBottom: 12 }}>
           {[
@@ -344,7 +345,7 @@ const qDone = () => {
   }
 }
 
-export function Exam({ onBack }) {
+export function Exam({ onBack, embedded }) {
   const { t } = useStore()
   const { me } = useMe()
   const [open, setOpen] = useState(false)
@@ -473,7 +474,11 @@ export function Exam({ onBack }) {
     let last = ''
     return (
       <div className="scroll">
-        <Head eyebrow={t('examTitle')} title={t('examTitle')} onBack={onBack} />
+        {embedded ? (
+          <p className="eyebrow" style={{ margin: '4px 0 10px' }}>{t('examTitle')}</p>
+        ) : (
+          <Head eyebrow={t('examTitle')} title={t('examTitle')} onBack={onBack} />
+        )}
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
           <span className="tag">{t('examDoneTag')}</span>
           <p className="small muted" style={{ marginTop: 8 }}>{done.name}</p>
@@ -590,7 +595,11 @@ export function Exam({ onBack }) {
   /* الشاشة الافتتاحية */
   return (
     <div className="scroll">
-      <Head eyebrow={t('examTitle')} title={t('examTitle')} onBack={onBack} />
+      {embedded ? (
+        <p className="eyebrow" style={{ margin: '4px 0 10px' }}>{t('examTitle')}</p>
+      ) : (
+        <Head eyebrow={t('examTitle')} title={t('examTitle')} onBack={onBack} />
+      )}
       <div className="card" style={{ padding: 20 }}>
         <span className="tag">{open ? t('examOpen') : t('examClosed')}</span>
         <p className="h3" style={{ margin: '10px 0 4px' }}>{t('examTitle')}</p>
