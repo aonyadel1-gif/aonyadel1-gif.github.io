@@ -14,7 +14,7 @@ export function EventsTab() {
       order="event_date"
       asc
       addLabel="فعالية جديدة"
-      emptyText="مفيش فعاليات. أضف أول فعالية."
+      emptyText="لا توجد فعاليات. أضف أول فعالية."
       title={(e) => e.title}
       tag={(e) => (
         <>
@@ -59,7 +59,7 @@ function QuizResults() {
   const { rows, loading, error, reload } = useTable('quiz_results', { order: 'score', asc: false })
   const l = [...rows].sort((a, b) => b.score - a.score || (a.seconds ?? 9e9) - (b.seconds ?? 9e9))
   async function del(id) {
-    if (!(await ask('حذف النتيجة دي؟ صاحبها هيقدر يمتحن تاني.'))) return
+    if (!(await ask('حذف هذه النتيجة؟ سيستطيع صاحبها الامتحان مرة أخرى.'))) return
     const { error: e } = await supabase.from('quiz_results').delete().eq('id', id)
     if (e) return window.alert(e.message)
     reload()
@@ -87,7 +87,7 @@ export function CompsTab() {
     <CrudTab
       table="competitions"
       addLabel="مسابقة جديدة"
-      emptyText="لسه مفيش مسابقات. أضف أول مسابقة."
+      emptyText="لا توجد مسابقات بعد. أضف أول مسابقة."
       imageField="image_path"
       title={(c) => c.title}
       tag={(c) => <Tag tone={c.status === 'closed' ? 'bad' : 'ok'}>{c.status === 'closed' ? 'انتهت' : 'مفتوحة'}</Tag>}
@@ -169,9 +169,9 @@ export function PrayersTab() {
           <button key={k} type="button" className={'chip' + (f === k ? ' on' : '')} onClick={() => setF(k)}>{lab} ({c[k]})</button>
         ))}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>الطلبات دي بتظهر ليك ولأبونا بس، ومش بتظهر في التطبيق.</p>
+      <p className="small muted" style={{ margin: 0 }}>تظهر هذه الطلبات لك ولأبينا فقط، ولا تظهر في التطبيق.</p>
       <Loading loading={loading} error={error} />
-      {!loading && !l.length && <p className="small muted">مفيش طلبات هنا.</p>}
+      {!loading && !l.length && <p className="small muted">لا توجد طلبات هنا.</p>}
       {l.map((p) => (
         <Item
           key={p.id}
@@ -196,9 +196,9 @@ export function SuggestionsTab() {
     <CrudTab
       table="suggestions"
       fields={[]}
-      emptyText="مفيش اقتراحات لسه."
+      emptyText="لا توجد اقتراحات بعد."
       title={(s) => (s.body.length > 60 ? s.body.slice(0, 60) + '…' : s.body)}
-      itemTitle={() => 'الاقتراح ده'}
+      itemTitle={() => 'هذا الاقتراح'}
       sub={(s) => dt(s.created_at)}
       extra={(s) => <span className="small" style={{ whiteSpace: 'pre-wrap' }}>{s.body.length > 60 ? s.body : ''}</span>}
     />
@@ -241,7 +241,7 @@ export function PollsTab() {
               <>
                 <Btn onClick={() => guard(async () => done(await supabase.from('polls').update({ status: cl ? 'open' : 'closed' }).eq('id', q.id)))}>{cl ? 'افتحه' : 'اقفله'}</Btn>
                 <Btn onClick={() => setDlg({ kind: 'poll', row: q })}>تعديل</Btn>
-                <Btn onClick={() => guard(async () => { if (await ask('تصفير كل الأصوات؟ مش هينفع ترجعها.')) await done(await supabase.from('poll_votes').delete().eq('poll_id', q.id)) })}>تصفير الأصوات</Btn>
+                <Btn onClick={() => guard(async () => { if (await ask('تصفير كل الأصوات؟ لا يمكن التراجع عن ذلك.')) await done(await supabase.from('poll_votes').delete().eq('poll_id', q.id)) })}>تصفير الأصوات</Btn>
                 {q.slug !== 'quiz-deuteronomy' && q.slug !== 'welcome-day' && <Btn onClick={() => guard(async () => { if (await ask('حذف التصويت وكل أصواته؟')) await done(await supabase.from('polls').delete().eq('id', q.id)) })}>حذف</Btn>}
               </>
             }
@@ -266,7 +266,7 @@ export function PollsTab() {
               )
             })}
             {q.slug !== 'quiz-deuteronomy' && <Btn onClick={() => setDlg({ kind: 'opt', poll: q, count: os.length })}>＋ إضافة اختيار</Btn>}
-            {q.slug === 'quiz-deuteronomy' && <p className="small muted" style={{ margin: 0 }}>الزرار فوق بيفتح/يقفل امتحان سفر التثنية للأعضاء.</p>}
+            {q.slug === 'quiz-deuteronomy' && <p className="small muted" style={{ margin: 0 }}>الزر بالأعلى يفتح أو يغلق امتحان سفر التثنية للأعضاء.</p>}
           </Item>
         )
       })}

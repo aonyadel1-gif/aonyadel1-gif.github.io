@@ -25,7 +25,7 @@ export function useSettings() {
   const save = async (rows) => {
     const r = await supabase.from('site_settings').upsert(rows, { onConflict: 'key' }).select()
     if (r.error) throw r.error
-    if (!r.data?.length) throw new Error('ماتحفظش: إيميلك مش في الأمناء')
+    if (!r.data?.length) throw new Error('لم يتم الحفظ: بريدك ليس ضمن الأمناء')
     setS((p) => {
       const o = { ...p }
       rows.forEach((x) => (o[x.key] = x.value))
@@ -58,13 +58,13 @@ function Announce({ S, save }) {
   const [wd, setWd] = useState(S.welcome_show !== '0')
   const [msg, setMsg] = useMsg()
   return (
-    <Section title="📢 شريط الإعلان" hint="بيظهر فوق التطبيق. سيبه فاضي لو مش عايز إعلان.">
+    <Section title="📢 شريط الإعلان" hint="يظهر أعلى التطبيق. اتركه فارغاً إن لم ترد إعلاناً.">
       <textarea className="input" rows={2} maxLength={200} style={{ height: 'auto', padding: 12 }} placeholder="نص الإعلان" value={text} onChange={(e) => setText(e.target.value)} />
       <input className="input" type="url" dir="ltr" placeholder="رابط عند الضغط (اختياري، https://)" value={link} onChange={(e) => setLink(e.target.value)} />
       <label className="row gap8 small" style={{ alignItems: 'center' }}><input type="checkbox" checked={wd} onChange={(e) => setWd(e.target.checked)} /> كارت Welcome Day في صفحة الفعاليات ظاهر</label>
       <Btn kind="p" onClick={async () => {
         if (link.trim() && !/^https?:\/\//i.test(link.trim())) return setMsg('الرابط لازم يبدأ بـ https://')
-        try { await save([{ key: 'announce_text', value: text.trim() }, { key: 'announce_link', value: link.trim() }, { key: 'welcome_show', value: wd ? '1' : '0' }]); setMsg('اتحفظ ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) }
+        try { await save([{ key: 'announce_text', value: text.trim() }, { key: 'announce_link', value: link.trim() }, { key: 'welcome_show', value: wd ? '1' : '0' }]); setMsg('تم الحفظ ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) }
       }}>حفظ</Btn>
       {msg && <span className="small">{msg}</span>}
     </Section>
@@ -75,7 +75,7 @@ function HideBlock({ S, save }) {
   const [on, setOn] = useState(() => Object.fromEntries(HIDE_ITEMS.map(([k]) => [k, S['hide_' + k] !== '1'])))
   const [msg, setMsg] = useMsg()
   return (
-    <Section title="👁️ إظهار وإخفاء أقسام التطبيق" hint="اللي متعلم بيظهر للأعضاء، واللي مش متعلم بيتخفي.">
+    <Section title="👁️ إظهار وإخفاء أقسام التطبيق" hint="المحدد يظهر للأعضاء، وغير المحدد يختفي.">
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         {HIDE_ITEMS.map(([k, l]) => (
           <label key={k} className="row gap8 small" style={{ alignItems: 'center', fontWeight: 600 }}>
@@ -83,7 +83,7 @@ function HideBlock({ S, save }) {
           </label>
         ))}
       </div>
-      <Btn kind="p" onClick={async () => { try { await save(HIDE_ITEMS.map(([k]) => ({ key: 'hide_' + k, value: on[k] ? '0' : '1' }))); setMsg('اتحفظ ✓ هيظهر بعد تحديث الصفحة') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>حفظ الإظهار</Btn>
+      <Btn kind="p" onClick={async () => { try { await save(HIDE_ITEMS.map(([k]) => ({ key: 'hide_' + k, value: on[k] ? '0' : '1' }))); setMsg('تم الحفظ ✓ سيظهر بعد تحديث الصفحة') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>حفظ الإظهار</Btn>
       {msg && <span className="small">{msg}</span>}
     </Section>
   )
@@ -103,21 +103,21 @@ function Season({ S, save }) {
     } catch (e) { setMsg('ماتحفظتش: ' + e.message) }
   }
   async function rmCover(k) {
-    if (!(await ask('تشيل الصورة دي؟'))) return
+    if (!(await ask('حذف هذه الصورة؟'))) return
     const old = S['cover_' + k]
     await save([{ key: 'cover_' + k, value: '' }])
     if (old) await rmImg(old)
   }
   return (
-    <Section title="🌿 موسم الثيم وصور الغلاف" hint="الأعضاء اللي اختاروا ثيم بنفسهم ماتتغيرش عندهم.">
+    <Section title="🌿 موسم الثيم وصور الغلاف" hint="الأعضاء الذين اختاروا ثيماً بأنفسهم لا يتغير عندهم.">
       <select className="input" value={v} onChange={(e) => setV(e.target.value)}>
         <option value="">بدون (الثيم العادي)</option><option value="lent">الصوم الكبير (بنفسجي)</option><option value="easter">القيامة (ذهبي ورملي)</option><option value="christmas">الميلاد (أخضر)</option>
       </select>
-      <Btn kind="p" onClick={async () => { try { await save([{ key: 'season', value: v }]); setMsg('اتحفظ ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>حفظ الموسم</Btn>
+      <Btn kind="p" onClick={async () => { try { await save([{ key: 'season', value: v }]); setMsg('تم الحفظ ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>حفظ الموسم</Btn>
       {covers.map(([k, l]) => (
         <div key={k} className="stack gap8" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
           <b className="small">{l}</b>
-          {S['cover_' + k] ? <img src={pubUrl(S['cover_' + k])} alt="" style={{ width: 160, height: 90, objectFit: 'cover', borderRadius: 12 }} /> : <span className="small muted">مفيش صورة، التطبيق بيستخدم الافتراضية</span>}
+          {S['cover_' + k] ? <img src={pubUrl(S['cover_' + k])} alt="" style={{ width: 160, height: 90, objectFit: 'cover', borderRadius: 12 }} /> : <span className="small muted">لا توجد صورة، يستخدم التطبيق الافتراضية</span>}
           <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setCover(k, e.target.files[0])} />
           {S['cover_' + k] && <Btn onClick={() => rmCover(k)}>شيل الصورة</Btn>}
         </div>
@@ -150,7 +150,7 @@ function QuickSwitches() {
 
 function Quotes() {
   return (
-    <Section title="💬 كلام من الأعضاء" hint="بيظهر في الصفحة الرئيسية وبيتبدل كل شوية.">
+    <Section title="💬 كلام من الأعضاء" hint="يظهر في الصفحة الرئيسية ويتبدل من وقت لآخر.">
       <CrudTab
         table="member_quotes"
         addLabel="إضافة كلام"
@@ -184,7 +184,7 @@ function Audio_() {
       {rows.map((a) => (
         <div key={a.id} className="row between small" style={{ gap: 8, alignItems: 'center' }}>
           <span><b>{a.title}</b> · {a.kind}{a.speaker ? ' · ' + a.speaker : ''}</span>
-          <Btn onClick={async () => { if (!(await ask('تمسح المقطع ده؟'))) return; const r = await supabase.from('audio_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
+          <Btn onClick={async () => { if (!(await ask('حذف هذا المقطع؟'))) return; const r = await supabase.from('audio_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
         </div>
       ))}
       {dlg && (
@@ -228,7 +228,7 @@ function Resources() {
       {rows.map((a) => (
         <div key={a.id} className="row between small" style={{ gap: 8, alignItems: 'center' }}>
           <span><b>{a.title}</b> · {RC[a.category] || a.category}</span>
-          <Btn onClick={async () => { if (!(await ask('حذف العنصر ده؟'))) return; const r = await supabase.from('resource_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
+          <Btn onClick={async () => { if (!(await ask('حذف هذا العنصر؟'))) return; const r = await supabase.from('resource_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
         </div>
       ))}
       {dlg && (
@@ -287,7 +287,7 @@ function Backup() {
     setBusy(false)
   }
   return (
-    <Section title="💾 نسخة احتياطية" hint="بتنزّل ملف فيه كل بيانات التطبيق (الأعضاء والفعاليات والنتايج وغيرها).">
+    <Section title="💾 نسخة احتياطية" hint="تنزّل ملفاً يضم كل بيانات التطبيق (الأعضاء والفعاليات والنتائج وغيرها).">
       <Btn kind="p" onClick={run} disabled={busy}>{busy ? 'بيجهّز...' : '⬇️ نزّل نسخة احتياطية'}</Btn>
     </Section>
   )
@@ -311,7 +311,7 @@ export function SiteControlTab() {
 }
 
 /* ---------- نصوص الموقع ---------- */
-const TEXT_KEYS = [['sec_about_h', 'عنوان قسم عن الأسرة', 'عن الأسرة'], ['sec_about_p', 'وصف قسم عن الأسرة', 'أسرة بتجمع طلاب الكلية في جو روحي واجتماعي مليان محبة'], ['sec_servants_h', 'عنوان قسم خدام الأسرة', 'خدام الأسرة'], ['sec_servants_p', 'وصف قسم خدام الأسرة', 'الراعي والخدام اللي معانا في كل خطوة'], ['sec_rules_h', 'عنوان قسم قواعد الأسرة', 'قواعد الأسرة'], ['sec_rules_p', 'وصف قسم قواعد الأسرة', 'قواعد بنتفق عليها عشان يفضل الوسط مريح للكل'], ['sec_events_h', 'عنوان قسم الفعاليات', 'فعاليات الأسرة'], ['sec_events_p', 'وصف قسم الفعاليات', 'الاجتماعات والرحلات والكرنفالات بتظهر هنا'], ['sec_competitions_h', 'عنوان قسم المسابقات', 'مسابقات الأسرة'], ['sec_competitions_p', 'وصف قسم المسابقات', 'شارك واكسب، وخلّي روح التنافس الحلو تكبر'], ['sec_bday_h', 'عنوان قسم عيد الميلاد', '🎂 النهارده عيد ميلاد'], ['sec_bday_p', 'وصف قسم عيد الميلاد', 'كل سنة وانتو طيبين'], ['sec_first_h', 'عنوان قسم أول مرة تزورنا', 'أول مرة تزورنا؟'], ['sec_first_p', 'وصف قسم أول مرة تزورنا', 'خطوات بسيطة تبدأ بيها'], ['sec_audio_h', 'عنوان قسم مكتبة الصوتيات', 'مكتبة الصوتيات'], ['sec_audio_p', 'وصف قسم مكتبة الصوتيات', 'ترانيم وعظات مسجلة، اسمعها في أي وقت'], ['sec_resources_h', 'عنوان قسم المكتبة', 'المكتبة'], ['sec_resources_p', 'وصف قسم المكتبة', 'مذكرات، ملفات، كورسات، ومحتوى روحي ومفيد'], ['sec_daily_h', 'عنوان قسم سؤال اليوم', 'سؤال اليوم'], ['sec_daily_p', 'وصف قسم سؤال اليوم', 'سؤال جديد كل يوم. عندك 30 ثانية بس'], ['sec_archive_h', 'عنوان قسم الأرشيف', 'أرشيف الأسرة'], ['sec_archive_p', 'وصف قسم الأرشيف', 'ذكريات الأسرة سنة بسنة'], ['sec_gallery_h', 'عنوان قسم صور الأسرة', 'صور الأسرة'], ['sec_gallery_p', 'وصف قسم صور الأسرة', 'لحظات من اجتماعاتنا ورحلاتنا'], ['sec_join_h', 'عنوان قسم تسجيل عضو', 'تسجيل عضو'], ['sec_join_p', 'وصف قسم تسجيل عضو', 'خطوتين بس وتبقى واحد مننا'], ['sec_voice_h', 'عنوان قسم صلاة واقتراحات', 'صلاة واقتراحات'], ['sec_voice_p', 'وصف قسم صلاة واقتراحات', 'محتاج صلاة، أو عندك فكرة؟ اكتبها هنا'], ['sec_contact_h', 'عنوان قسم تواصل معنا', 'تواصل معنا'], ['sec_contact_p', 'وصف قسم تواصل معنا', 'إحنا موجودين دايماً'], ['sec_forms_h', 'عنوان قسم النماذج', 'نماذج الأسرة'], ['sec_forms_p', 'وصف قسم النماذج', 'فورمات بتجمع بيانات، املاها لو محتاجها']]
+const TEXT_KEYS = [['sec_about_h', 'عنوان قسم عن الأسرة', 'عن الأسرة'], ['sec_about_p', 'وصف قسم عن الأسرة', 'أسرة بتجمع طلاب الكلية في جو روحي واجتماعي مليان محبة'], ['sec_servants_h', 'عنوان قسم خدام الأسرة', 'خدام الأسرة'], ['sec_servants_p', 'وصف قسم خدام الأسرة', 'الراعي والخدام الذين معنا في كل خطوة'], ['sec_rules_h', 'عنوان قسم قواعد الأسرة', 'قواعد الأسرة'], ['sec_rules_p', 'وصف قسم قواعد الأسرة', 'قواعد نتفق عليها ليبقى الوسط مريحاً للجميع'], ['sec_events_h', 'عنوان قسم الفعاليات', 'فعاليات الأسرة'], ['sec_events_p', 'وصف قسم الفعاليات', 'تظهر هنا الاجتماعات والرحلات والكرنفالات'], ['sec_competitions_h', 'عنوان قسم المسابقات', 'مسابقات الأسرة'], ['sec_competitions_p', 'وصف قسم المسابقات', 'شارك واكسب، وخلّي روح التنافس الحلو تكبر'], ['sec_bday_h', 'عنوان قسم عيد الميلاد', '🎂 النهارده عيد ميلاد'], ['sec_bday_p', 'وصف قسم عيد الميلاد', 'كل سنة وانتو طيبين'], ['sec_first_h', 'عنوان قسم أول مرة تزورنا', 'أول مرة تزورنا؟'], ['sec_first_p', 'وصف قسم أول مرة تزورنا', 'خطوات بسيطة تبدأ بيها'], ['sec_audio_h', 'عنوان قسم مكتبة الصوتيات', 'مكتبة الصوتيات'], ['sec_audio_p', 'وصف قسم مكتبة الصوتيات', 'ترانيم وعظات مسجلة، اسمعها في أي وقت'], ['sec_resources_h', 'عنوان قسم المكتبة', 'المكتبة'], ['sec_resources_p', 'وصف قسم المكتبة', 'مذكرات، ملفات، كورسات، ومحتوى روحي ومفيد'], ['sec_daily_h', 'عنوان قسم سؤال اليوم', 'سؤال اليوم'], ['sec_daily_p', 'وصف قسم سؤال اليوم', 'سؤال جديد كل يوم. عندك 30 ثانية بس'], ['sec_archive_h', 'عنوان قسم الأرشيف', 'أرشيف الأسرة'], ['sec_archive_p', 'وصف قسم الأرشيف', 'ذكريات الأسرة سنة بسنة'], ['sec_gallery_h', 'عنوان قسم صور الأسرة', 'صور الأسرة'], ['sec_gallery_p', 'وصف قسم صور الأسرة', 'لحظات من اجتماعاتنا ورحلاتنا'], ['sec_join_h', 'عنوان قسم تسجيل عضو', 'تسجيل عضو'], ['sec_join_p', 'وصف قسم تسجيل عضو', 'خطوتين بس وتبقى واحد مننا'], ['sec_voice_h', 'عنوان قسم صلاة واقتراحات', 'صلاة واقتراحات'], ['sec_voice_p', 'وصف قسم صلاة واقتراحات', 'تحتاج إلى صلاة، أو لديك فكرة؟ اكتبها هنا'], ['sec_contact_h', 'عنوان قسم تواصل معنا', 'تواصل معنا'], ['sec_contact_p', 'وصف قسم تواصل معنا', 'إحنا موجودين دايماً'], ['sec_forms_h', 'عنوان قسم النماذج', 'نماذج الأسرة'], ['sec_forms_p', 'وصف قسم النماذج', 'فورمات بتجمع بيانات، املاها لو محتاجها']]
 
 export function TextsTab() {
   const { S, save, loading, error } = useSettings()
@@ -323,7 +323,7 @@ export function TextsTab() {
   if (loading || error || !v) return <Loading loading error={error} />
   return (
     <div className="stack gap12">
-      <p className="small muted" style={{ margin: 0 }}>عدّل عناوين الأقسام والوصف اللي تحتها. سيب الخانة فاضية عشان يرجع النص الأصلي.</p>
+      <p className="small muted" style={{ margin: 0 }}>عدّل عناوين الأقسام والوصف الذي تحتها. اترك الخانة فارغة ليعود النص الأصلي.</p>
       {TEXT_KEYS.map(([k, l, orig]) => (
         <div key={k}>
           <label className="label" htmlFor={'t-' + k}>{l}</label>
@@ -348,12 +348,12 @@ export function CustomSectionsTab() {
     <div className="stack gap12">
       <p className="small muted" style={{ margin: 0 }}>أضف قسم بعنوان ونص، ويظهر في التطبيق في الرئيسية.</p>
       <Btn kind="p" onClick={() => setDlg(true)}>＋ قسم جديد</Btn>
-      {!list.length && <p className="small muted">مفيش أقسام مخصصة لسه.</p>}
+      {!list.length && <p className="small muted">لا توجد أقسام مخصصة بعد.</p>}
       {list.map((c, i) => (
         <Item key={c.id || i} title={c.title} tag={<Tag tone={c.visible === false ? 'bad' : 'ok'}>{c.visible === false ? 'مخفي' : 'ظاهر'}</Tag>} sub={c.body}
           actions={<>
             <Btn onClick={() => put(list.map((x, j) => (j === i ? { ...x, visible: x.visible === false } : x)))}>{c.visible === false ? 'إظهار' : 'إخفاء'}</Btn>
-            <Btn onClick={async () => { if (await ask('حذف القسم ده؟')) put(list.filter((_, j) => j !== i)) }}>حذف</Btn>
+            <Btn onClick={async () => { if (await ask('حذف هذا القسم؟')) put(list.filter((_, j) => j !== i)) }}>حذف</Btn>
           </>} />
       ))}
       {dlg && (
@@ -374,7 +374,7 @@ export function LinksTab() {
   const link = (id) => (id === 'home' ? base : base + '#' + id)
   const [custom, setCustom] = useState('')
   const cu = (() => { const v = custom.trim(); if (!v) return ''; return /^https?:\/\//i.test(v) ? v : base + v.replace(/^\.?\/?/, '') })()
-  const copy = async (u, b) => { try { await navigator.clipboard.writeText(u); b.textContent = '✓ اتنسخ'; setTimeout(() => (b.textContent = 'نسخ'), 1500) } catch { window.prompt('انسخ الرابط ده:', u) } }
+  const copy = async (u, b) => { try { await navigator.clipboard.writeText(u); b.textContent = '✓ اتنسخ'; setTimeout(() => (b.textContent = 'نسخ'), 1500) } catch { window.prompt('انسخ هذا الرابط:', u) } }
   const row = (l, u) => (
     <div key={l} className="card stack gap8" style={{ padding: 12 }}>
       <b className="small">{l}</b>
@@ -407,13 +407,13 @@ export function StaffTab() {
     const em = email.trim().toLowerCase()
     if (!em) return
     const { error: er } = await supabase.from('staff').insert({ email: em })
-    if (er) return window.alert(er.code === '23505' ? 'الإيميل ده مضاف قبل كده' : 'فشل الإضافة: ' + er.message)
+    if (er) return window.alert(er.code === '23505' ? 'هذا البريد مضاف من قبل' : 'فشل الإضافة: ' + er.message)
     setEmail('')
     reload()
   }
   return (
     <div className="stack gap12">
-      <p className="small muted" style={{ margin: 0 }}>أي إيميل هنا يقدر يدخل لوحة الأمين ويدير كل حاجة. لازم الإيميل يكون له حساب دخول.</p>
+      <p className="small muted" style={{ margin: 0 }}>أي بريد هنا يستطيع دخول لوحة الأمين وإدارة كل شيء. ويجب أن يكون للبريد حساب دخول.</p>
       <Loading loading={loading} error={error} />
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>الأمناء ({rows.length})</b>
@@ -451,10 +451,10 @@ export function DailyTab() {
       <Loading loading={qs.loading} error={qs.error} />
       <section className="card stack gap8" style={{ padding: 14 }}>
         <b>🏆 لوحة نقط سؤال اليوم ({L.length} مشارك)</b>
-        {!L.length && <span className="small muted">لسه ماحدش جاوب</span>}
+        {!L.length && <span className="small muted">لم يجب أحد بعد</span>}
         {L.slice(0, 30).map((x, i) => <div key={i} className="small row between"><span>{i + 1}{i === 0 ? ' 🥇' : i === 1 ? ' 🥈' : i === 2 ? ' 🥉' : ''} {x.name}</span><b>{x.pts} نقطة · {x.ok}/{x.n}</b></div>)}
       </section>
-      <b>📚 الأسئلة اللي نزلت ({qs.rows.length})</b>
+      <b>📚 الأسئلة المنشورة ({qs.rows.length})</b>
       {qs.rows.slice(0, 60).map((q) => {
         const xs = ans.rows.filter((x) => x.q_id === q.id)
         const done = xs.filter((x) => x.answered_at)
@@ -464,11 +464,11 @@ export function DailyTab() {
             actions={<>
               <Btn onClick={() => setOpen(open === q.id ? null : q.id)}>التفاصيل</Btn>
               <Btn onClick={() => setDlg(q)}>تعديل</Btn>
-              <Btn onClick={async () => { if (!(await ask('حذف السؤال ده وكل إجاباته ونقطه؟'))) return; const r = await supabase.from('daily_questions').delete().eq('id', q.id); if (r.error) return window.alert(r.error.message); reloadAll() }}>حذف</Btn>
+              <Btn onClick={async () => { if (!(await ask('حذف هذا السؤال وكل إجاباته ونقاطه؟'))) return; const r = await supabase.from('daily_questions').delete().eq('id', q.id); if (r.error) return window.alert(r.error.message); reloadAll() }}>حذف</Btn>
             </>}>
             {open === q.id && (
               <div className="stack gap8">
-                {!xs.length && <span className="small muted">ماحدش فتح السؤال ده</span>}
+                {!xs.length && <span className="small muted">لم يفتح أحد هذا السؤال</span>}
                 {xs.map((x) => <div key={x.id} className="small row between"><span>{x.member_name}</span><span>{x.answered_at ? (x.is_correct ? '✅' : '❌') + ' ' + (q.options?.[x.choice] ?? '') : '⏱️ ما جاوبش'} · {x.points || 0}</span></div>)}
               </div>
             )}
@@ -506,7 +506,7 @@ function DqForm({ q, cats, existing, answers, onClose, onSaved }) {
         const pts = parseInt(f.p, 10)
         if (!(pts >= 0 && pts <= 100)) throw new Error('النقط من 0 لـ 100')
         const ex = existing.find((x) => x.q_date === f.d && x.id !== q.id)
-        if (ex && answers.some((x) => x.q_id === ex.id) && !(await ask('فيه أعضاء جاوبوا على سؤال اليوم ده. لو غيّرته إجاباتهم هتبقى على سؤال مختلف. متأكد؟'))) throw new Error('اتلغى')
+        if (ex && answers.some((x) => x.q_id === ex.id) && !(await ask('هناك أعضاء أجابوا عن سؤال اليوم هذا. إن غيّرته ستصبح إجاباتهم على سؤال مختلف. هل أنت متأكد؟'))) throw new Error('اتلغى')
         const row = { q_date: f.d, category: f.c, kind: f.k, question: f.q.trim(), options: opts, correct: r, points: pts }
         const res = editing && q.q_date === f.d ? await supabase.from('daily_questions').update(row).eq('id', q.id).select() : await supabase.from('daily_questions').upsert(row, { onConflict: 'q_date' }).select()
         if (res.error) throw res.error
@@ -584,7 +584,7 @@ function Responses({ form, onClose }) {
       <div className="stack gap12">
         <Btn onClick={csv} disabled={!l.length}>⬇️ تنزيل CSV</Btn>
         <Loading loading={loading} error={error} />
-        {!loading && !l.length && <p className="small muted">مفيش ردود لسه.</p>}
+        {!loading && !l.length && <p className="small muted">لا توجد ردود بعد.</p>}
         {l.map((r) => (
           <div key={r.id} className="card stack gap8" style={{ padding: 10 }}>
             <div className="small muted">{dt(r.created_at)}</div>
@@ -592,7 +592,7 @@ function Responses({ form, onClose }) {
               const v = val(q, r.answers)
               return <div key={q.id} className="small"><b>{q.label}:</b> {(q.type === 'image' || q.type === 'file') && v ? <button type="button" className="btn btn-d btn-sm" onClick={() => openFile(v)}>فتح الملف</button> : v || '—'}</div>
             })}
-            <Btn onClick={async () => { if (await ask('حذف الرد ده؟')) { await supabase.from('form_responses').delete().eq('id', r.id); reload() } }}>حذف</Btn>
+            <Btn onClick={async () => { if (await ask('حذف هذا الرد؟')) { await supabase.from('form_responses').delete().eq('id', r.id); reload() } }}>حذف</Btn>
           </div>
         ))}
       </div>
@@ -608,7 +608,7 @@ export function FormsTab() {
     <div className="stack gap12">
       <Btn kind="p" onClick={() => setEd({})}>＋ نموذج جديد</Btn>
       <Loading loading={loading} error={error} />
-      {!loading && !rows.length && <p className="small muted">مفيش نماذج لسه.</p>}
+      {!loading && !rows.length && <p className="small muted">لا توجد نماذج بعد.</p>}
       {rows.map((f) => (
         <Item key={f.id} title={f.title} tag={<><Tag tone={f.active ? 'ok' : 'bad'}>{f.active ? 'شغال' : 'مقفول'}</Tag>{f.show_on_site && <Tag>ظاهر</Tag>}</>} sub={`${f.fields?.length || 0} سؤال`}
           actions={<>
@@ -629,7 +629,7 @@ async function compose(url) {
   const r = await fetch(url)
   if (!r.ok) throw new Error('مقدرتش أحمّل صورة العضو')
   const bmp = await createImageBitmap(await r.blob())
-  const fr = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('ملف الإطار مش موجود')); i.src = import.meta.env.BASE_URL + 'img/birthday-frame.webp' })
+  const fr = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('ملف الإطار غير موجود')); i.src = import.meta.env.BASE_URL + 'img/birthday-frame.webp' })
   const c = document.createElement('canvas')
   c.width = c.height = 1000
   const x = c.getContext('2d')
@@ -645,7 +645,7 @@ async function compose(url) {
   x.drawImage(bmp, cx - w / 2, cy - h / 2, w, h)
   x.restore()
   x.drawImage(fr, 0, 0, 1000, 1000)
-  return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('البوستر مش متعمل'))), 'image/jpeg', 0.92))
+  return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('لم يتم إنشاء البوستر'))), 'image/jpeg', 0.92))
 }
 
 function BpInner() {
@@ -674,24 +674,24 @@ function BpInner() {
     <div className="stack gap12">
       <section className="card stack gap8" style={{ padding: 14 }}>
         <b>👀 مين يشوف البوسترات</b>
-        <p className="small muted" style={{ margin: 0 }}>البوستر مش ظاهر لأي حد غير اللي هنا. لازم العضو يكون سجّل حساب واتربط برقم موبايله.</p>
+        <p className="small muted" style={{ margin: 0 }}>لا يظهر البوستر لأحد غير المذكورين هنا. ويجب أن يكون العضو قد سجّل حساباً وارتبط برقم هاتفه.</p>
         <div className="row gap8">
           <select className="input" value={sel} onChange={(e) => setSel(e.target.value)}><option value="">— اختار عضو —</option>{off.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select>
           <Btn kind="p" onClick={async () => { if (!sel) return window.alert('اختار عضو الأول'); const r = await supabase.from('birthday_viewers').insert({ member_id: sel }); if (r.error) return window.alert(r.error.message); setSel(''); viewers.reload() }}>ضيفه</Btn>
         </div>
-        {!on.length && <span className="small muted">مفيش حد مسموح له حتى الآن.</span>}
-        {on.map((m) => <div key={m.id} className="row between small" style={{ alignItems: 'center' }}><b>{m.full_name}</b><Btn onClick={async () => { if (await ask('يشيله من اللي يشوفوا البوسترات؟')) { await supabase.from('birthday_viewers').delete().eq('member_id', m.id); viewers.reload() } }}>شيله</Btn></div>)}
+        {!on.length && <span className="small muted">لا أحد مسموح له حتى الآن.</span>}
+        {on.map((m) => <div key={m.id} className="row between small" style={{ alignItems: 'center' }}><b>{m.full_name}</b><Btn onClick={async () => { if (await ask('إزالته من الذين يرون البوسترات؟')) { await supabase.from('birthday_viewers').delete().eq('member_id', m.id); viewers.reload() } }}>شيله</Btn></div>)}
       </section>
       <b>🖼️ بوسترات أعياد الميلاد</b>
-      <p className="small muted" style={{ margin: 0 }}>البوستر بيتعمل من صورة العضو جوه الإطار، وبيظهر يوم عيده بس. هنا اللي عيدهم خلال 7 أيام أو ليهم بوستر.</p>
-      {!l.length && <p className="small muted">مفيش أعياد قريبة ولا بوسترات.</p>}
+      <p className="small muted" style={{ margin: 0 }}>يُصنع البوستر من صورة العضو داخل الإطار، ويظهر يوم عيد ميلاده فقط. هنا من يقع عيد ميلادهم خلال 7 أيام أو لهم بوستر.</p>
+      {!l.length && <p className="small muted">لا توجد أعياد ميلاد قريبة ولا بوسترات.</p>}
       {l.map(({ m, b }) => {
         const p = by[m.id]
         return (
           <div key={m.id} className="card stack gap8" style={{ padding: 12 }}>
             <div className="row gap12" style={{ alignItems: 'center' }}>
               {thumbs[m.id] && <img src={thumbs[m.id]} alt="بوستر" style={{ width: 72, height: 72, borderRadius: 14, objectFit: 'cover' }} />}
-              <div style={{ flex: 1 }}><b>{m.full_name}</b><div className="small muted">{b.d}/{b.mo} · {b.days === 0 ? '🎉 النهاردة' : `بعد ${b.days} يوم`} · {p ? (p.hidden ? 'البوستر مخفي' : 'البوستر متسجل') : 'مفيش بوستر'}</div></div>
+              <div style={{ flex: 1 }}><b>{m.full_name}</b><div className="small muted">{b.d}/{b.mo} · {b.days === 0 ? '🎉 النهاردة' : `بعد ${b.days} يوم`} · {p ? (p.hidden ? 'البوستر مخفي' : 'البوستر متسجل') : 'لا يوجد بوستر'}</div></div>
             </div>
             <div className="row gap8" style={{ flexWrap: 'wrap' }}>
               {m.photo_path ? (
@@ -707,7 +707,7 @@ function BpInner() {
                 })}>{busy === m.id ? 'بنجهز...' : p ? 'تحديث البوستر' : 'إنشاء البوستر'}</Btn>
               ) : <span className="small muted">ضيف صورة للعضو الأول</span>}
               {p && <Btn onClick={() => run(m.id, async () => { const r = await supabase.from('birthday_posts').update({ hidden: !p.hidden }).eq('member_id', m.id); if (r.error) throw r.error })}>{p.hidden ? 'إظهار' : 'إخفاء'}</Btn>}
-              {p && <Btn onClick={() => run(m.id, async () => { if (!(await ask('حذف البوستر ده؟'))) return; await supabase.storage.from('birthday-private').remove([p.photo_path]); const r = await supabase.from('birthday_posts').delete().eq('member_id', m.id); if (r.error) throw r.error })}>حذف</Btn>}
+              {p && <Btn onClick={() => run(m.id, async () => { if (!(await ask('حذف هذا البوستر؟'))) return; await supabase.storage.from('birthday-private').remove([p.photo_path]); const r = await supabase.from('birthday_posts').delete().eq('member_id', m.id); if (r.error) throw r.error })}>حذف</Btn>}
             </div>
           </div>
         )

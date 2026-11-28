@@ -33,7 +33,7 @@ export function shrinkImg(file, max = 1500) {
 
 export async function upImg(file, folder, bucket = BUCKET, max = 1500) {
   const b = await shrinkImg(file, max)
-  if (!b) throw new Error('الصورة مش مقروءة')
+  if (!b) throw new Error('الصورة غير مقروءة')
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
   const { error } = await supabase.storage.from(bucket).upload(path, b, { contentType: 'image/jpeg' })
   if (error) throw error
@@ -232,7 +232,7 @@ export function CrudTab({ table, order, asc, fields, title, sub, tag, thumb, ima
     })
     const r = existing ? await supabase.from(table).update(row).eq(pk, existing[pk]).select() : await supabase.from(table).insert(row).select()
     if (r.error) throw r.error
-    if (!r.data?.length) throw new Error('ماتحفظش: صلاحيات الأمين مش مظبوطة')
+    if (!r.data?.length) throw new Error('لم يتم الحفظ: صلاحيات الأمين غير مضبوطة')
     await reload()
   }
 
@@ -252,7 +252,7 @@ export function CrudTab({ table, order, asc, fields, title, sub, tag, thumb, ima
       {header}
       {addLabel && <Btn kind="p" onClick={() => setDlg({})}>＋ {addLabel}</Btn>}
       <Loading loading={loading} error={error} />
-      {!loading && !error && !list.length && <p className="small muted">{emptyText || 'مفيش حاجة هنا لسه.'}</p>}
+      {!loading && !error && !list.length && <p className="small muted">{emptyText || 'لا يوجد شيء هنا بعد.'}</p>}
       {list.map((r) => (
         <Item
           key={r[pk]}

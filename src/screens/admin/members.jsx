@@ -123,7 +123,7 @@ function Notes({ m, onClose }) {
         <button className="btn btn-p btn-sm" disabled={busy}>حفظ الملاحظة</button>
       </form>
       <div className="stack gap8" style={{ marginTop: 14 }}>
-        {!list.length && <p className="small muted">مفيش متابعات لسه.</p>}
+        {!list.length && <p className="small muted">لا توجد متابعات بعد.</p>}
         {list.map((n) => (
           <div key={n.id} className="card" style={{ padding: 10 }}>
             <div className="small"><b>{KINDS[n.kind] || n.kind}</b> · <span className="muted">{dt(n.created_at)}</span></div>
@@ -177,7 +177,7 @@ export function MemberCard({ m }) {
     const file = v.photo_path__file
     if (file) {
       const b = await shrinkImg(file, 900)
-      if (!b) throw new Error('الصورة مش مقروءة')
+      if (!b) throw new Error('الصورة غير مقروءة')
       const path = `${m.id}-${Date.now()}.jpg`
       const up = await supabase.storage.from('member-photos').upload(path, b, { contentType: 'image/jpeg' })
       if (up.error) throw up.error
@@ -249,7 +249,7 @@ function AllInner() {
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
       <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'جديد', all.filter((m) => m.status !== 'accepted').length], ['ok', 'مقبول', all.filter((m) => m.status === 'accepted').length]]} />
       <Chips cur={yr} onPick={(k) => setYr(yr === k ? '' : k)} items={YEARS.map((y) => [y, y, all.filter((m) => nk(m.year) === nk(y)).length])} />
-      {!list.length && <p className="small muted">مفيش أعضاء هنا لسه.</p>}
+      {!list.length && <p className="small muted">لا يوجد أعضاء هنا بعد.</p>}
       {list.map((m) => <MemberCard key={m.id} m={m} />)}
     </div>
   )
@@ -273,7 +273,7 @@ function GroupInner({ keyName }) {
   return (
     <div className="stack gap12">
       <Chips cur={sel} onPick={setCur} items={ks.map((k) => [k, groups[k].l, groups[k].n.length])} />
-      {!ks.length && <p className="small muted">مفيش أعضاء.</p>}
+      {!ks.length && <p className="small muted">لا يوجد أعضاء.</p>}
       {sel && groups[sel].n.map((m) => <MemberCard key={m.id} m={m} />)}
     </div>
   )
@@ -292,10 +292,10 @@ function FollowInner() {
   const sec = (title, arr) => (
     <div className="stack gap8" key={title}>
       <p className="eyebrow" style={{ margin: '8px 0 0' }}>{title} ({arr.length})</p>
-      {!arr.length && <p className="small muted">مفيش حد هنا</p>}
+      {!arr.length && <p className="small muted">لا أحد هنا</p>}
       {arr.map((x) => (
         <div key={x.m.id}>
-          <div className="small muted" style={{ marginBottom: 4 }}>{x.l ? 'آخر افتقاد: ' + dt(x.l) : 'لسه ماتفتقدش'}</div>
+          <div className="small muted" style={{ marginBottom: 4 }}>{x.l ? 'آخر افتقاد: ' + dt(x.l) : 'لم يُفتقد بعد'}</div>
           <MemberCard m={x.m} />
         </div>
       ))}
@@ -304,13 +304,13 @@ function FollowInner() {
   return (
     <div className="stack gap12">
       <div className="row gap8" style={{ alignItems: 'center' }}>
-        <span className="small">اللي ماتفتقدش من آخر</span>
+        <span className="small">من لم يُفتقد منذ آخر</span>
         <select className="input" style={{ width: 'auto', height: 40 }} value={days} onChange={(e) => setDays(+e.target.value)}>
           {[14, 30, 60, 90].map((d) => <option key={d} value={d}>{d} يوم</option>)}
         </select>
         <b className="small">{l.length} عضو</b>
       </div>
-      {!l.length ? <p className="small muted">كله متفتقد 👏</p> : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع مش متسجل', G.none) : null}</>}
+      {!l.length ? <p className="small muted">كله متفتقد 👏</p> : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع غير مسجل', G.none) : null}</>}
     </div>
   )
 }
@@ -342,14 +342,14 @@ function PhotosInner() {
         return (
           <div key={mn} className="card" style={{ padding: 12 }}>
             <b>شهر {i + 1} — {mn} ({l.length})</b>
-            <div className="row" style={{ flexWrap: 'wrap', gap: 12, marginTop: 10 }}>{l.length ? l.map(cell) : <span className="small muted">مفيش أعضاء</span>}</div>
+            <div className="row" style={{ flexWrap: 'wrap', gap: 12, marginTop: 10 }}>{l.length ? l.map(cell) : <span className="small muted">لا يوجد أعضاء</span>}</div>
           </div>
         )
       })}
       {!!none.length && <div className="card" style={{ padding: 12 }}><b>من غير تاريخ ميلاد ({none.length})</b><div className="row" style={{ flexWrap: 'wrap', gap: 12, marginTop: 10 }}>{none.map(cell)}</div></div>}
       {zoom && (
         <Modal title={zoom.full_name} onClose={() => setZoom(null)}>
-          {urls[zoom.photo_path] ? <img src={urls[zoom.photo_path]} alt="" style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 12 }} /> : <p className="small muted">مفيش صورة</p>}
+          {urls[zoom.photo_path] ? <img src={urls[zoom.photo_path]} alt="" style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 12 }} /> : <p className="small muted">لا توجد صورة</p>}
           <p className="small">{[zoom.year, zoom.department, zoom.section, zoom.birth_date, zoom.phone].filter(Boolean).join(' • ')}</p>
         </Modal>
       )}
@@ -407,7 +407,7 @@ function OverInner({ go }) {
         {!!pr && <div className="small">🙏 <b>{pr}</b> طلب صلاة جديد <Btn onClick={() => go('pr')}>افتح</Btn></div>}
         {!!wk.length && <div className="small">🎂 أعياد ميلاد الأسبوع: {wk.map((x) => x.m.full_name + (x.b.days === 0 ? ' (النهاردة)' : ` (بعد ${x.b.days} يوم)`)).join('، ')}</div>}
         {!!nop && <div className="small">📷 <b>{nop}</b> عضو من غير صورة</div>}
-        {!np && !pr && !wk.length && !nop && <div className="small muted">مفيش تنبيهات 👏</div>}
+        {!np && !pr && !wk.length && !nop && <div className="small muted">لا توجد تنبيهات 👏</div>}
       </div>
       <div className="card" style={{ padding: 14 }}>
         <b>الأعضاء حسب الفرقة</b>
@@ -438,9 +438,9 @@ function GradsInner() {
     if (!/^\d{4}\/\d{4}$/.test(y.trim())) return window.alert('اكتب السنة بالشكل 2027/2028')
     const toMove = all.filter((m) => m.academic_year && m.academic_year < y.trim()).length
     const toGrad = all.filter((m) => m.year === 'الرابعة' && m.academic_year && m.academic_year < y.trim()).length
-    if (!toMove) return window.alert('مفيش أعضاء محتاجين ترقية للسنة ' + y + '. يا إما الترقية اتعملت قبل كده، يا إما السنة غلط.')
-    if (!(await ask(`هيترقى ${toMove} عضو، ومنهم ${toGrad} هيتخرجوا. الترقية مش بترجع. متأكد؟`))) return
-    if (window.prompt('اكتب كلمة ترقية عشان تأكّد:') !== 'ترقية') return
+    if (!toMove) return window.alert('لا يوجد أعضاء يحتاجون إلى ترقية للسنة ' + y + '. إما أن الترقية تمت من قبل، وإما أن السنة غير صحيحة.')
+    if (!(await ask(`سيُرقّى ${toMove} عضو، ومنهم ${toGrad} سيتخرجون. لا يمكن التراجع عن الترقية. هل أنت متأكد؟`))) return
+    if (window.prompt('اكتب كلمة ترقية للتأكيد:') !== 'ترقية') return
     setBusy(true)
     const r = await supabase.rpc('promote_academic_year', { p_new_year: y.trim() })
     setBusy(false)
@@ -453,13 +453,13 @@ function GradsInner() {
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>🎓 ترقية السنة الدراسية</b>
         <p className="small muted" style={{ margin: 0 }}>الأعداد حسب السنة الدراسية: {Object.keys(yrs).sort().map((k) => `${k} (${yrs[k]})`).join(' · ')}</p>
-        <label className="label" htmlFor="promy">السنة الدراسية اللي بتبدأ</label>
+        <label className="label" htmlFor="promy">السنة الدراسية التي تبدأ</label>
         <input id="promy" className="input" dir="ltr" value={y} onChange={(e) => setY(e.target.value)} placeholder="2027/2028" />
         <Btn kind="p" onClick={promote} disabled={busy}>🎓 ترقية الأعضاء</Btn>
-        <p className="small muted" style={{ margin: 0 }}>اعملها مرة واحدة في بداية السنة (سبتمبر). الأولى تبقى تانية، والتانية تالتة، والتالتة رابعة، والرابعة يتخرجوا. خد نسخة احتياطية قبلها.</p>
+        <p className="small muted" style={{ margin: 0 }}>نفّذها مرة واحدة في بداية السنة (سبتمبر). تصبح الأولى ثانية، والثانية ثالثة، والثالثة رابعة، ويتخرج طلاب الرابعة. خذ نسخة احتياطية قبلها.</p>
       </div>
       <b>🎓 المتخرجين ({grads.length})</b>
-      {!grads.length && <p className="small muted">لسه مفيش متخرجين. أول ترقية للرابعة هتظهر هنا.</p>}
+      {!grads.length && <p className="small muted">لا يوجد متخرجون بعد. ستظهر هنا أول ترقية للرابعة.</p>}
       {[...grads].sort((a, b) => String(a.full_name).localeCompare(String(b.full_name), 'ar')).map((m) => (
         <div key={m.id} className="card row between small" style={{ padding: 10, gap: 8 }}>
           <span><b>{m.full_name}</b> · {m.department || ''}</span>

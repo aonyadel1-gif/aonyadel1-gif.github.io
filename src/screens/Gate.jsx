@@ -35,7 +35,7 @@ export function ReviewCard({ name, year, onRefresh, onSignOut }) {
       <div className="card" style={{ padding: 20, textAlign: 'center' }}>
         <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
         <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
-          استلمنا بياناتك يا {name}. أول ما أمين الأسرة يقبل عضويتك هتقدر تدخل التطبيق. لحد ما ده يحصل، انضم لجروب الأسرة وجروب فرقتك (لو فرقتك متسجلة):
+          استلمنا بياناتك يا {name}. فور قبول أمين الأسرة عضويتك ستتمكن من دخول التطبيق. وإلى ذلك الحين انضم إلى جروب الأسرة وجروب فرقتك (إن كانت فرقتك مسجلة):
         </p>
       </div>
       <div className="stack gap12" style={{ marginTop: 16 }}>
@@ -63,9 +63,9 @@ export default function Gate({ children }) {
   if (error) {
     return (
       <Shell>
-        <p className="muted" style={{ textAlign: 'center' }} role="alert">مقدرناش نتأكد من حسابك. اتأكد من النت وحاول تاني.</p>
+        <p className="muted" style={{ textAlign: 'center' }} role="alert">تعذر التحقق من حسابك. تأكد من الإنترنت وحاول مرة أخرى.</p>
         <div className="stack gap12" style={{ marginTop: 16 }}>
-          <button className="btn btn-p" type="button" onClick={reload}>حاول تاني</button>
+          <button className="btn btn-p" type="button" onClick={reload}>حاول مرة أخرى</button>
           <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
         </div>
       </Shell>
@@ -81,7 +81,7 @@ export default function Gate({ children }) {
     return (
       <div className="shell">
         <Suspense fallback={null}>
-          <Join onNotify={(t) => setMsg(t)} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك زي ما سجلتهم عشان نربط حسابك.'); setMode('link') }} />
+          <Join onNotify={(t) => setMsg(t)} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك كما سجلتهما لنربط حسابك.'); setMode('link') }} />
         </Suspense>
       </div>
     )
@@ -97,7 +97,7 @@ export default function Gate({ children }) {
       await linkMyMemberChecked(phone, name)
       reload()
     } catch (err) {
-      setMsg(String(err?.message || '').replace(/^.*?:\s*/, '') || 'حصلت مشكلة، حاول تاني')
+      setMsg(String(err?.message || '').replace(/^.*?:\s*/, '') || 'حصلت مشكلة، حاول مرة أخرى')
     } finally {
       setBusy(false)
     }
@@ -109,14 +109,14 @@ export default function Gate({ children }) {
         <div className="card" style={{ padding: 18 }}>
           <p className="h3" style={{ margin: '0 0 6px' }}>هل أنت مسجّل في الأسرة؟</p>
           <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-            لو سجلت قبل كده، اكتب اسمك ورقم موبايلك زي ما سجلتهم عشان نربط حسابك.
+            إن سبق أن سجلت، فاكتب اسمك ورقم هاتفك كما سجلتهما لنربط حسابك.
           </p>
         </div>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
         <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
         {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
         <button className="btn btn-p" type="submit" disabled={busy}>ربط حسابي</button>
-        <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لسه مسجلتش؟ سجّل دلوقتي</button>
+        <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
         <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
       </form>
     </Shell>

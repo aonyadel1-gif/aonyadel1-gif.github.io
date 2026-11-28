@@ -101,9 +101,9 @@ function FormCard({ f, onNotify, t }) {
       }
       const vals = (Array.isArray(v) ? v : [v]).map((x) => String(x || '').trim()).filter(Boolean)
       if (q.required && !vals.length) { setMsg(t('اكتب أو اختار: ') + q.label); return }
-      if (q.type === 'email' && vals.length && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals[0])) { setMsg(t('الإيميل مش صح في: ') + q.label); return }
-      if (q.type === 'phone' && vals.length && !/^[0-9+\s-]{6,20}$/.test(vals[0])) { setMsg(t('رقم التليفون مش صح في: ') + q.label); return }
-      if (q.type === 'number' && vals.length && isNaN(+vals[0])) { setMsg(t('الرقم مش صح في: ') + q.label); return }
+      if (q.type === 'email' && vals.length && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals[0])) { setMsg(t('البريد غير صحيح في: ') + q.label); return }
+      if (q.type === 'phone' && vals.length && !/^[0-9+\s-]{6,20}$/.test(vals[0])) { setMsg(t('رقم الهاتف غير صحيح في: ') + q.label); return }
+      if (q.type === 'number' && vals.length && isNaN(+vals[0])) { setMsg(t('الرقم غير صحيح في: ') + q.label); return }
       answers[q.id] = q.type === 'multi' ? vals : vals[0] || ''
     }
     setBusy(true)

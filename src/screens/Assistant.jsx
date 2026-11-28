@@ -56,7 +56,7 @@ export default function Assistant({ onBack, onOpen }) {
       <div ref={listRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'grid', alignContent: 'start', gap: 10, paddingBottom: 12 }}>
         <div className="card" style={{ padding: 14, background: 'var(--gold-soft)' }}>
           <p className="small" style={{ margin: 0, color: 'var(--gold-text)', fontWeight: 600 }}>
-            {t('اسأل عن التسجيل، الدخول، سؤال اليوم، الفعاليات، أو أي حاجة في التطبيق.')}
+            {t('اسأل عن التسجيل أو الدخول أو سؤال اليوم أو الفعاليات أو أي شيء في التطبيق.')}
           </p>
         </div>
 

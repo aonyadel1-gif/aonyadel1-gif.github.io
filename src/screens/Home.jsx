@@ -120,7 +120,7 @@ function BirthdayPosters({ onNotify }) {
         }
         if (alive) setRows(withUrls)
       } catch {
-        /* مفيش بوسترات */
+        /* لا يوجد بوسترات */
       }
     })()
     return () => {
@@ -190,7 +190,7 @@ function MemberPosters({ onNotify }) {
         }
         if (alive) setRows(withUrls)
       } catch {
-        /* مفيش بوسترات */
+        /* لا يوجد بوسترات */
       }
     })()
     return () => {

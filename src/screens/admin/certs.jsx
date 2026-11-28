@@ -91,7 +91,7 @@ export function CertTool() {
     try {
       setTpl({ img: await loadImg(url), url })
     } catch {
-      setMsg('الصورة دي ماتفتحتش')
+      setMsg('تعذر فتح هذه الصورة')
     }
   }
 
@@ -102,7 +102,7 @@ export function CertTool() {
   }
 
   async function toApp(r) {
-    if (!r.member) throw new Error('العضو ده مش مربوط بحساب في الأعضاء')
+    if (!r.member) throw new Error('هذا العضو غير مربوط بحساب في الأعضاء')
     const blob = await render(r.name)
     const path = 'certs/' + crypto.randomUUID() + '.jpg'
     const up = await supabase.storage.from('member-posters').upload(path, blob, { contentType: 'image/jpeg' })
@@ -128,7 +128,7 @@ export function CertTool() {
 
   async function sendAll() {
     const list = recipients.filter((r) => r.member && !/في التطبيق/.test(done[r.key] || ''))
-    if (!list.length) return setMsg('مفيش حد مربوط بحساب لسه')
+    if (!list.length) return setMsg('لا أحد مربوط بحساب بعد')
     if (!(await ask(`تبعت الشهادة لـ ${list.length} عضو في التطبيق بتاعهم؟`))) return
     setBusy('all')
     setMsg('')
@@ -166,7 +166,7 @@ export function CertTool() {
     a.click()
     if (r.member?.phone) window.open(waLink(r.member.phone, text), '_blank')
     setDone((d) => ({ ...d, [r.key]: (d[r.key] || '') + '⬇️ اتنزلت ' }))
-    setMsg('الصورة اتنزلت. ابعتها في الواتساب اللي اتفتح (الواتساب مابيقبلش صورة جاهزة من لينك).')
+    setMsg('تم تنزيل الصورة. أرسلها في الواتساب الذي فُتح (لا يقبل الواتساب صورة جاهزة من رابط).')
   }
 
   async function download(r) {
@@ -233,14 +233,14 @@ export function CertTool() {
                 </>
               )}
 
-              <label className="label" htmlFor="cert-cap">الكلمة اللي تظهر مع الشهادة</label>
+              <label className="label" htmlFor="cert-cap">الكلمة التي تظهر مع الشهادة</label>
               <input id="cert-cap" className="input" value={caption} onChange={(e) => setCaption(e.target.value)} />
 
               <b>المستلمين ({recipients.length})</b>
               {recipients.map((r) => (
                 <div key={r.key} className="card stack gap8" style={{ padding: 10 }}>
                   <div className="row between small" style={{ alignItems: 'center', gap: 8 }}>
-                    <span style={{ flex: 1 }}><b>{r.name}</b>{r.note ? ` · ${r.note}` : ''}{!r.member && <span className="muted"> · مش لاقيه في الأعضاء</span>}</span>
+                    <span style={{ flex: 1 }}><b>{r.name}</b>{r.note ? ` · ${r.note}` : ''}{!r.member && <span className="muted"> · غير موجود في الأعضاء</span>}</span>
                     <span className="muted">{done[r.key]}</span>
                   </div>
                   <div className="row gap8" style={{ flexWrap: 'wrap' }}>

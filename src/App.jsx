@@ -43,8 +43,8 @@ function ScreenFallback() {
 
 // ترحيب أول مرة بعد الدخول (بيظهر مرة واحدة بس)
 const ONB_STEPS = [
-  { ico: '🙏', h: 'أهلاً بيك في أسرة آڤا مينا', p: 'آية اليوم، وسؤال اليوم، والفعاليات والترانيم، كلها في مكان واحد.' },
-  { ico: '🔔', h: 'خلي آية اليوم توصلك', p: 'تقدر تفعّل الإشعارات من الإعدادات عشان تفتكر بالآية والسؤال كل يوم، وتقدر تلغيها في أي وقت.' },
+  { ico: '🙏', h: 'أهلاً بك في أسرة آڤا مينا', p: 'آية اليوم، وسؤال اليوم، والفعاليات والترانيم، كلها في مكان واحد.' },
+  { ico: '🔔', h: 'خلي آية اليوم توصلك', p: 'يمكنك تفعيل الإشعارات من الإعدادات لتتذكر الآية والسؤال كل يوم، ويمكنك إلغاؤها في أي وقت.' },
   { ico: '👤', h: 'كمّل بياناتك', p: 'من "حسابي" تقدر تشوف بياناتك وتعدّلها، وتتابع الفعاليات والجروبات.' },
 ]
 function Onboarding({ onDone }) {
@@ -64,7 +64,7 @@ function Onboarding({ onDone }) {
           ))}
         </div>
         <button type="button" className="btn btn-gold" style={{ width: '100%' }} onClick={() => (last ? onDone() : setI(i + 1))}>
-          {last ? t('تمام، يلا نبدأ') : t('اللي بعده')}
+          {last ? t('حسناً، لنبدأ') : t('التالي')}
         </button>
       </div>
     </div>
@@ -229,7 +229,7 @@ function AppInner() {
     <div className="shell">
       {!isConfigured && (
         <div className="small muted" style={{ textAlign: 'center', padding: '4px 0', background: 'var(--gold-soft)', color: 'var(--gold-text)' }}>
-          {t('وضع تجريبي: لسه مفيش إعدادات Supabase')}
+          {t('وضع تجريبي: لا توجد إعدادات Supabase بعد')}
         </div>
       )}
       <div key={`${tab}-${current || ''}`} className="reveal" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>

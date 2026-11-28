@@ -58,7 +58,7 @@ export function AdminGate({ onBack, onDone }) {
     } catch {
       setTries((n) => n + 1)
       setPassword('')
-      setError(tries + 1 >= MAX_TRIES ? t('اتقفل الدخول مؤقتاً. جرب بعد شوية.') : t('wrongLogin'))
+      setError(tries + 1 >= MAX_TRIES ? t('تم إيقاف الدخول مؤقتاً. جرّب بعد قليل.') : t('wrongLogin'))
     } finally {
       setBusy(false)
     }
@@ -240,7 +240,7 @@ export function AdminPanel({ onBack }) {
       )}
       {tab && (Comp ? <Comp go={setTab} /> : (
         <div className="card stack gap12" style={{ padding: 16 }}>
-          <p className="small muted" style={{ margin: 0 }}>القسم ده لسه بيتنقل للتطبيق. تقدر تديره من اللوحة القديمة دلوقتي.</p>
+          <p className="small muted" style={{ margin: 0 }}>هذا القسم قيد النقل إلى التطبيق. يمكنك إدارته من اللوحة القديمة حالياً.</p>
           {url && <a className="btn btn-p btn-sm" href={url} target="_blank" rel="noopener noreferrer">افتح اللوحة القديمة</a>}
         </div>
       ))}

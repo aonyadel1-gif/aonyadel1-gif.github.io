@@ -203,7 +203,7 @@ export function Prayers({ onBack, onNotify }) {
   async function send(e) {
     e.preventDefault()
     if (body.trim().length < 3) return setError(t('اكتب طلبك (٣ حروف على الأقل)'))
-    if (body.length > 1500) return setError(t('الطلب طويل شوية، اختصره'))
+    if (body.length > 1500) return setError(t('الطلب طويل قليلاً، اختصره'))
     setBusy(true)
     setError('')
     try {

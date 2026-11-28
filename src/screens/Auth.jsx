@@ -48,7 +48,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
       setStage('code')
       onNotify(t('codeSent'))
     } catch {
-      setError(t('ماقدرناش نبعت الكود. اتأكد من الإيميل وحاول تاني بعد شوية.'))
+      setError(t('تعذر إرسال الكود. تأكد من البريد وحاول مرة أخرى بعد قليل.'))
     } finally {
       setBusy(false)
     }
@@ -61,7 +61,7 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
     try {
       await verifyOtp(email.trim(), code.trim())
     } catch {
-      setError(t('الكود مش صح أو انتهت صلاحيته.'))
+      setError(t('الكود غير صحيح أو انتهت صلاحيته.'))
     } finally {
       setBusy(false)
     }
