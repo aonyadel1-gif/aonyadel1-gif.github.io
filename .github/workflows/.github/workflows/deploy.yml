@@ -18,14 +18,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
         run: |
-          mkdir site
-          cat dist.b64.1 dist.b64.2 | base64 -d | tar xz -C site
-          ls -la site
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Add static files and SPA fallback
+        run: |
+          cat bundle/static/part.* | base64 -d | tar xz -C dist
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+          ls -la dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
