@@ -163,7 +163,7 @@ function AppInner() {
     return (
       <div className="shell">
         {authStep === 'welcome' && (
-          <Welcome onStart={() => go({ authStep: 'signin' })} onHave={() => go({ authStep: 'signin' })} />
+          <Welcome onStart={() => go({ authStep: 'signin' })} />
         )}
         {authStep === 'signin' && (
           <SignIn

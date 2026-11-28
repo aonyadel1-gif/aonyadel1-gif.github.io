@@ -848,8 +848,15 @@ button {
 
 .ai-fab { position: absolute; bottom: 96px; left: 12px; right: auto; z-index: 19; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: opacity .25s, transform .25s; }
 .ai-fab.hide { opacity: 0; transform: scale(.85); pointer-events: none; }
-.ai-fab-ic { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #2d3b63, #151d36); color: #f0d68a; border: 3px solid #d9b45a; display: grid; place-items: center; box-shadow: 0 10px 24px -8px rgba(22,28,43,.6), 0 0 0 0 rgba(217,180,90,.55); animation: aiPulse 2.4s ease-out infinite, aiFloat 3.2s ease-in-out infinite; }
-.ai-fab-lb { margin-top: -9px; background: linear-gradient(90deg,#f6e4ae,#e0b95a); color: #1c2433; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; box-shadow: 0 4px 10px -4px rgba(0,0,0,.4); direction: ltr; }
+.ai-fab-ic { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #2d3b63, #151d36); color: #f0d68a; border: 3px solid #d9b45a; display: grid; place-items: center; box-shadow: 0 10px 24px -8px rgba(22,28,43,.6), 0 0 0 0 rgba(217,180,90,.55); animation: aiPulse 2.4s ease-out infinite, aiFloat 3.2s ease-in-out infinite; }
+.ai-fab-lb { margin-top: -9px; background: linear-gradient(90deg,#f6e4ae,#e0b95a); color: #1c2433; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; box-shadow: 0 4px 10px -4px rgba(0,0,0,.4); direction: ltr; }
 @keyframes aiPulse { 0% { box-shadow: 0 10px 24px -8px rgba(22,28,43,.6), 0 0 0 0 rgba(217,180,90,.55); } 70% { box-shadow: 0 10px 24px -8px rgba(22,28,43,.6), 0 0 0 14px rgba(217,180,90,0); } 100% { box-shadow: 0 10px 24px -8px rgba(22,28,43,.6), 0 0 0 0 rgba(217,180,90,0); } }
 @keyframes aiFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .ai-fab-ic { animation: none; } }
+
+.photo-view { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.88); display: grid; place-items: center; padding: 20px; }
+.photo-view figure { margin: 0; text-align: center; color: #fff; max-width: 92%; }
+.photo-view img { max-width: 100%; max-height: 66vh; border-radius: 16px; display: block; margin: 0 auto; object-fit: contain; }
+.photo-view figcaption b { display: block; font-size: 20px; margin-top: 14px; }
+.photo-view figcaption span { opacity: .8; font-size: 14px; }
+.photo-view .pv-close { margin-top: 18px; background: #fff; color: #1c2433; border: 0; border-radius: 999px; padding: 10px 28px; font-weight: 700; font-size: 15px; cursor: pointer; }

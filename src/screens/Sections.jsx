@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
@@ -7,6 +7,28 @@ import {
   oldMedia, GROUP_MAIN, FAMILY_PHONE, PRIEST_PHONE, FACEBOOK,
 } from '../lib/sections.js'
 import { customSections } from '../lib/settings.js'
+import { FAMILY_GROUPS } from '../lib/groups.js'
+
+function PhotoViewer({ item, onClose }) {
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  if (!item) return null
+  return (
+    <div className="photo-view" role="dialog" aria-modal="true" aria-label={item.name} onClick={onClose}>
+      <figure onClick={(e) => e.stopPropagation()}>
+        <img src={oldMedia(item.img)} alt={item.name} />
+        <figcaption>
+          <b dir="ltr">{item.name}</b>
+          <span>{item.role}</span>
+        </figcaption>
+        <button type="button" className="pv-close" onClick={onClose}>إغلاق</button>
+      </figure>
+    </div>
+  )
+}
 
 /* ---------- عن الأسرة (تعريف + الخدام + القواعد) ---------- */
 const FACTS = [
@@ -26,6 +48,7 @@ const LEADERS = [
 export function About({ onBack }) {
   const { t } = useStore()
   const [openRule, setOpenRule] = useState(null)
+  const [photo, setPhoto] = useState(null)
   return (
     <div className="scroll">
       <Head eyebrow={t('aboutTitle')} title={t('aboutTitle')} onBack={onBack} />
@@ -48,7 +71,9 @@ export function About({ onBack }) {
       <div style={{ display: 'grid', gap: 10 }}>
         {LEADERS.map((l) => (
           <div key={l.name} className="card row" style={{ padding: 12, alignItems: 'center', gap: 12 }}>
-            <img src={oldMedia(l.img)} alt={l.name} loading="lazy" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover' }} />
+            <button type="button" aria-label={l.name} onClick={() => setPhoto({ name: l.name, role: l.role, img: l.img })} style={{ padding: 0, border: 0, background: 'none', cursor: 'zoom-in' }}>
+              <img src={oldMedia(l.img)} alt={l.name} loading="lazy" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
+            </button>
             <div>
               <span className="small muted">{t(l.role)}</span>
               <p className="h3" style={{ margin: 0 }} dir="ltr">{l.name}</p>
@@ -68,7 +93,7 @@ export function About({ onBack }) {
         {SERVANTS.slice()
           .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
           .map((s) => (
-            <div key={s.name} className="card" style={{ padding: 10, textAlign: 'center' }}>
+            <button key={s.name} type="button" className="card" onClick={() => setPhoto({ name: s.name, role: 'من خدام الأسرة', img: s.img })} style={{ padding: 10, textAlign: 'center', cursor: 'zoom-in', font: 'inherit', color: 'inherit' }}>
               <img
                 src={oldMedia(s.img)}
                 alt={s.name}
@@ -76,10 +101,11 @@ export function About({ onBack }) {
                 style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', margin: '0 auto 6px' }}
               />
               <b className="small" dir="ltr">{s.name}</b>
-            </div>
+            </button>
           ))}
       </div>
 
+      <PhotoViewer item={photo} onClose={() => setPhoto(null)} />
       <p className="eyebrow" style={{ margin: '18px 0 8px' }}>{t('rulesTitle')}</p>
       <div style={{ display: 'grid', gap: 8, paddingBottom: 20 }}>
         {RULES.map((r, i) => (
@@ -211,9 +237,12 @@ export function Contact({ onBack, onNotify }) {
           <a className="btn btn-gold btn-sm" href={FACEBOOK} target="_blank" rel="noopener noreferrer">{t('افتح الصفحة')}</a>
         </div>
         <div className="card" style={{ padding: 16, textAlign: 'center' }}>
-          <p className="h3" style={{ margin: 0 }}>{t('الجروب الرسمي للأسرة')}</p>
-          <p className="small muted" style={{ margin: '6px 0 10px' }}>{t('واتساب')}</p>
-          <a className="btn btn-gold btn-sm" href={GROUP_MAIN} target="_blank" rel="noopener noreferrer">{t('انضم للجروب')}</a>
+          <p className="h3" style={{ margin: 0 }}>{t('جروبات الأسرة على واتساب')}</p>
+          <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+            {FAMILY_GROUPS.map((g) => (
+              <a key={g.url} className="btn btn-gold btn-sm" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
+            ))}
+          </div>
         </div>
         <PhoneCard title={t('رقم الأسرة')} num={FAMILY_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />
         <PhoneCard title={t('أبونا ديفيد، راعي الأسرة')} num={PRIEST_PHONE} onNotify={onNotify} copiedMsg={t('copiedNum')} />

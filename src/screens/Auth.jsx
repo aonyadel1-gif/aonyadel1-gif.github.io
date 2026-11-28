@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { sendOtp, verifyOtp } from '../lib/data.js'
 import { Logo, Icon } from '../components/ui.jsx'
 
-export function Welcome({ onStart, onHave }) {
+export function Welcome({ onStart }) {
   const { t, lang, setLang } = useStore()
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column', padding: '0 26px 36px' }}>
@@ -24,8 +24,6 @@ export function Welcome({ onStart, onHave }) {
 
       <div className="stack gap12">
         <button className="btn btn-p" type="button" onClick={onStart}>{t('startNow')}</button>
-        <button className="btn btn-d" type="button" onClick={onHave}>{t('haveAccount')}</button>
-        <p className="small muted" style={{ textAlign: 'center', margin: '10px 0 0' }}>{t('signInHint')}</p>
       </div>
     </div>
   )
