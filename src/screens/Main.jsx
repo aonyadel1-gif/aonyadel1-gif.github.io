@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { demo, load, eventFromRow } from '../lib/data.js'
 import { isConfigured } from '../lib/supabase.js'
 import { Icon, Skeleton, EmptyState, ErrorState } from '../components/ui.jsx'
 import { readCache, writeCache } from '../lib/net.js'
+import { media } from '../lib/settings.js'
 import { useMe } from '../lib/member.js'
 import { DQ_CAT, dqWho, dqSave, dqForget, dqDigits, dqToday, dqOpen, dqAnswer, dqStats, dqErrText } from '../lib/daily.js'
 
@@ -471,12 +472,91 @@ export function Library() {
           <>
             <p className="h3" style={{ margin: 0 }}>{r.title}</p>
             <p className="small muted" style={{ margin: '4px 0 0' }}>{r.description || r.meta}</p>
-            {r.url ? (
-              <a className="btn btn-soft btn-sm" style={{ marginTop: 12 }} href={r.url} target="_blank" rel="noopener noreferrer">
+            {r.url || r.path ? (
+              <a
+                className="btn btn-soft btn-sm"
+                style={{ marginTop: 12 }}
+                href={r.url || media(r.path)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Icon name="play" size="sm" /> فتح
               </a>
             ) : null}
           </>
+        )}
+      />
+    </div>
+  )
+}
+
+// ---------- مكتبة الصوتيات ----------
+function fmtDur(s) {
+  const n = Math.round(+s || 0)
+  if (!n) return ''
+  const m = Math.floor(n / 60)
+  const ss = String(n % 60).padStart(2, '0')
+  return `${m}:${ss}`
+}
+
+export function Audio({ onBack }) {
+  const { t } = useStore()
+  const [playing, setPlaying] = useState(null) // id المقطع الشغال
+  const elRef = useRef(null)
+  const { status, data, reload } = useData(async (sb) => {
+    const { data, error } = await sb
+      .from('audio_items')
+      .select('id,title,kind,speaker,duration_sec,path')
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data
+  }, [], 'audio')
+
+  const stop = useCallback(() => {
+    elRef.current?.pause()
+    setPlaying(null)
+  }, [])
+  useEffect(() => stop, [stop]) // نقفل الصوت لما الشخص يطلع من الشاشة
+
+  const toggle = (a) => {
+    if (playing === a.id) {
+      stop()
+      return
+    }
+    if (!elRef.current) elRef.current = new window.Audio()
+    const el = elRef.current
+    el.src = media(a.path)
+    el.play().catch(() => {})
+    el.onended = () => setPlaying(null)
+    setPlaying(a.id)
+  }
+
+  return (
+    <div className="scroll">
+      <Head eyebrow={t('audioTitle')} title={t('audioTitle')} onBack={onBack} />
+      <List
+        status={status}
+        data={data}
+        onRetry={reload}
+        empty={t('empty')}
+        icon="audio"
+        render={(a) => (
+          <div className="row" style={{ alignItems: 'center', gap: 12 }}>
+            <button
+              type="button"
+              className={`btn ${playing === a.id ? 'btn-gold' : 'btn-soft'} btn-sm`}
+              aria-label={a.title}
+              onClick={() => toggle(a)}
+            >
+              <Icon name={playing === a.id ? 'pause' : 'play'} size="sm" />
+            </button>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p className="h3" style={{ margin: 0 }}>{a.title}</p>
+              <p className="small muted" style={{ margin: '2px 0 0' }}>
+                {[a.kind, a.speaker, fmtDur(a.duration_sec)].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+          </div>
         )}
       />
     </div>

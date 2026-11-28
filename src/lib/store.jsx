@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { supabase, isConfigured } from './supabase.js'
 import { withTimeout } from './net.js'
 import { makeT } from './i18n.js'
+import { loadSettings } from './settings.js'
 
 const StoreContext = createContext(null)
 
@@ -29,6 +30,7 @@ export function StoreProvider({ children }) {
   const [role, setRole] = useState('guest')
   const [demoMember, setDemoMember] = useState(false)
   const [ready, setReady] = useState(!isConfigured)
+  const [S, setS] = useState({})
 
   const t = useMemo(() => makeT(lang), [lang])
 
@@ -77,6 +79,11 @@ export function StoreProvider({ children }) {
     }
   }, [resolveRole])
 
+  // إعدادات الموقع من لوحة الأدمن (إخفاء أقسام، إعلان، أقسام مخصصة)
+  useEffect(() => {
+    loadSettings().then((s) => setS(s))
+  }, [])
+
   const setLang = useCallback((v) => {
     setLangState(v)
     writePref('ava.lang', v)
@@ -104,6 +111,7 @@ export function StoreProvider({ children }) {
     () => ({
       t,
       lang,
+      S,
       setLang,
       theme,
       setTheme,
@@ -118,7 +126,7 @@ export function StoreProvider({ children }) {
       ready,
       isConfigured,
     }),
-    [t, lang, setLang, theme, setTheme, session, role, demoMember, enterDemo, signOut, ready],
+    [t, lang, S, setLang, theme, setTheme, session, role, demoMember, enterDemo, signOut, ready],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

@@ -26,8 +26,50 @@ async function shareVerse(verse, onNotify, copiedText) {
   }
 }
 
+// شريط إعلان من لوحة الأدمن. بيتقفل لحد ما النص يتغير (زي القديم ava_ann).
+function AnnounceBar({ text, link }) {
+  const [dismissed, setDismissed] = useState(() => readCache('ann') === text)
+  if (!text || dismissed) return null
+  const close = () => {
+    writeCache('ann', text)
+    setDismissed(true)
+  }
+  const body = (
+    <>
+      <span style={{ flex: 1 }}>{text}</span>
+      <button type="button" className="btn btn-soft btn-sm" aria-label="إغلاق" onClick={close}>
+        ×
+      </button>
+    </>
+  )
+  const style = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    padding: '10px 14px',
+    borderRadius: 14,
+    background: 'var(--gold-soft)',
+    color: 'var(--gold-text)',
+    fontWeight: 600,
+    textDecoration: 'none',
+    marginBottom: 12,
+  }
+  if (link) {
+    return (
+      <a href={link} target="_blank" rel="noopener noreferrer" style={style} className="reveal">
+        {body}
+      </a>
+    )
+  }
+  return (
+    <div style={style} className="reveal">
+      {body}
+    </div>
+  )
+}
+
 export default function Home({ onOpen, onNotify }) {
-  const { t, session, lang } = useStore()
+  const { t, S, session, lang } = useStore()
   const { me, photo } = useMe()
   const online = useOnline()
   const verse = verseOfDay()
@@ -83,7 +125,10 @@ export default function Home({ onOpen, onNotify }) {
 
   return (
     <div className="scroll">
-      <div className="row between" style={{ paddingTop: 20, alignItems: 'flex-start' }}>
+      <div style={{ paddingTop: 20 }}>
+        <AnnounceBar text={(S.announce_text || '').trim()} link={(S.announce_link || '').trim()} />
+      </div>
+      <div className="row between" style={{ alignItems: 'flex-start' }}>
         <div className="row gap12">
           <Avatar src={photo} name={name} size={56} />
           <div>

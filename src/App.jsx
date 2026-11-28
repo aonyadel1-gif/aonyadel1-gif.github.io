@@ -29,14 +29,14 @@ function ScreenFallback() {
 }
 
 export default function App() {
-  const { t, isMember, isAdmin, ready, isConfigured } = useStore()
+  const { t, S, isMember, isAdmin, ready, isConfigured } = useStore()
   const [tab, setTab] = useState('home')
   const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
   const [authStep, setAuthStep] = useState('welcome')
   const [email, setEmail] = useState('')
   const [sheet, setSheet] = useState(false)
   const [toast, setToast] = useState(null)
-  const [libraryVisible] = useState(false) // بيتحدد من إعدادات الأمين لاحقاً
+  const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
   const navRef = useRef({ tab: 'home', stack: [], sheet: false, authStep: 'welcome' })
@@ -122,6 +122,7 @@ export default function App() {
   else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />
   else if (current === 'birthdays') screen = <Birthdays onBack={back} />
   else if (current === 'library') screen = <Library onBack={back} />
+  else if (current === 'audio') screen = <Audio onBack={back} />
   else if (current === 'profile') screen = <Profile onBack={back} onNotify={notify} />
   else if (current === 'account') screen = <Account onBack={back} onSettings={() => push('settings')} onProfile={() => push('profile')} onNotify={notify} />
   else if (current === 'adminGate') screen = <AdminGate onBack={back} onDone={() => go({ stack: ['adminPanel'] }, true)} />
@@ -173,6 +174,11 @@ export default function App() {
             <button type="button" className="menu-item" onClick={() => pickTab('archive')}>
               <Icon name="archive" /> {t('archive')}
             </button>
+            {S.hide_audio !== '1' && (
+              <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'audio'] }, true)}>
+                <Icon name="audio" /> {t('audio')}
+              </button>
+            )}
             <button type="button" className="menu-item" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'search'] }, true)}>
               <Icon name="search" /> {t('search')}
             </button>
