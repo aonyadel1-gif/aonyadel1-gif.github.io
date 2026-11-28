@@ -102,9 +102,9 @@ export default function Assistant({ onBack, onOpen }) {
           onChange={(e) => setInput(e.target.value)}
           placeholder={t('اكتب سؤالك...')}
           aria-label={t('اكتب سؤالك...')}
-          style={{ flex: 1 }}
+          style={{ flex: '1 1 auto', minWidth: 0, width: 'auto' }}
         />
-        <button className="btn btn-p" type="submit" disabled={!input.trim()} aria-label={t('ابعت')}>
+        <button className="btn btn-p" style={{ flex: '0 0 auto', width: 48 }} type="submit" disabled={!input.trim()} aria-label={t('ابعت')}>
           <Icon name="share" size="sm" />
         </button>
       </form>
