@@ -29,3 +29,5 @@ Round dark-blue sparkle button, gold ring, gold pill label "AI Assistant" (alway
 
 ## Log (append newest at the bottom, format: date, who, what)
 - 2026-11-28, Instinct: ported app to new repo; native admin (23 tabs, 5-tap entry); certificates tool; Home AI Assistant button; birthday-today card moved under events; RLS audit above.
+
+- 2026-11-28 (Aony's agent): Join now requires Google sign-in first (gate in Join.jsx). birthdays_today() returns first two names only. Storage policy swap for member-photos: registration photo upload authenticated-only; forms/ uploads stay anon, bucket limited to 5 MB images/pdf.

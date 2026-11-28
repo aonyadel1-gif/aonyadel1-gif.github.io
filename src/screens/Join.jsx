@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { isConfigured } from '../lib/supabase.js'
+import { isConfigured, supabase } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { registerMember, newMemberId, GENDER_TO_DB } from '../lib/member.js'
 import { RULES } from '../lib/rules.js'
@@ -76,7 +76,8 @@ function RuleText({ text }) {
 }
 
 export default function Join({ onNotify, onDone }) {
-  const { t } = useStore()
+  const { t, session } = useStore()
+  const [gBusy, setGBusy] = useState(false)
   const [f, setF] = useState(EMPTY)
   const [step, setStep] = useState(0)
   const [photo, setPhoto] = useState(null)
@@ -171,6 +172,34 @@ export default function Join({ onNotify, onDone }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (isConfigured && supabase && !session) {
+    return (
+      <div className="scroll" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center' }}>
+        <div className="card reveal" style={{ padding: 28 }}>
+          <h1 className="title" style={{ fontSize: 22 }}>سجّل دخولك الأول</h1>
+          <p className="muted" style={{ margin: '10px 0 20px' }}>
+            عشان نكمّل التسجيل لازم تدخل بحساب جوجل. بعدها ارجع لتبويب التسجيل وكمّل.
+          </p>
+          <button
+            type="button"
+            className="btn btn-p"
+            disabled={gBusy}
+            onClick={async () => {
+              setGBusy(true)
+              const { error } = await supabase.auth.signInWithOAuth({
+                provider: 'google',
+                options: { redirectTo: window.location.origin + window.location.pathname },
+              })
+              if (error) { setGBusy(false); onNotify?.('تعذّر الدخول بجوجل، جرّب تاني') }
+            }}
+          >
+            {gBusy ? '...' : 'الدخول بحساب جوجل'}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   if (done) {
