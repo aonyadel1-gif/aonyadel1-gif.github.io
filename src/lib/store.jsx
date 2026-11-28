@@ -94,12 +94,6 @@ export function StoreProvider({ children }) {
     writePref('ava.theme', v)
   }, [])
 
-  // وضع تجريبي: لما مفيش إعدادات Supabase، نقدر نشوف شاشات العضو
-  const enterDemo = useCallback(() => {
-    setDemoMember(true)
-    setRole('member')
-  }, [])
-
   const signOut = useCallback(async () => {
     if (supabase) await supabase.auth.signOut()
     setDemoMember(false)
@@ -120,13 +114,12 @@ export function StoreProvider({ children }) {
       isMember: role === 'member' || role === 'admin',
       isAdmin: role === 'admin',
       demoMember,
-      enterDemo,
       signOut,
       setRole,
       ready,
       isConfigured,
     }),
-    [t, lang, S, setLang, theme, setTheme, session, role, demoMember, enterDemo, signOut, ready],
+    [t, lang, S, setLang, theme, setTheme, session, role, demoMember, signOut, ready],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

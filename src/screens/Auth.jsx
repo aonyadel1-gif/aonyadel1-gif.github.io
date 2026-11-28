@@ -4,7 +4,7 @@ import { sendOtp, verifyOtp } from '../lib/data.js'
 import { Logo, Icon } from '../components/ui.jsx'
 
 export function Welcome({ onStart, onHave }) {
-  const { t, lang, setLang, enterDemo, isConfigured } = useStore()
+  const { t, lang, setLang } = useStore()
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column', padding: '0 26px 36px' }}>
       <div className="row between" style={{ paddingTop: 18 }}>
@@ -25,11 +25,6 @@ export function Welcome({ onStart, onHave }) {
       <div className="stack gap12">
         <button className="btn btn-p" type="button" onClick={onStart}>{t('startNow')}</button>
         <button className="btn btn-d" type="button" onClick={onHave}>{t('haveAccount')}</button>
-        {!isConfigured && (
-          <button className="btn btn-ghost" type="button" onClick={enterDemo}>
-            معاينة كعضو (تجريبي)
-          </button>
-        )}
         <p className="small muted" style={{ textAlign: 'center', margin: '10px 0 0' }}>{t('signInHint')}</p>
       </div>
     </div>
@@ -37,7 +32,7 @@ export function Welcome({ onStart, onHave }) {
 }
 
 export function SignIn({ email, setEmail, onBack, onNotify }) {
-  const { t, enterDemo, isConfigured } = useStore()
+  const { t, isConfigured } = useStore()
   const [stage, setStage] = useState('email') // email → code
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -130,12 +125,6 @@ export function SignIn({ email, setEmail, onBack, onNotify }) {
           </button>
         )}
       </form>
-
-      {!isConfigured && (
-        <p className="small muted" style={{ textAlign: 'center', marginTop: 20 }}>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={enterDemo}>{t('معاينة كعضو (تجريبي)')}</button>
-        </p>
-      )}
     </div>
   )
 }
