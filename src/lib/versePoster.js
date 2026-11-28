@@ -120,18 +120,19 @@ async function paintCard(x, text, ref, logo, bgImg) {
   x.fillRect(W / 2 + 35, y - 1, 160, 2)
   x.font = '700 30px Amiri, serif'
   x.fillText('†', W / 2, y + 8)
-  // الآية: بتتوسّط في المساحة اللي فاضلة فوق المرجع
+  // الآية والمرجع بلوك واحد بيتوسّط رأسياً جوه الكارت
   x.fillStyle = '#f5f3ee'
-  x.font = '700 54px Amiri, serif'
-  const lines = wrap(x, text, cardW - 120)
-  const lh = 86
-  const refY = cardBot - 56
-  let ty = y + 50 + (refY - (y + 50) - 30 - lines.length * lh) / 2
+  x.font = '700 60px Amiri, serif'
+  const lines = wrap(x, text, cardW - 110)
+  const lh = 96
+  const blockH = lines.length * lh + 96 // الآية + فراغ + سطر المرجع
+  let ty = y + 46 + Math.max(0, (cardBot - (y + 46) - blockH) / 2) + lh * 0.78
+  const refY = ty + lines.length * lh + 20
   for (const ln of lines) {
     x.fillText(ln, W / 2, ty)
     ty += lh
   }
-  // المرجع دهبي تحت الآية
+  // المرجع دهبي تحت الآية على طول
   x.fillStyle = '#c8a96a'
   x.font = '700 44px Amiri, serif'
   x.fillText(ref, W / 2, refY)
