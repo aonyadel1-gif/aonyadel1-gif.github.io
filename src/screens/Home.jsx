@@ -1,0 +1,210 @@
+import { useEffect, useState } from 'react'
+import { useStore } from '../lib/store.jsx'
+import { demo, load, eventFromRow } from '../lib/data.js'
+import { readCache, writeCache } from '../lib/net.js'
+import { Icon, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
+import { useMe } from '../lib/member.js'
+
+function greetingKey() {
+  const h = new Date().getHours()
+  return h < 12 ? 'goodMorning' : 'goodEvening'
+}
+
+// مشاركة أو نسخ الآية. لو الجهاز مش بيدعم المشاركة، بننسخ.
+async function shareVerse(verse, onNotify, copiedText) {
+  const text = `${verse.text}\n— ${verse.ref}`
+  try {
+    if (navigator.share) {
+      await navigator.share({ text })
+      return
+    }
+    await navigator.clipboard.writeText(text)
+    onNotify(copiedText)
+  } catch {
+    /* المستخدم لغى المشاركة أو الصلاحية مرفوضة: مفيش داعي لرسالة */
+  }
+}
+
+export default function Home({ onOpen, onNotify }) {
+  const { t, session, lang } = useStore()
+  const { me, photo } = useMe()
+  const online = useOnline()
+  const [events, setEvents] = useState(() => {
+    const saved = readCache('events')
+    return saved ? { state: 'ok', data: saved } : { state: 'loading', data: [] }
+  })
+  const [birthdays, setBirthdays] = useState([])
+
+  useEffect(() => {
+    let alive = true
+    load(
+      async (sb) => {
+        const today = new Date().toISOString().slice(0, 10)
+        const { data, error } = await sb
+          .from('events')
+          .select('id,title,kind,event_date,event_time,place')
+          .gte('event_date', today)
+          .order('event_date')
+          .limit(3)
+        if (error) throw error
+        return data.map(eventFromRow)
+      },
+      demo.events,
+    ).then(({ data, error, live }) => {
+      if (!alive) return
+      if (live) {
+        writeCache('events', data)
+        setEvents({ state: 'ok', data })
+        return
+      }
+      // مفيش نت: بنفضل على آخر فعاليات اتحفظت
+      const saved = readCache('events')
+      setEvents({ state: error && !saved ? 'error' : 'ok', data: saved || data })
+    })
+    load(
+      async (sb) => {
+        // الدالة بترجع full_name / gender / photo_path لكل عيد النهارده
+        const { data, error } = await sb.rpc('birthdays_today')
+        if (error) throw error
+        if (!data?.length) return []
+        return [{ id: 'today', name: data[0].full_name.split(' ')[0], count: data.length }]
+      },
+      demo.birthdays,
+    ).then(({ data }) => alive && setBirthdays(data))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const name = me?.full_name || session?.user?.user_metadata?.full_name || ''
+  const initial = name.trim().charAt(0)
+
+  return (
+    <div className="scroll">
+      <div className="row between" style={{ paddingTop: 20, alignItems: 'flex-start' }}>
+        <div className="row gap12">
+          <Avatar src={photo} name={name} size={56} />
+          <div>
+            <p
+              className="small reveal"
+              style={{
+                margin: '0 0 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '6px 12px',
+                borderRadius: 999,
+                background: 'var(--gold-soft)',
+                color: 'var(--gold-text)',
+                fontWeight: 600,
+              }}
+            >
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)' }} />
+              {t(greetingKey())}
+            </p>
+            <h1 className="title reveal d1" style={{ fontSize: 28 }}>{name}</h1>
+          </div>
+        </div>
+        <div className="row gap8" style={{ paddingTop: 4 }}>
+          <button type="button" className="ibtn" aria-label={t('search')} onClick={() => onOpen('search')}>
+            <Icon name="search" />
+          </button>
+          <button type="button" className="av" aria-label={t('account')} onClick={() => onOpen('account')}>
+            {initial}
+          </button>
+        </div>
+      </div>
+
+      {!online && (
+        <div className="banner mt16 reveal" style={{ background: 'var(--navy)', color: 'var(--on-navy)' }}>
+          <Icon name="wifi" size="sm" /> <span className="small">{t('offline')}</span>
+        </div>
+      )}
+
+      <div className="stack gap16" style={{ marginTop: 16 }}>
+        <section className="verse reveal d1">
+          <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
+          <p className="disp" style={{ fontFamily: 'var(--f-disp)' }}>«{demo.verse.text}»</p>
+          <p className="small" style={{ margin: '12px 0 0', opacity: 0.8 }}>{demo.verse.ref}</p>
+          <div className="row gap8" style={{ marginTop: 16 }}>
+            <button
+              type="button"
+              className="btn btn-sm btn-soft"
+              onClick={() => shareVerse(demo.verse, onNotify, t('copied'))}
+            >
+              <Icon name="share" size="sm" />
+              {t('share')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-soft"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(`${demo.verse.text}\n— ${demo.verse.ref}`)
+                  onNotify(t('copied'))
+                } catch {
+                  onNotify(t('loadError'))
+                }
+              }}
+            >
+              <Icon name="copy" size="sm" />
+              {t('copy')}
+            </button>
+          </div>
+        </section>
+
+        <section className="card row between breathe reveal d2" style={{ padding: '16px 18px' }}>
+          <div>
+            <p className="eyebrow" style={{ margin: 0 }}>{t('questionOfDay')}</p>
+            <p className="h3" style={{ margin: '4px 0 0' }}>{t('answerIn30')}</p>
+            <p className="small muted" style={{ margin: '2px 0 0' }}>{t('plus10')}</p>
+          </div>
+          <button type="button" className="btn btn-p btn-sm" onClick={() => onOpen('quiz')}>
+            {t('start')}
+          </button>
+        </section>
+
+        <section className="reveal d2">
+          <div className="row between" style={{ marginBottom: 12 }}>
+            <p className="h3" style={{ margin: 0 }}>{t('upcoming')}</p>
+            <button type="button" className="btn-ghost btn-sm" style={{ color: 'var(--gold-text)', fontWeight: 600, background: 'none', border: 'none' }} onClick={() => onOpen('events')}>
+              {t('seeAll')}
+            </button>
+          </div>
+          {events.state === 'loading' && <Skeleton rows={2} />}
+          {events.state === 'error' && <ErrorState text={t('loadError')} onRetry={() => location.reload()} retryLabel={t('retry')} />}
+          {events.state === 'ok' && events.data.length === 0 && <EmptyState text={t('empty')} />}
+          {events.state === 'ok' && events.data.length > 0 && (
+            <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 4 }}>
+              {events.data.map((e) => (
+                <div key={e.id} className="card press" style={{ minWidth: 210, padding: 16 }}>
+                  <span className={`tag ${e.tone || ''}`}>{e.when}</span>
+                  <p className="h3" style={{ margin: '8px 0 0' }}>{e.title}</p>
+                  <p className="small muted" style={{ margin: '4px 0 0' }}>{e.where}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {birthdays.length > 0 && (
+          <button
+            type="button"
+            className="card row gap12 press reveal d3"
+            style={{ padding: '14px 16px', textAlign: 'start', width: '100%' }}
+            onClick={() => onOpen('birthdays')}
+          >
+            <span className="av" style={{ width: 44, height: 44, background: 'var(--gold-soft)' }}>
+              <Icon name="cake" />
+            </span>
+            <span style={{ flex: 1 }}>
+              <span className="h3" style={{ display: 'block' }}>{t('birthdayToday')}</span>
+              <span className="small muted">{birthdays[0].name} · {birthdays[0].count} أعضاء بيهنوه</span>
+            </span>
+            <Icon name="back" size="sm" className="muted" style={{ transform: lang === 'en' ? 'scaleX(-1)' : 'none' }} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
