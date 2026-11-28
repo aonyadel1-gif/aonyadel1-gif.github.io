@@ -1,0 +1,87 @@
+// Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
+// بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
+
+const VERSION = 'ava-v3'
+const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/manifest.webmanifest']
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(VERSION)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  )
+})
+
+function isSupabase(url) {
+  return url.hostname.endsWith('.supabase.co') || url.hostname.endsWith('.supabase.in')
+}
+
+function timeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))])
+}
+
+// ملفات الـ build (أسماؤها فيها hash): بنرجعها من الكاش على طول
+async function cacheFirst(req) {
+  const hit = await caches.match(req)
+  if (hit) return hit
+  const res = await fetch(req)
+  if (res.ok) (await caches.open(VERSION)).put(req, res.clone())
+  return res
+}
+
+// الخطوط والملفات الثابتة: بنرجع اللي في الكاش فوراً، ونحدّثه من النت في الخلفية
+async function staleWhileRevalidate(req) {
+  const cache = await caches.open(VERSION)
+  const hit = await cache.match(req)
+  const network = fetch(req)
+    .then((res) => {
+      if (res.ok) cache.put(req, res.clone())
+      return res
+    })
+    .catch(() => hit)
+  return hit || network
+}
+
+// فتح الصفحة: النت الأول بمهلة، ولو اتأخر أو مفيش نت نفتح النسخة المحفوظة
+async function networkFirst(req, ms) {
+  const cache = await caches.open(VERSION)
+  try {
+    const res = await timeout(fetch(req), ms)
+    if (res.ok) cache.put(req, res.clone())
+    return res
+  } catch {
+    return (await cache.match(req)) || (await cache.match('/index.html'))
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.method !== 'GET') return
+  const url = new URL(req.url)
+
+  if (isSupabase(url)) return
+
+  if (req.mode === 'navigate') {
+    event.respondWith(networkFirst(req, 3000))
+    return
+  }
+
+  if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+    event.respondWith(cacheFirst(req))
+    return
+  }
+
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.origin === self.location.origin) {
+    event.respondWith(staleWhileRevalidate(req))
+  }
+})
