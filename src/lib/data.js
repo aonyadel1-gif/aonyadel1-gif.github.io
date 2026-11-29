@@ -58,12 +58,22 @@ export async function submitSuggestion({ body }) {
 }
 
 // تحويل صف جدول events (event_date, event_time, place) لشكل الكارت
+import { parseTime } from '../components/Countdown.jsx'
+function fmtT(t) {
+  if (!t) return ''
+  if (!/^\s*\d{2}:\d{2}\s*$/.test(t)) return t
+  const p = parseTime(t)
+  if (!p) return t
+  const h12 = p.h % 12 || 12
+  return `${h12.toLocaleString('ar-EG')}:${String(p.m).padStart(2, '0').replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])} ${p.h >= 12 ? 'م' : 'ص'}`
+}
 export function eventFromRow(r) {
   const day = new Date(r.event_date).toLocaleDateString('ar-EG', { weekday: 'long' })
   return {
     id: r.id,
+    kind: r.kind,
     title: r.title,
-    when: [day, r.event_time].filter(Boolean).join(' · '),
+    when: [day, fmtT(r.event_time)].filter(Boolean).join(' · '),
     where: r.place || '',
     date: r.event_date,
     time: r.event_time || '',

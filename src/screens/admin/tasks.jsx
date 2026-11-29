@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
-import { startsAtOf } from '../../components/Countdown.jsx'
+import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
 
 const MSG = { bad_pass: 'كلمة السر غلط', locked: 'محاولات كتير. جرّب بعد 15 دقيقة', closed: 'كلمة السر لسه متحطتش', forbidden: 'غير مسموح' }
@@ -83,7 +83,7 @@ function Task({ t, uid }) {
   }
   const form = open && (!mine || edit)
   return (
-    <Item title={t.title} tag={<Tag tone={open ? 'ok' : 'bad'}>{open ? 'مفتوح' : 'اتقفل'}</Tag>} sub={`آخر معاد: ${fmt(t.deadline)}`}>
+    <Item title={t.title} tag={<><Tag tone={open ? 'ok' : 'bad'}>{open ? 'مفتوح' : 'اتقفل'}</Tag>{open && <Cd to={t.deadline} k="deadlines" pre="باقي" />}</>} sub={`آخر معاد: ${fmt(t.deadline)}`}>
       {t.description && <p className="small" style={{ margin: 0, whiteSpace: 'pre-line' }}>{t.description}</p>}
       {mine && !edit && (
         <div className="small stack gap8">
@@ -212,7 +212,7 @@ export function TaskAdminTab() {
       {rows.map((t) => {
         const open = new Date(t.deadline) > new Date()
         return (
-          <Item key={t.id} title={t.title} tag={<Tag tone={open ? 'ok' : 'bad'}>{open ? 'مفتوح' : 'اتقفل'}</Tag>} sub={`آخر معاد: ${fmt(t.deadline)} · ${t.subs} تسليم`}
+          <Item key={t.id} title={t.title} tag={<><Tag tone={open ? 'ok' : 'bad'}>{open ? 'مفتوح' : 'اتقفل'}</Tag>{open && <Cd to={t.deadline} k="deadlines" pre="باقي" />}</>} sub={`آخر معاد: ${fmt(t.deadline)} · ${t.subs} تسليم`}
             actions={<>
               <Btn onClick={() => setView(t)}>التسليمات</Btn>
               <Btn onClick={() => setDlg(t)}>تعديل</Btn>

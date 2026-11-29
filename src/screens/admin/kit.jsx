@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { BackBtn } from '../../components/ui.jsx'
 import { useBackClose } from '../../lib/backnav.js'
 import { supabase } from '../../lib/supabase.js'
+import { toHHMM } from '../../components/Countdown.jsx'
 
 export const BUCKET = 'site-media'
 
@@ -120,6 +121,8 @@ export function FormDialog({ title, fields, initial = {}, onSave, onClose, saveL
           let input
           if (f.type === 'textarea')
             input = <textarea {...common} rows={f.rows || 3} style={{ height: 'auto', padding: 12 }} value={v[f.name] ?? ''} onChange={(e) => set(f.name, e.target.value)} />
+          else if (f.type === 'time')
+            input = <input {...common} type="time" style={{ direction: 'ltr' }} value={toHHMM(v[f.name])} onChange={(e) => set(f.name, e.target.value)} />
           else if (f.type === 'select')
             input = (
               <select {...common} value={v[f.name] ?? ''} onChange={(e) => set(f.name, e.target.value)}>

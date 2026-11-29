@@ -22,7 +22,7 @@ export function EventsTab() {
           {(e.end_date || e.event_date) < today && <Tag tone="bad">انتهت (مخفية)</Tag>}
         </>
       )}
-      sub={(e) => [e.event_date + (e.end_date && e.end_date !== e.event_date ? ' → ' + e.end_date : ''), e.event_time, e.place].filter(Boolean).join(' • ')}
+      sub={(e) => [e.event_date + (e.end_date && e.end_date !== e.event_date ? ' → ' + e.end_date : ''), (e.event_time ? '⏳ ' + e.event_time : '⚠️ بدون ميعاد (العداد مش دقيق)'), e.place].filter(Boolean).join(' • ')}
       sort={(a, b) => {
         const au = (a.end_date || a.event_date) >= today
         const bu = (b.end_date || b.event_date) >= today
@@ -35,7 +35,7 @@ export function EventsTab() {
         { name: 'kind', label: 'النوع', type: 'select', options: opt(EK), def: 'meeting' },
         { name: 'event_date', label: 'التاريخ', type: 'date', required: true },
         { name: 'end_date', label: 'حتى تاريخ (إن زاد عن يوم)', type: 'date' },
-        { name: 'event_time', label: 'الميعاد', ph: '٦ مساءً' },
+        { name: 'event_time', label: '⏳ ميعاد البداية (بيشغّل العداد التنازلي)', type: 'time', hint: 'اختار الساعة (مثلاً 18:00) وهيظهر عداد تنازلي للفعالية في الرئيسية وصفحة الفعاليات. من غير ميعاد العداد بيعد لبداية اليوم بس.' },
         { name: 'place', label: 'المكان' },
         { name: 'place_en', label: 'المكان بالإنجليزي (اختياري)' },
         { name: 'details', label: 'تفاصيل', type: 'textarea' },

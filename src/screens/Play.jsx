@@ -1,3 +1,5 @@
+import { Cd } from '../components/Countdown.jsx'
+import { startsAtOf } from '../components/Countdown.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { isConfigured, supabase } from '../lib/supabase.js'
@@ -130,6 +132,7 @@ export function Poll({ onBack }) {
             <p className="h3" style={{ margin: 0 }}>{poll.question}</p>
             <span className={`tag ${open ? '' : 'off'}`}>{open ? t('pollOpen') : t('pollClosed')}</span>
           </div>
+          {open && poll.closes_at && <p style={{ margin: '4px 0 0' }}><Cd to={poll.closes_at} k="polls" pre="التصويت يقفل بعد" /></p>}
           {poll.description && <p className="small muted" style={{ marginTop: 6 }}>{poll.description}</p>}
           <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
             {poll.options.map((o) => {
@@ -254,6 +257,7 @@ function CompCard({ c }) {
               <span className="small">
                 <b>{t('compDeadline')}:</b> {new Date(c.deadline).toLocaleDateString('ar-EG')}
                 {left !== null && ` (${left === 0 ? t('today') : t('daysLeft').replace('{n}', ar(left))})`}
+                {left !== null && <> <Cd to={startsAtOf(c.deadline, '23:59')?.ts} k="competitions" pre="تقفل بعد" /></>}
               </span>
             )}
           </div>

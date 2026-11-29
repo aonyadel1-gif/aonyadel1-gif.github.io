@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import Countdown from '../components/Countdown.jsx'
+import { useCdOn, occasionTarget } from '../lib/countdowns.js'
+import Countdown, { BigCountdown, Cd } from '../components/Countdown.jsx'
 import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
 import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
@@ -237,6 +238,7 @@ function StaffReminders({ onOpen }) {
       {due.map((d) => (
         <button key={d.id} type="button" className="card" style={{ padding: 14, textAlign: 'start', width: '100%', border: '1px solid var(--gold, #d4af5a)' }} onClick={() => onOpen?.('training')}>
           <b className="small">⏰ {d.assignment ? 'تسليم' : 'تدريب'}: {d.title}</b>
+          <div><Cd to={d.due_at} k="deadlines" pre="باقي" /></div>
           <div className="small muted">آخر معاد {new Date(d.due_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })}</div>
         </button>
       ))}
@@ -366,6 +368,37 @@ function MemberPosters({ onNotify }) {
   )
 }
 
+function CdExtras({ onOpen }) {
+  const onOcc = useCdOn('occasions')
+  const onBd = useCdOn('birthdays')
+  const [occ, setOcc] = useState([])
+  const [bd, setBd] = useState([])
+  useEffect(() => {
+    if (!isConfigured || !supabase) return
+    supabase.from('occasions').select('*').eq('enabled', true).then((r) => setOcc(r.data || []), () => {})
+    supabase.rpc('birthdays_upcoming', { p_limit: 2 }).then((r) => setBd(r.data || []), () => {})
+  }, [])
+  const list = onOcc ? occ.map((o) => ({ o, st: occasionTarget(o) })).filter((x) => x.st && x.st.ts > Date.now()).sort((a, b) => a.st.ts - b.st.ts).slice(0, 3) : []
+  const bds = onBd ? bd.filter((x) => x.days_left > 0 && x.days_left <= 30).slice(0, 1) : []
+  if (!list.length && !bds.length) return null
+  return (
+    <section className="stack gap8">
+      {list.map(({ o, st }) => (
+        <div key={o.id} className="card row between" style={{ padding: 14, alignItems: 'center' }}>
+          <b>{o.emoji || '🎉'} {o.title}</b>
+          <Cd to={st.ts} k="occasions" pre="باقي" />
+        </div>
+      ))}
+      {bds.map((b) => (
+        <div key={b.first_name + b.on_date} className="card row between" style={{ padding: 14, alignItems: 'center' }} role="button" onClick={() => onOpen('birthdays')}>
+          <b>🎂 عيد ميلاد {b.first_name}</b>
+          <span className="small" style={{ color: 'var(--gold-text)', fontWeight: 700 }}>⏳ باقي {b.days_left} يوم</span>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 function AttBanner({ onOpen }) {
   const [rows, setRows] = useState([])
   useEffect(() => {
@@ -378,6 +411,7 @@ function AttBanner({ onOpen }) {
       <div>
         <p className="eyebrow" style={{ margin: 0 }}>تسجيل الحضور مفتوح</p>
         <p className="h3" style={{ margin: '4px 0 0' }}>{rows[0].title}</p>
+        <Cd to={rows[0].open_until} k="attendance" pre="يقفل بعد" />
       </div>
       <button type="button" className="btn btn-p btn-sm" onClick={(e) => { e.stopPropagation(); onOpen('attendance') }}>أنا حاضر ✋</button>
     </section>
@@ -549,6 +583,8 @@ export default function Home({ onOpen, onNotify }) {
 
         <AttBanner onOpen={onOpen} />
 
+        <CdExtras onOpen={onOpen} />
+
         <section className="reveal d2">
           <div className="row between" style={{ marginBottom: 12 }}>
             <p className="h3" style={{ margin: 0 }}>{t('upcoming')}</p>
@@ -559,6 +595,9 @@ export default function Home({ onOpen, onNotify }) {
           {events.state === 'loading' && <Skeleton rows={2} />}
           {events.state === 'error' && <ErrorState text={t('loadError')} onRetry={() => location.reload()} retryLabel={t('retry')} />}
           {events.state === 'ok' && events.data.length === 0 && <EmptyState text={t('empty')} />}
+          {events.state === 'ok' && events.data.length > 0 && (
+            <div style={{ marginBottom: 12 }}>{(() => { const n = events.data.find((x) => x.kind === 'meeting') || events.data[0]; return <BigCountdown date={n.date} time={n.time} title={n.title} /> })()}</div>
+          )}
           {events.state === 'ok' && events.data.length > 0 && (
             <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 4 }}>
               {events.data.map((e) => (

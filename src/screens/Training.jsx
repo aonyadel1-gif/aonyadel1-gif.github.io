@@ -1,3 +1,4 @@
+import { Cd } from '../components/Countdown.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
@@ -122,6 +123,7 @@ export default function Training({ onBack }) {
               <article key={it.id} className="card stack gap8" style={{ padding: 16 }}>
                 <h3 className="h3" style={{ margin: 0 }}>{it.title}</h3>
                 {(it.opens_at || it.due_at) && <p className="small muted" style={{ margin: 0 }}>{it.opens_at ? 'فتح: ' + fmt(it.opens_at) : ''}{it.opens_at && it.due_at ? ' · ' : ''}{it.due_at ? 'آخر معاد: ' + fmt(it.due_at) : ''}</p>}
+                {it.due_at && <Cd to={it.due_at} k="deadlines" pre="باقي على التسليم" />}
                 {it.image && <img src={pubUrl(it.image)} alt="" style={{ width: '100%', borderRadius: 12 }} loading="lazy" />}
                 {it.body && <p style={{ margin: 0, lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>{it.body}</p>}
                 {/^https?:\/\//i.test(it.link || '') && (

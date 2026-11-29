@@ -1,3 +1,4 @@
+import { Cd } from '../components/Countdown.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
@@ -23,7 +24,7 @@ function OpenCard({ s, onDone }) {
     <div className="card stack gap8" style={{ padding: 14, borderColor: 'var(--gold)' }}>
       <div className="row between" style={{ alignItems: 'center' }}>
         <b>{s.title}</b>
-        <span className="small muted">{KIND[s.kind] || 'فعالية'} · باقي {mins} د</span>
+        <span className="small muted">{KIND[s.kind] || 'فعالية'} · <Cd to={s.open_until} k="attendance" pre="يقفل بعد" style={{ color: 'inherit' }} /></span>
       </div>
       {s.status === 'present' ? (
         <div className="small" style={{ color: 'var(--ok, #1e8449)' }}>✅ تم تسجيل حضورك. شكراً!</div>
