@@ -28,6 +28,7 @@ export function MembersProvider({ children }) {
   const [urls, setUrls] = useState({})
   const [pending, setPending] = useState(() => new Set())
   const [devReqs, setDevReqs] = useState([])
+  const [linked, setLinked] = useState(() => new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -45,6 +46,8 @@ export function MembersProvider({ children }) {
     setAll(mem.filter((m) => !m.graduated_year))
     const rq = await supabase.rpc('staff_entry_requests')
     setPending(new Set(rq.data || []))
+    const lk = await supabase.rpc('staff_linked_members')
+    setLinked(new Set(lk.data || []))
     const dv = await supabase.rpc('staff_device_requests')
     setDevReqs(dv.data || [])
     const n = await supabase.from('notes').select('*').order('created_at', { ascending: false }).limit(5000)
@@ -64,7 +67,7 @@ export function MembersProvider({ children }) {
     reload()
   }, [reload])
 
-  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending, devReqs }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending, devReqs, linked }}>{children}</Ctx.Provider>
 }
 
 function Ava({ m, size = 44 }) {
@@ -166,7 +169,7 @@ function Details({ m, onClose }) {
 }
 
 export function MemberCard({ m }) {
-  const { reload, notes, pending } = useMembers()
+  const { reload, notes, pending, linked } = useMembers()
   const [dlg, setDlg] = useState(null)
   const nc = notes.filter((n) => n.member_id === m.id).length
 
@@ -212,13 +215,19 @@ export function MemberCard({ m }) {
           <Btn onClick={() => setDlg('d')}>👁️ تفاصيل</Btn>
           <Btn onClick={() => setDlg('e')}>تعديل</Btn>
           <Btn onClick={() => setDlg('n')}>📝 متابعة{nc ? ` (${nc})` : ''}</Btn>
+          {linked.has(m.id) && <Btn onClick={async () => {
+            if (!(await ask(`فك ربط جهاز ${m.full_name}؟ الجهاز بس هيتفصل. العضو وكل بياناته بتفضل زي ما هي، وتقدر تدخل من أي جهاز بالاسم والرقم.`))) return
+            const { error } = await supabase.rpc('staff_release_device', { p_id: m.id })
+            if (error) return window.alert(error.message)
+            reload()
+          }}>{pending.has(m.id) ? 'إلغاء الطلب (من غير حذف العضو)' : 'فك ربط الجهاز'}</Btn>}
           <Btn onClick={async () => {
-            if (!(await ask(`حذف ${m.full_name} نهائياً؟`))) return
+            if (!(await ask(`حذف العضو ${m.full_name} نهائياً بكل بياناته وتسجيله؟ ده مش إلغاء طلب، ومفيش رجوع فيه. لإلغاء الطلب بس استخدم "إلغاء الطلب" أو "فك ربط الجهاز".`))) return
             const { error } = await supabase.from('members').delete().eq('id', m.id)
             if (error) return window.alert(error.message)
             if (m.photo_path) await supabase.storage.from('member-photos').remove([m.photo_path])
             reload()
-          }}>حذف</Btn>
+          }}>حذف العضو نهائياً</Btn>
         </div>
       </div>
       {dlg === 'd' && <Details m={m} onClose={() => setDlg(null)} />}
