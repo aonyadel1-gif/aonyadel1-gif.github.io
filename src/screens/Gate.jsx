@@ -4,6 +4,8 @@ import { useMe, memberEnter } from '../lib/member.js'
 import { Logo } from '../components/ui.jsx'
 import { FAMILY_GROUPS } from '../lib/groups.js'
 import { Editor, missingRequired } from './Profile.jsx'
+import { supabase } from '../lib/supabase.js'
+import { adminPasswordLogin } from '../lib/data.js'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
 
 const Join = lazy(() => import('./Join.jsx'))
@@ -59,6 +61,88 @@ export function ReviewCard({ name, year, onRefresh, onSignOut }) {
   )
 }
 
+function ServantAuth({ onBack }) {
+  const [tab, setTab] = useState('login')
+  const [f, setF] = useState({ name: '', phone: '', email: '', password: '' })
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [done, setDone] = useState(false)
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const EM = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+  async function login(e) {
+    e.preventDefault()
+    setBusy(true)
+    setMsg('')
+    try {
+      await adminPasswordLogin(f.email.trim(), f.password)
+    } catch (er) {
+      setMsg(er && er.message === 'not-staff' ? 'حسابك بانتظار موافقة الأمين، أو غير مفعّل.' : 'البريد أو كلمة السر غير صحيحة')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function register(e) {
+    e.preventDefault()
+    if (f.name.trim().length < 3) return setMsg('اكتب اسمك بالكامل')
+    if (!PHONE_RE.test(f.phone)) return setMsg('اكتب رقم الموبايل كامل (11 رقم)')
+    if (!EM.test(f.email.trim())) return setMsg('اكتب بريداً صحيحاً')
+    if (f.password.length < 8) return setMsg('كلمة السر 8 أحرف على الأقل')
+    setBusy(true)
+    setMsg('')
+    try {
+      const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password })
+      if (error) throw error
+      if (!data.session) {
+        // التأكيد بالبريد مفعّل: لازم يؤكد بريده أولاً ثم يسجل دخوله
+        setMsg('أرسلنا رابط تأكيد على بريدك. أكّده ثم ارجع وسجّل الدخول لإرسال طلبك.')
+        return
+      }
+      const { data: r, error: re } = await supabase.rpc('servant_request', { p_name: f.name.trim(), p_phone: f.phone, p_email: f.email.trim() })
+      if (re) throw re
+      await supabase.auth.signOut()
+      if (r === 'ok' || r === 'exists') setDone(true)
+      else if (r === 'already_staff') setMsg('هذا البريد أمين بالفعل. استخدم تسجيل الدخول.')
+      else setMsg('تعذر إرسال الطلب، راجع بياناتك وحاول مرة أخرى')
+    } catch (er) {
+      setMsg(/registered|exists/i.test(er?.message || '') ? 'هذا البريد مسجل من قبل. استخدم تسجيل الدخول.' : 'تعذر التسجيل، حاول مرة أخرى')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Shell>
+      {done ? (
+        <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+          <p className="h3" style={{ margin: '0 0 8px' }}>تم استلام طلبك</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>طلبك بانتظار موافقة أمين الأسرة. لن تُفتح لك أي صلاحيات قبل الموافقة.</p>
+          <button className="btn btn-p" type="button" style={{ marginTop: 14 }} onClick={onBack}>رجوع</button>
+        </div>
+      ) : (
+        <form className="stack gap12" onSubmit={tab === 'login' ? login : register} noValidate>
+          <div className="row gap8">
+            <button type="button" className={`btn btn-sm ${tab === 'login' ? 'btn-p' : 'btn-d'}`} onClick={() => { setTab('login'); setMsg('') }}>دخول الخدام</button>
+            <button type="button" className={`btn btn-sm ${tab === 'reg' ? 'btn-p' : 'btn-d'}`} onClick={() => { setTab('reg'); setMsg('') }}>تسجيل خادم جديد</button>
+          </div>
+          {tab === 'reg' && (
+            <>
+              <input className="input" value={f.name} onChange={set('name')} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" />
+              <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={f.phone} onChange={set('phone')} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
+            </>
+          )}
+          <input className="input" type="email" dir="ltr" autoComplete="username" value={f.email} onChange={set('email')} placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />
+          <input className="input" type="password" dir="ltr" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} placeholder="كلمة السر" aria-label="كلمة السر" />
+          {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
+          <button className="btn btn-p" type="submit" disabled={busy}>{tab === 'login' ? 'دخول' : 'إرسال الطلب'}</button>
+          <button className="btn btn-ghost" type="button" onClick={onBack}>رجوع</button>
+        </form>
+      )}
+    </Shell>
+  )
+}
+
 export default function Gate({ children }) {
   const { isAdmin, signOut, t } = useStore()
   const { loading, me, error, reload } = useMe()
@@ -102,6 +186,8 @@ export default function Gate({ children }) {
     return <ReviewCard name={String(me.full_name || '').split(' ')[0]} year={me.year} onRefresh={reload} onSignOut={signOut} />
   }
 
+  if (mode === 'servant') return <ServantAuth onBack={() => setMode('link')} />
+
   if (mode === 'register') {
     return (
       <div className="shell">
@@ -143,6 +229,7 @@ export default function Gate({ children }) {
         {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
         <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
         <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
+        <button className="btn btn-d" type="button" onClick={() => setMode('servant')}>أنا خادم: دخول / تسجيل</button>
         <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
       </form>
     </Shell>

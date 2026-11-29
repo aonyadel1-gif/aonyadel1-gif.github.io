@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { isConfigured } from '../lib/supabase.js'
-import { demo, submitPrayer } from '../lib/data.js'
+import { demo, submitPrayer, submitSuggestion } from '../lib/data.js'
 import { Icon, Skeleton } from '../components/ui.jsx'
 import { Head, List, useData } from './Main.jsx'
 import { useMe } from '../lib/member.js'
@@ -258,9 +258,6 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
             {t('view')}
           </button>
         </Row>
-        <Row label="موقع الأسرة">
-          <button type="button" className="btn btn-d btn-sm" onClick={() => onOpen?.('site')}>{t('view')}</button>
-        </Row>
         <Row label="شروط الاستخدام">
           <button type="button" className="btn btn-d btn-sm" onClick={() => onOpen?.('terms')}>{t('view')}</button>
         </Row>
@@ -285,23 +282,32 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
 // الطلبات بتوصل للأمين بس (RLS: insert للكل، select للأمين).
 export function Prayers({ onBack, onNotify }) {
   const { t } = useStore()
+  const [mode, setMode] = useState('pray') // pray | idea
   const [body, setBody] = useState('')
   const [name, setName] = useState('')
   const [anon, setAnon] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const idea = mode === 'idea'
+
+  function pick(m) {
+    setMode(m)
+    setBody('')
+    setError('')
+  }
 
   async function send(e) {
     e.preventDefault()
-    if (body.trim().length < 3) return setError(t('اكتب طلبك (٣ حروف على الأقل)'))
+    if (body.trim().length < 3) return setError(t(idea ? 'اكتب اقتراحك (٣ حروف على الأقل)' : 'اكتب طلبك (٣ حروف على الأقل)'))
     if (body.length > 1500) return setError(t('الطلب طويل قليلاً، اختصره'))
     setBusy(true)
     setError('')
     try {
-      await submitPrayer({ body, name: name.trim(), anonymous: anon })
+      if (idea) await submitSuggestion({ body })
+      else await submitPrayer({ body, name: name.trim(), anonymous: anon })
       setBody('')
       setName('')
-      onNotify?.(t('وصل طلبك للأمين'))
+      onNotify?.(t(idea ? 'وصل اقتراحك للأمين' : 'وصل طلبك للأمين'))
     } catch {
       setError(t('loadError'))
     } finally {
@@ -311,7 +317,15 @@ export function Prayers({ onBack, onNotify }) {
 
   return (
     <div className="scroll">
-      <Head onBack={onBack} eyebrow={t('prayerTitle')} title={t('prayerTab')} />
+      <Head onBack={onBack} eyebrow={t('prayerTitle')} title={t('prayers')} />
+      <div className="row gap8 reveal" style={{ marginBottom: 14 }}>
+        <button type="button" className={`btn btn-sm ${!idea ? 'btn-p' : 'btn-d'}`} aria-pressed={!idea} onClick={() => pick('pray')}>
+          <Icon name="pray" size="sm" /> {t('prayerTab')}
+        </button>
+        <button type="button" className={`btn btn-sm ${idea ? 'btn-p' : 'btn-d'}`} aria-pressed={idea} onClick={() => pick('idea')}>
+          <Icon name="sparkle" size="sm" /> {t('suggestTab')}
+        </button>
+      </div>
       <form className="stack gap16" onSubmit={send} noValidate>
         <div className="field reveal d1">
           <textarea
@@ -319,27 +333,29 @@ export function Prayers({ onBack, onNotify }) {
             rows={5}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder={t('prayerPlaceholder')}
+            placeholder={idea ? t('اكتب اقتراحك للأسرة هنا') : t('prayerPlaceholder')}
             style={{ resize: 'vertical', lineHeight: 1.8 }}
-            aria-label={t('prayerTab')}
+            aria-label={idea ? t('suggestTab') : t('prayerTab')}
           />
           <p className="small muted" style={{ margin: '6px 0 0', textAlign: 'end' }} dir="ltr">
             {1500 - body.length}
           </p>
         </div>
-        {!anon && (
+        {!idea && !anon && (
           <div className="field reveal d1">
             <label className="label" htmlFor="pr-name">{t('fullName')}</label>
             <input id="pr-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
         )}
-        <label className="row gap12 reveal d2" style={{ cursor: 'pointer' }}>
-          <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} style={{ accentColor: 'var(--gold)', width: 20, height: 20 }} />
-          <span>{t('anonymous')}</span>
-        </label>
+        {!idea && (
+          <label className="row gap12 reveal d2" style={{ cursor: 'pointer' }}>
+            <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} style={{ accentColor: 'var(--gold)', width: 20, height: 20 }} />
+            <span>{t('anonymous')}</span>
+          </label>
+        )}
         {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0 }} role="alert">{error}</p>}
-        <button className="btn btn-p reveal d3" type="submit" disabled={busy}>{t('sendRequest')}</button>
-        <p className="small muted" style={{ margin: 0 }}>{t('prayerNote')}</p>
+        <button className="btn btn-p reveal d3" type="submit" disabled={busy}>{idea ? t('أرسل الاقتراح') : t('sendRequest')}</button>
+        <p className="small muted" style={{ margin: 0 }}>{idea ? t('الاقتراحات بلا أسماء، ولن يعرف أحد من أنت') : t('prayerNote')}</p>
       </form>
     </div>
   )

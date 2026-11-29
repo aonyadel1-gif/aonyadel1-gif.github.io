@@ -213,7 +213,6 @@ const compClosed = (c) => c.status === 'closed' || (c.deadline && until(c.deadli
 
 function CompCard({ c }) {
   const { t } = useStore()
-  const [full, setFull] = useState(false)
   const closed = compClosed(c)
   const left = c.deadline && !closed ? until(c.deadline) : null
   const desc = c.description || ''
@@ -235,14 +234,9 @@ function CompCard({ c }) {
         <p className="h3" style={{ margin: 0 }}>{c.title}</p>
         {desc && (
           <>
-            <p className="small muted" style={{ margin: '6px 0 0', ...(full ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
+            <p className="small muted" style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.9 }}>
               {desc}
             </p>
-            {desc.length > 120 && (
-              <button type="button" className="btn btn-soft btn-sm" style={{ marginTop: 6 }} onClick={() => setFull(!full)}>
-                {full ? t('showLess') : t('readMore')}
-              </button>
-            )}
           </>
         )}
         {(c.prize || c.deadline) && (
@@ -311,14 +305,11 @@ export function Competitions({ onBack }) {
       ) : status === 'ok' && !rows.length ? (
         <p className="muted small">{t('compsFilterEmpty')}</p>
       ) : (
-        <List
-          status={status}
-          data={rows}
-          onRetry={reload}
-          empty={t('empty')}
-          icon="quiz"
-          render={(c) => <CompCard c={c} />}
-        />
+        status === 'loading' ? <p className="muted small">…</p> : (
+          <div className="stack gap12">
+            {rows.map((c) => <CompCard key={c.id} c={c} />)}
+          </div>
+        )
       )}
     </div>
   )

@@ -49,6 +49,14 @@ export async function submitPrayer({ body, name, anonymous }) {
   return { ok: true, demo: false }
 }
 
+// الاقتراحات: جدول suggestions (body فقط، بدون اسم)
+export async function submitSuggestion({ body }) {
+  if (!isConfigured || !supabase) return { ok: true, demo: true }
+  const { error } = await supabase.from('suggestions').insert({ body: body.trim() })
+  if (error) throw error
+  return { ok: true, demo: false }
+}
+
 // تحويل صف جدول events (event_date, event_time, place) لشكل الكارت
 export function eventFromRow(r) {
   const day = new Date(r.event_date).toLocaleDateString('ar-EG', { weekday: 'long' })

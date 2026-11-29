@@ -6,7 +6,6 @@ import { Icon, Logo, Skeleton, Toast } from './components/ui.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
 import { startMemberSession } from './lib/data.js'
 import Home from './screens/Home.jsx'
-import SiteScreen from './screens/Site.jsx'
 import { PrivacyPage, TermsPage } from './screens/Legal.jsx'
 import Gate from './screens/Gate.jsx'
 
@@ -27,7 +26,6 @@ const About = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default
 const First = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.First })))
 const Contact = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Contact })))
 const Gallery = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Gallery })))
-const Hymn = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Hymn })))
 const Poll = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Poll })))
 const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Competitions })))
 const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
@@ -76,7 +74,7 @@ function Onboarding({ onDone }) {
 }
 
 function AppInner() {
-  const { t, S, isMember, isAdmin, ready, isConfigured } = useStore()
+  const { t, S, session, isMember, isAdmin, ready, isConfigured } = useStore()
   const [tab, setTab] = useState('home')
   const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
   const [authStep, setAuthStep] = useState('welcome')
@@ -85,13 +83,17 @@ function AppInner() {
   const [email, setEmail] = useState('')
   const [sheet, setSheet] = useState(false)
   const [toast, setToast] = useState(null)
-  const [showOnb, setShowOnb] = useState(() => {
+  const onbKey = 'ava_onb_' + (session?.user?.id || 'x')
+  const [showOnb, setShowOnb] = useState(false)
+  // الجولة تظهر لكل عضو عند أول دخول له على الجهاز
+  useEffect(() => {
+    if (!isMember || !session?.user?.id) return
     try {
-      return !localStorage.getItem('ava_onb')
+      setShowOnb(!localStorage.getItem(onbKey))
     } catch {
-      return false
+      setShowOnb(false)
     }
-  })
+  }, [isMember, session?.user?.id, onbKey])
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
@@ -210,7 +212,7 @@ function AppInner() {
         onOpen={push}
         onWelcome={() => {
           try {
-            localStorage.removeItem('ava_onb')
+            localStorage.removeItem(onbKey)
           } catch {
             /* مفيش تخزين */
           }
@@ -218,7 +220,6 @@ function AppInner() {
         }}
       />
     )
-  else if (current === 'site') screen = <SiteScreen onBack={back} onNotify={notify} />
   else if (current === 'terms') screen = <TermsPage onBack={back} />
   else if (current === 'privacy') screen = <PrivacyPage onBack={back} />
   else if (current === 'search') screen = <Search onBack={back} />
@@ -232,7 +233,6 @@ function AppInner() {
   else if (current === 'first') screen = <First onBack={back} onJoin={() => go({ tab: 'join', stack: [] })} />
   else if (current === 'contact') screen = <Contact onBack={back} onNotify={notify} />
   else if (current === 'gallery') screen = <Gallery onBack={back} />
-  else if (current === 'hymn') screen = <Hymn onBack={back} />
   else if (current === 'poll') screen = <Poll onBack={back} />
   else if (current === 'comps') screen = <Competitions onBack={back} />
   else if (current === 'exam') screen = <Exam onBack={back} />
@@ -282,12 +282,8 @@ function AppInner() {
             <div className="sheet-grip" />
             <div className="more-title">{t('more')}</div>
             <div className="more-grid">
-            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'assistant'] }, true)}>
-              <span className="more-ic"><Icon name="question" /></span>
-                <span className="more-lb">{t('مساعد الأسرة')}</span>
-            </button>
             <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'prayers'] }, true)}>
-              <span className="more-ic"><Icon name="pray" /></span>
+              <span className="more-ic"><Icon name="prayerbox" /></span>
                 <span className="more-lb">{t('prayers')}</span>
             </button>
             <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'events'] }, true)}>
@@ -326,12 +322,6 @@ function AppInner() {
                 <span className="more-lb">{t('gallery')}</span>
               </button>
             )}
-            {S.hide_hymn !== '1' && (
-              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'hymn'] }, true)}>
-                <span className="more-ic"><Icon name="play" /></span>
-                <span className="more-lb">{t('hymn')}</span>
-              </button>
-            )}
             {S.hide_contact !== '1' && (
               <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'contact'] }, true)}>
                 <span className="more-ic"><Icon name="bell" /></span>
@@ -360,12 +350,6 @@ function AppInner() {
               <span className="more-ic"><Icon name="user" /></span>
                 <span className="more-lb">{t('account')}</span>
             </button>
-            {isAdmin && (
-              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'adminPanel'] }, true)}>
-                <span className="more-ic"><Icon name="lock" /></span>
-                <span className="more-lb">لوحة الأمين</span>
-              </button>
-            )}
           </div>
           </div>
         </>
@@ -375,7 +359,7 @@ function AppInner() {
         <Onboarding
           onDone={() => {
             try {
-              localStorage.setItem('ava_onb', '1')
+              localStorage.setItem(onbKey, '1')
             } catch {
               /* تجاهل */
             }

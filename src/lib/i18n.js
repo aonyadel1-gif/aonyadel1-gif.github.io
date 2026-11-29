@@ -5,7 +5,7 @@ const dict = {
   ar: {
     // التنقل
     home: 'الرئيسية',
-    quiz: 'المسابقات',
+    quiz: 'سؤال اليوم',
     join: 'التسجيل',
     library: 'المكتبة',
     archive: 'الأرشيف',
@@ -105,7 +105,7 @@ const dict = {
     seeAll: 'الكل',
     birthdayToday: 'عيد ميلاد اليوم',
     // المسابقات والتسجيل والأرشيف والمكتبة
-    quizTitle: 'المسابقات',
+    quizTitle: 'سؤال اليوم',
     joinTitle: 'التسجيل',
     archiveTitle: 'الأرشيف',
     libraryTitle: 'المكتبة',
@@ -251,7 +251,7 @@ const dict = {
     adminPanelText: 'نفس الصفحة الحالية بكل أقسامها ووظائفها. تُغلق الجلسة تلقائياً بعد ١٠ دقائق من عدم النشاط.',
     openFullPanel: 'فتح لوحة الأمين كاملة',
     birthdays: 'الأعياد',
-    prayers: 'الصلوات',
+    prayers: 'الصلاة والاقتراحات',
     searchPlaceholder: 'ابحث في الفعاليات والمكتبة…',
     // سؤال اليوم
     dqEmpty: 'سؤال اليوم لم يُنشر بعد. عد بعد قليل، ففي كل يوم سؤال جديد.',
@@ -282,7 +282,7 @@ const dict = {
   },
   en: {
     home: 'Home',
-    quiz: 'Quiz',
+    quiz: 'Daily question',
     join: 'Join',
     library: 'Library',
     archive: 'Archive',
@@ -378,7 +378,7 @@ const dict = {
     upcoming: 'Upcoming events',
     seeAll: 'See all',
     birthdayToday: 'Birthday today',
-    quizTitle: 'Quiz',
+    quizTitle: 'Daily question',
     joinTitle: 'Join',
     archiveTitle: 'Archive',
     libraryTitle: 'Library',
@@ -520,7 +520,7 @@ const dict = {
     adminPanelText: 'The same current admin page with all its sections. The session locks after 10 minutes of inactivity.',
     openFullPanel: 'Open the full admin panel',
     birthdays: 'Birthdays',
-    prayers: 'Prayers',
+    prayers: 'Prayers & suggestions',
     searchPlaceholder: 'Search events and library…',
     dqEmpty: "Today's question is not out yet. Check back later, there is a new question every day.",
     dqKindTf: 'True or false?',

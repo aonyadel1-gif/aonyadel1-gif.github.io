@@ -35,7 +35,7 @@ export function useSettings() {
   return { S, save, error, loading }
 }
 
-const HIDE_ITEMS = [['about', 'عن الأسرة'], ['servants', 'الخدام'], ['rules', 'القواعد'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['gallery', 'الصور'], ['join', 'تسجيل عضو'], ['voice', 'صلاة واقتراحات'], ['contact', 'تواصل'], ['first', 'أول مرة؟'], ['audio', 'مكتبة الصوتيات'], ['resources', 'المكتبة'], ['bday', '🎂 بوستر أعياد الميلاد'], ['forms', '📝 النماذج'], ['hymn', 'الترنيمة 🎵']]
+const HIDE_ITEMS = [['about', 'عن الأسرة'], ['servants', 'الخدام'], ['rules', 'القواعد'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['gallery', 'الصور'], ['join', 'تسجيل عضو'], ['voice', 'صلاة واقتراحات'], ['contact', 'تواصل'], ['first', 'أول مرة؟'], ['audio', 'مكتبة الصوتيات'], ['resources', 'المكتبة'], ['bday', '🎂 بوستر أعياد الميلاد'], ['forms', '📝 النماذج'], ]
 
 function Section({ title, children, hint }) {
   return (
@@ -716,3 +716,37 @@ function BpInner() {
   )
 }
 export const BirthdayPostersTab = BpInner
+
+// طلبات تسجيل الخدام: الأمين يقبل / يرفض / يعطّل / يحذف. القبول يعطي صلاحية أمين كاملة.
+const SV_ST = { pending: 'بانتظار القبول', accepted: 'مقبول', rejected: 'مرفوض', disabled: 'معطّل' }
+export function ServantsTab() {
+  const { rows, reload, loading, error } = useTable('staff_requests')
+  const [busy, setBusy] = useState('')
+  async function act(r, action, msg) {
+    if (!(await ask(msg))) return
+    setBusy(r.id)
+    const { data, error: er } = await supabase.rpc('servant_decide', { p_id: r.id, p_action: action })
+    setBusy('')
+    if (er || data !== 'ok') return window.alert('تعذر التنفيذ: ' + (er ? er.message : data))
+    reload()
+  }
+  return (
+    <div className="stack gap12">
+      <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+        الخادم يسجل بنفسه ببريده وكلمة سر ويبقى بلا أي صلاحية حتى تقبله. انتبه: القبول يعطيه صلاحية أمين كاملة (كل أقسام اللوحة).
+      </p>
+      <Loading loading={loading} error={error} />
+      {rows.map((r) => (
+        <Item key={r.id} title={r.full_name} tag={<Tag tone={r.status === 'accepted' ? 'ok' : r.status === 'pending' ? undefined : 'bad'}>{SV_ST[r.status] || r.status}</Tag>}
+          sub={<span dir="ltr">{r.email} · {r.phone}</span>}
+          actions={<>
+            {r.status !== 'accepted' && <Btn kind="p" disabled={busy === r.id} onClick={() => act(r, 'accept', `قبول ${r.full_name} كأمين بصلاحية كاملة؟`)}>قبول</Btn>}
+            {r.status === 'pending' && <Btn disabled={busy === r.id} onClick={() => act(r, 'reject', `رفض ${r.full_name}؟`)}>رفض</Btn>}
+            {r.status === 'accepted' && <Btn disabled={busy === r.id} onClick={() => act(r, 'disable', `تعطيل ${r.full_name}؟`)}>تعطيل</Btn>}
+            <Btn disabled={busy === r.id} onClick={() => act(r, 'remove', `حذف ${r.full_name} نهائياً؟`)}>حذف</Btn>
+          </>} />
+      ))}
+      {!loading && !rows.length && <p className="small muted">لا توجد طلبات.</p>}
+    </div>
+  )
+}

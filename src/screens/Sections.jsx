@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { Icon } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
 import {
-  RULES, SERVANTS, GALLERY, COVER, FATHER, MARINA, SECRETARY, HYMN_MP3,
+  RULES, SERVANTS, GALLERY, COVER, FATHER, MARINA, SECRETARY,
   oldMedia, GROUP_MAIN, FAMILY_PHONE, PRIEST_PHONE, FACEBOOK,
 } from '../lib/sections.js'
 import { customSections } from '../lib/settings.js'
@@ -294,36 +294,6 @@ export function Gallery({ onBack }) {
           </span>
         </div>
       )}
-    </div>
-  )
-}
-
-/* ---------- ترنيمة الأسرة ---------- */
-export function Hymn({ onBack }) {
-  const { t } = useStore()
-  const elRef = useRef(null)
-  const [playing, setPlaying] = useState(false)
-  const toggle = () => {
-    if (!elRef.current) {
-      elRef.current = new window.Audio(oldMedia(HYMN_MP3))
-      elRef.current.onended = () => setPlaying(false)
-    }
-    if (playing) {
-      elRef.current.pause()
-      setPlaying(false)
-    } else {
-      elRef.current.play().catch(() => {})
-      setPlaying(true)
-    }
-  }
-  return (
-    <div className="scroll">
-      <Head eyebrow={t('hymnTitle')} title={t('hymnTitle')} onBack={onBack} />
-      <div className="card" style={{ padding: 24, textAlign: 'center' }}>
-        <button type="button" className={`btn ${playing ? 'btn-gold' : 'btn-soft'}`} onClick={toggle}>
-          <Icon name={playing ? 'pause' : 'play'} size="sm" /> {playing ? t('hymnStop') : t('hymnPlay')}
-        </button>
-      </div>
     </div>
   )
 }
