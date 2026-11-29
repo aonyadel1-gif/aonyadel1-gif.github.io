@@ -5,7 +5,6 @@ import { Logo } from '../components/ui.jsx'
 import { FAMILY_GROUPS } from '../lib/groups.js'
 import { Editor, missingRequired } from './Profile.jsx'
 import { supabase } from '../lib/supabase.js'
-import { adminPasswordLogin } from '../lib/data.js'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
 
 const Join = lazy(() => import('./Join.jsx'))
@@ -75,9 +74,19 @@ function ServantAuth({ onBack }) {
     setBusy(true)
     setMsg('')
     try {
-      await adminPasswordLogin(f.email.trim(), f.password)
-    } catch (er) {
-      setMsg(er && er.message === 'not-staff' ? 'حسابك بانتظار موافقة الأمين، أو غير مفعّل.' : 'البريد أو كلمة السر غير صحيحة')
+      const { data: au, error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
+      if (error) throw error
+      const { data: isStaff } = await supabase.rpc('is_staff')
+      if (isStaff === true) return
+      // ليس أميناً بعد: نسجل طلبه (إن لم يكن مسجلاً) ثم نخرجه، ولا تُفتح له أي صلاحية
+      const md = au?.user?.user_metadata || {}
+      if (md.sv_name && md.sv_phone) {
+        await supabase.rpc('servant_request', { p_name: md.sv_name, p_phone: md.sv_phone, p_email: f.email.trim() })
+      }
+      await supabase.auth.signOut()
+      setDone(true)
+    } catch {
+      setMsg('البريد أو كلمة السر غير صحيحة، أو لم تؤكد بريدك بعد')
     } finally {
       setBusy(false)
     }
@@ -92,7 +101,7 @@ function ServantAuth({ onBack }) {
     setBusy(true)
     setMsg('')
     try {
-      const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password })
+      const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: { sv_name: f.name.trim(), sv_phone: f.phone } } })
       if (error) throw error
       if (!data.session) {
         // التأكيد بالبريد مفعّل: لازم يؤكد بريده أولاً ثم يسجل دخوله
