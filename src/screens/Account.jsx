@@ -4,6 +4,7 @@ import { isConfigured } from '../lib/supabase.js'
 import { demo, submitPrayer } from '../lib/data.js'
 import { Icon, Skeleton } from '../components/ui.jsx'
 import { Head, List, useData } from './Main.jsx'
+import { useMe } from '../lib/member.js'
 import { pushSupported, pushState, pushEnable, pushDisable } from '../lib/push.js'
 
 function Row({ label, children }) {
@@ -18,7 +19,8 @@ function Row({ label, children }) {
 // ---------- حسابي ----------
 export function Account({ onBack, onSettings, onProfile, onNotify }) {
   const { t, session, signOut, isAdmin } = useStore()
-  const name = session?.user?.user_metadata?.full_name || t('أحمد سامي')
+  const { me } = useMe()
+  const name = me?.full_name || session?.user?.user_metadata?.full_name || ' '
   // TODO: الإعدادات دي بتتحفظ في جدول الأعضاء بعد ربط الحساب بالعضوية (my_member / link_my_member).
   const [prefs, setPrefs] = useState({ gov: false, phone: false, bday: true })
   const toggle = (k) => setPrefs((p) => ({ ...p, [k]: !p[k] }))

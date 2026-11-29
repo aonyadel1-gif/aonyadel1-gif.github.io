@@ -1,3 +1,4 @@
+import ScreenGuard from './components/ScreenGuard.jsx'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './lib/store.jsx'
 import Dock from './components/Dock.jsx'
@@ -387,6 +388,7 @@ export default function App() {
   if (!ready || !isMember) return <AppInner />
   return (
     <Gate>
+      <ScreenGuard />
       <AppInner />
     </Gate>
   )

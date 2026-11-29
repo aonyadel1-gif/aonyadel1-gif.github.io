@@ -115,7 +115,7 @@ function BirthdayPosters({ onNotify }) {
         if (error || !data?.length || !alive) return
         const withUrls = []
         for (const rw of data.filter((x) => x.photo_path)) {
-          const { data: s, error: se } = await supabase.storage.from('birthday-private').createSignedUrl(rw.photo_path, 600)
+          const { data: s, error: se } = await supabase.storage.from('birthday-private').createSignedUrl(rw.photo_path, 300)
           if (!se && s?.signedUrl) withUrls.push({ ...rw, url: s.signedUrl })
         }
         if (alive) setRows(withUrls)
@@ -158,7 +158,7 @@ function BirthdayPosters({ onNotify }) {
       <div style={{ display: 'grid', gap: 12 }}>
         {rows.map((rw, i) => (
           <div key={i} className="card" style={{ padding: 14 }}>
-            <img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" style={{ width: '100%', borderRadius: 12 }} />
+            <img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} />
             <b style={{ display: 'block', marginTop: 8 }}>🎂 {rw.full_name}</b>
             <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
             <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
@@ -185,7 +185,7 @@ function MemberPosters({ onNotify }) {
         if (error || !data?.length || !alive) return
         const withUrls = []
         for (const rw of data.filter((x) => x.image_path)) {
-          const { data: s2, error: se } = await supabase.storage.from('member-posters').createSignedUrl(rw.image_path, 600)
+          const { data: s2, error: se } = await supabase.storage.from('member-posters').createSignedUrl(rw.image_path, 300)
           if (!se && s2?.signedUrl) withUrls.push({ ...rw, url: s2.signedUrl })
         }
         if (alive) setRows(withUrls)
@@ -231,7 +231,7 @@ function MemberPosters({ onNotify }) {
       <div style={{ display: 'grid', gap: 12 }}>
         {rows.map((rw) => (
           <div key={rw.id} className="card" style={{ padding: 14 }}>
-            <img src={rw.url} alt={rw.caption || t('memberPosterTitle')} loading="lazy" style={{ width: '100%', borderRadius: 12 }} />
+            <img src={rw.url} alt={rw.caption || t('memberPosterTitle')} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} />
             {rw.caption ? <p className="small" style={{ whiteSpace: 'pre-line', margin: '8px 0' }}>{rw.caption}</p> : null}
             <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
               📤 {t('posterShare')}
