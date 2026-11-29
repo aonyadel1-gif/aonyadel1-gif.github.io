@@ -17,6 +17,7 @@ const Archive = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: 
 const Search = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Search })))
 const Join = lazy(() => import('./screens/Join.jsx'))
 const Profile = lazy(() => import('./screens/Profile.jsx'))
+const Training = lazy(() => import('./screens/Training.jsx'))
 const Account = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Account })))
 const Settings = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Settings })))
 const Prayers = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Prayers })))
@@ -247,6 +248,7 @@ function AppInner() {
   else if (current === 'profile') screen = <Profile onBack={back} onNotify={notify} />
   else if (current === 'account') screen = <Account onBack={back} onSettings={() => push('settings')} onProfile={() => push('profile')} onAdmin={() => push('adminPanel')} onNotify={notify} />
   else if (current === 'adminGate') screen = <AdminGate onBack={back} onDone={() => go({ stack: ['adminPanel'] }, true)} />
+  else if (current === 'training') screen = isAdmin ? <Training onBack={back} /> : null
   else if (current === 'adminPanel') screen = isAdmin ? <AdminPanel onBack={back} /> : null
   else {
     if (tab === 'home') screen = <Home onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} onNotify={notify} />
@@ -290,6 +292,12 @@ function AppInner() {
             <div className="sheet-grip" />
             <div className="more-title">{t('more')}</div>
             <div className="more-grid">
+            {isAdmin && (
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'training'] }, true)}>
+                <span className="more-ic"><Icon name="sparkle" /></span>
+                <span className="more-lb">التدريب</span>
+              </button>
+            )}
             {isAdmin && (
               <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'adminPanel'] }, true)}>
                 <span className="more-ic"><Icon name="gear" /></span>

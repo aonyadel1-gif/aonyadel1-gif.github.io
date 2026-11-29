@@ -4,6 +4,7 @@ import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, Birt
 import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, StaffTab, ServantsTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
 
 import { CertA4Tab } from './certA4.jsx'
+import { TrainingTab } from './training.jsx'
 
 const withM = (C) => (p) => (
   <MembersProvider>
@@ -36,5 +37,6 @@ export const ADMIN_TABS = {
   set: SiteControlTab,
   txt: TextsTab,
   frm: FormsTab,
+  trn: TrainingTab,
   cert: withM(CertA4Tab),
 }

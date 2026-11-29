@@ -215,14 +215,19 @@ const TABS = [
   ['all', '👥', 'كل الأعضاء'], ['sg', '💡', 'الاقتراحات'], ['pr', '🙏', 'طلبات الصلاة'], ['ev', '📅', 'الفعاليات'],
   ['cp', '🏆', 'المسابقات'], ['cert', '🏅', 'شهادات التقدير A4'], ['ar', '🗂️', 'الأرشيف'], ['pl', '🗳️', 'التصويت'], ['ph', '📸', 'الصور بالشهور'],
   ['stf', '🛡️', 'الأمناء'], ['sv', '🙋', 'طلبات الخدام'], ['dq', '🧠', 'سؤال اليوم'], ['lk', '🔗', 'روابط للمشاركة'], ['gr', '🎓', 'المتخرجين'],
-  ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'],
+  ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'], ['trn', '🎓', 'التدريب (للأمناء)'],
 ]
+// أقسام للأمناء فقط (السيرفر يرفض الخدام فيها أيضاً)
+const AMIN_ONLY = ['stf', 'sv', 'trn']
 
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
   const [tab, setTab] = useState(null)
-  const cur = TABS.find((x) => x[0] === tab)
-  const Comp = tab ? ADMIN_TABS[tab] : null
+  const [amin, setAmin] = useState(null)
+  useEffect(() => { supabase.rpc('is_amin').then((r) => setAmin(r.data === true)) }, [])
+  const shown = TABS.filter((x) => amin === true || !AMIN_ONLY.includes(x[0]))
+  const cur = shown.find((x) => x[0] === tab)
+  const Comp = tab && cur ? ADMIN_TABS[tab] : null
   const url = adminPanelUrl()
 
   return (
@@ -230,7 +235,7 @@ export function AdminPanel({ onBack }) {
       <Head onBack={tab ? () => setTab(null) : onBack} eyebrow={t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
       {!tab && (
         <div className="adm-tabs">
-          {TABS.map(([id, em, label]) => (
+          {amin !== null && shown.map(([id, em, label]) => (
             <button key={id} type="button" className="adm-tab" onClick={() => setTab(id)}>
               <span className="em" aria-hidden="true">{em}</span>
               <span>{label}</span>

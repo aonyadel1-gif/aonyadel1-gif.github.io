@@ -152,7 +152,8 @@ function ServantAuth({ onBack }) {
 export default function Gate({ children }) {
   const { isAdmin, signOut, t } = useStore()
   const { loading, me, error, reload } = useMe()
-  const [mode, setMode] = useState('link') // link | register
+  // دخول/تسجيل الخدام مخفي عن الأعضاء: يُفتح فقط من رابط خاص (#servant) يعطيه الأمين للخدام
+  const [mode, setMode] = useState(() => (typeof window !== 'undefined' && /^#\/?servant/i.test(window.location.hash) ? 'servant' : 'link')) // link | register | servant
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
@@ -240,7 +241,6 @@ export default function Gate({ children }) {
         {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
         <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
         <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
-        <button className="btn btn-d" type="button" onClick={() => setMode('servant')}>أنا خادم: دخول / تسجيل</button>
       </form>
     </Shell>
   )
