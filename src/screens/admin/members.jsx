@@ -312,6 +312,26 @@ function GroupInner({ keyName }) {
 export const YearsTab = () => <Gate><GroupInner keyName="year" /></Gate>
 export const DeptsTab = () => <Gate><GroupInner keyName="department" /></Gate>
 
+function FollowRow({ x, i }) {
+  const [open, setOpen] = useState(false)
+  const m = x.m
+  const tel = String(m.phone || '').replace(/[^\d+]/g, '')
+  return (
+    <div className="card stack gap8" style={{ padding: 10 }}>
+      <div className="row gap8" style={{ alignItems: 'center' }}>
+        <b style={{ minWidth: 28, height: 28, borderRadius: 14, background: 'var(--gold-soft)', display: 'grid', placeItems: 'center', fontSize: 13 }}>{i + 1}</b>
+        <button type="button" onClick={() => setOpen(!open)} style={{ flex: 1, minWidth: 0, textAlign: 'start', border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit' }}>
+          <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
+          <div className="small muted">{x.l ? 'آخر افتقاد: ' + dt(x.l) : 'لم يُفتقد بعد'}</div>
+        </button>
+        {tel ? <a className="btn btn-soft btn-sm" href={'tel:' + tel} aria-label="اتصال">📞 اتصال</a> : <span className="small muted">لا رقم</span>}
+        {tel ? <a className="btn btn-soft btn-sm" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer" aria-label="واتساب">💬 واتساب</a> : null}
+      </div>
+      {open && <MemberCard m={m} />}
+    </div>
+  )
+}
+
 function FollowInner() {
   const { all, notes } = useMembers()
   const [days, setDays] = useState(30)
@@ -324,12 +344,7 @@ function FollowInner() {
     <div className="stack gap8" key={title}>
       <p className="eyebrow" style={{ margin: '8px 0 0' }}>{title} ({arr.length})</p>
       {!arr.length && <p className="small muted">لا أحد هنا</p>}
-      {arr.map((x) => (
-        <div key={x.m.id}>
-          <div className="small muted" style={{ marginBottom: 4 }}>{x.l ? 'آخر افتقاد: ' + dt(x.l) : 'لم يُفتقد بعد'}</div>
-          <MemberCard m={x.m} />
-        </div>
-      ))}
+      {arr.map((x, i) => <FollowRow key={x.m.id} x={x} i={i} />)}
     </div>
   )
   return (
@@ -341,6 +356,7 @@ function FollowInner() {
         </select>
         <b className="small">{l.length} عضو</b>
       </div>
+      <p className="small muted" style={{ margin: 0 }}>اضغط على الاسم لتسجيل افتقاد أو فتح بيانات العضو.</p>
       {!l.length ? <p className="small muted">كله متفتقد 👏</p> : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع غير مسجل', G.none) : null}</>}
     </div>
   )
