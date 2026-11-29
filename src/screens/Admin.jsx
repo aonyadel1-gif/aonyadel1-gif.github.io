@@ -230,10 +230,15 @@ export function AdminPanel({ onBack }) {
   const [tab, setTab] = useState(() => {
     try {
       const r = JSON.parse(localStorage.getItem('ava_resume') || 'null')
-      if (r && r.tab && Date.now() - r.ts < 5 * 60 * 1000) { localStorage.removeItem('ava_resume'); window.history.pushState({ ...(window.history.state || {}), adm: r.tab }, ''); return r.tab }
+      if (r && r.tab && Date.now() - r.ts < 5 * 60 * 1000) return r.tab
     } catch { /* ignore */ }
     return null
   })
+  useEffect(() => { // بعد الرجوع من اختيار ملف: نثبّت الصفحة ونمسح علامة الاستئناف بعد ما الشاشة تستقر (الشاشة ممكن تتبني مرتين)
+    if (tab && (window.history.state || {}).adm !== tab) window.history.pushState({ ...(window.history.state || {}), adm: tab }, '')
+    const tm = setTimeout(() => { try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } }, 4000)
+    return () => clearTimeout(tm)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const openTab = (id) => {
     window.history.pushState({ ...(window.history.state || {}), adm: id }, '')
     setTab(id)
