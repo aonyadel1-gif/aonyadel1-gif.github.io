@@ -49,11 +49,19 @@ const ONB_STEPS = [
   { ico: '🔔', h: 'خلي آية اليوم توصلك', p: 'يمكنك تفعيل الإشعارات من الإعدادات لتتذكر الآية والسؤال كل يوم، ويمكنك إلغاؤها في أي وقت.' },
   { ico: '👤', h: 'أكمل بياناتك', p: 'من "حسابي" يمكنك الاطلاع على بياناتك وتعديلها، ومتابعة الفعاليات والمجموعات.' },
 ]
-function Onboarding({ onDone }) {
+// جولة الخدام (مختلفة عن الأعضاء)
+const STAFF_STEPS = [
+  { ico: '🕊️', h: 'أهلاً بك يا خادم أسرة آڤا مينا', p: 'دخلت بحساب الخدام، فبتشوف التطبيق ومعاه أدوات الخدمة اللي مش بتظهر للأعضاء.' },
+  { ico: '🛠️', h: 'لوحة أمين الأسرة', p: 'من "المزيد" ثم "لوحة الأمين" تقدر تتابع الأعضاء وتراجع الطلبات الجديدة وطلبات الأجهزة وتسجل الافتقاد.' },
+  { ico: '✅', h: 'مراجعة الطلبات', p: 'أي عضو جديد أو موبايل جديد بيظهر في "الأعضاء > الكل > طلبات المراجعة"، وانت اللي تقبل أو ترفض.' },
+  { ico: '🔔', h: 'فعّل الإشعارات', p: 'من "حسابي" فعّل إشعارات آية اليوم وسؤال اليوم عشان توصلك كل يوم.' },
+]
+function Onboarding({ onDone, staff }) {
   const { t } = useStore()
   const [i, setI] = useState(0)
-  const st = ONB_STEPS[i]
-  const last = i === ONB_STEPS.length - 1
+  const STEPS = staff ? STAFF_STEPS : ONB_STEPS
+  const st = STEPS[i]
+  const last = i === STEPS.length - 1
   return (
     <div className="sheet-back" style={{ zIndex: 60, display: 'grid', placeItems: 'center' }} role="dialog" aria-modal="true" aria-label={t('الترحيب')}>
       <div className="card" style={{ maxWidth: 340, padding: 24, textAlign: 'center' }}>
@@ -61,7 +69,7 @@ function Onboarding({ onDone }) {
         <p className="h3" style={{ margin: '10px 0 4px' }}>{t(st.h)}</p>
         <p className="small muted" style={{ margin: 0 }}>{t(st.p)}</p>
         <div className="row gap8" style={{ justifyContent: 'center', margin: '14px 0' }}>
-          {ONB_STEPS.map((_, k) => (
+          {STEPS.map((_, k) => (
             <span key={k} style={{ width: 8, height: 8, borderRadius: '50%', background: k === i ? 'var(--gold)' : 'var(--gold-soft)' }} />
           ))}
         </div>
@@ -83,7 +91,7 @@ function AppInner() {
   const [email, setEmail] = useState('')
   const [sheet, setSheet] = useState(false)
   const [toast, setToast] = useState(null)
-  const onbKey = 'ava_onb_' + (session?.user?.id || 'x')
+  const onbKey = (isAdmin ? 'ava_onb_staff_' : 'ava_onb_') + (session?.user?.id || 'x')
   const [showOnb, setShowOnb] = useState(false)
   // الجولة تظهر لكل عضو عند أول دخول له على الجهاز
   useEffect(() => {
@@ -93,7 +101,7 @@ function AppInner() {
     } catch {
       setShowOnb(false)
     }
-  }, [isMember, session?.user?.id, onbKey])
+  }, [isMember, isAdmin, session?.user?.id, onbKey])
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
@@ -237,7 +245,7 @@ function AppInner() {
   else if (current === 'exam') screen = <Exam onBack={back} />
   else if (current === 'forms') screen = <Forms onBack={back} onNotify={notify} />
   else if (current === 'profile') screen = <Profile onBack={back} onNotify={notify} />
-  else if (current === 'account') screen = <Account onBack={back} onSettings={() => push('settings')} onProfile={() => push('profile')} onNotify={notify} />
+  else if (current === 'account') screen = <Account onBack={back} onSettings={() => push('settings')} onProfile={() => push('profile')} onAdmin={() => push('adminPanel')} onNotify={notify} />
   else if (current === 'adminGate') screen = <AdminGate onBack={back} onDone={() => go({ stack: ['adminPanel'] }, true)} />
   else if (current === 'adminPanel') screen = isAdmin ? <AdminPanel onBack={back} /> : null
   else {
@@ -272,6 +280,7 @@ function AppInner() {
         onTab={pickTab}
         onMore={() => go({ sheet: true })}
         libraryVisible={libraryVisible}
+        staff={isAdmin}
       />
 
       {sheet && (
@@ -281,6 +290,12 @@ function AppInner() {
             <div className="sheet-grip" />
             <div className="more-title">{t('more')}</div>
             <div className="more-grid">
+            {isAdmin && (
+              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'adminPanel'] }, true)}>
+                <span className="more-ic"><Icon name="gear" /></span>
+                <span className="more-lb">{t('لوحة الأمين')}</span>
+              </button>
+            )}
             <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'prayers'] }, true)}>
               <span className="more-ic"><Icon name="prayerbox" /></span>
                 <span className="more-lb">{t('prayers')}</span>
@@ -356,6 +371,7 @@ function AppInner() {
 
       {showOnb && (
         <Onboarding
+          staff={isAdmin}
           onDone={() => {
             try {
               localStorage.setItem(onbKey, '1')

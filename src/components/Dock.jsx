@@ -2,12 +2,12 @@ import { useStore } from '../lib/store.jsx'
 import { Icon } from './ui.jsx'
 
 // الشريط السفلي: 6 أزرار. المكتبة بتظهر بس لو الأمين فعّلها.
-export default function Dock({ active, onTab, onMore, libraryVisible }) {
+export default function Dock({ active, onTab, onMore, libraryVisible, staff }) {
   const { t } = useStore()
   const items = [
     { id: 'home', label: t('home'), icon: 'home' },
     { id: 'quiz', label: t('quiz'), icon: 'quiz' },
-    { id: 'join', label: t('join'), icon: 'join' },
+    !staff && { id: 'join', label: t('join'), icon: 'join' },
     libraryVisible && { id: 'library', label: t('library'), icon: 'library' },
     { id: 'archive', label: t('archive'), icon: 'archive' },
     { id: 'more', label: t('more'), icon: 'more' },

@@ -17,7 +17,7 @@ function Row({ label, children }) {
 }
 
 // ---------- حسابي ----------
-export function Account({ onBack, onSettings, onProfile, onNotify }) {
+export function Account({ onBack, onSettings, onProfile, onAdmin, onNotify }) {
   const { t, session, signOut, isAdmin } = useStore()
   const { me } = useMe()
   const name = me?.full_name || session?.user?.user_metadata?.full_name || ' '
@@ -37,9 +37,15 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
       <PushCard onNotify={onNotify} />
 
       <div className="stack gap12 reveal d2" style={{ marginTop: 12 }}>
-        <button type="button" className="btn btn-d" onClick={onProfile}>
-          <Icon name="user" size="sm" /> {t('بياناتي')}
-        </button>
+        {isAdmin ? (
+          <button type="button" className="btn btn-p" onClick={onAdmin}>
+            <Icon name="gear" size="sm" /> {t('لوحة أمين الأسرة')}
+          </button>
+        ) : (
+          <button type="button" className="btn btn-d" onClick={onProfile}>
+            <Icon name="user" size="sm" /> {t('بياناتي')}
+          </button>
+        )}
         <button type="button" className="btn btn-d" onClick={onSettings}>
           <Icon name="gear" size="sm" /> {t('settings')}
         </button>
