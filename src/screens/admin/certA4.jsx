@@ -17,6 +17,7 @@ export function CertA4Tab() {
   const [pick, setPick] = useState('')
   const ad = useAttendance()
   const [reg, setReg] = useState('')
+  const [intro, setIntro] = useState('')
   const wrap = useRef(null)
   const [scale, setScale] = useState(1)
   const [url, setUrl] = useState('')
@@ -38,7 +39,7 @@ export function CertA4Tab() {
             if (d.data) { const u = URL.createObjectURL(d.data); photo = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u }) }
           } catch { /* بدون صورة */ }
         }
-        const b = await certBlob({ photo, name: name || 'اسم المخدوم', comp: comp || 'اسم المسابقة', ach: ach || 'المركز أو الإنجاز', dateText: dateAr(date) })
+        const b = await certBlob({ photo, name: name || 'اسم المخدوم', comp: comp || 'اسم المسابقة', ach: ach || 'المركز أو الإنجاز', intro, dateText: dateAr(date) })
         if (dead) return
         made = URL.createObjectURL(b)
         setUrl((old) => { if (old) URL.revokeObjectURL(old); return made })
@@ -46,7 +47,7 @@ export function CertA4Tab() {
       if (!dead) setBusy(false)
     }, 350)
     return () => { dead = true; clearTimeout(id) }
-  }, [name, comp, ach, date, pick, opts])
+  }, [name, comp, ach, date, pick, opts, intro])
 
   useEffect(() => {
     const fit = () => wrap.current && setScale(Math.min(1, wrap.current.clientWidth / 1123))
@@ -61,13 +62,13 @@ export function CertA4Tab() {
       <p className="small muted no-print">كل شهادة مستقلة. التعديل يظهر في المعاينة بعد ثانية، ولا يؤثر على أي شهادة أخرى.</p>
       <div className="cert-form no-print">
         <label>🏅 من المواظبين على الحضور (80%+)
-          <select value={reg} onChange={(e) => { setReg(e.target.value); const x = regs.find((r) => String(r.m.id) === e.target.value); if (x) { setPick(String(x.m.id)); setName(x.m.full_name || ''); setComp('شهادة مواظبة على الحضور'); setAch(`نسبة حضور ${x.s.pct}% (${x.s.pres} من ${x.s.total})`) } }}>
+          <select value={reg} onChange={(e) => { setReg(e.target.value); const x = regs.find((r) => String(r.m.id) === e.target.value); if (x) { setPick(String(x.m.id)); setName(x.m.full_name || ''); setIntro('تقديرًا لمواظبتك والتزامك بالحضور في'); setComp('اجتماعات الأسرة وفعالياتها'); setAch(`نسبة حضور ${x.s.pct}% (${x.s.pres} من ${x.s.total})`) } }}>
             <option value="">— اختر عضو مواظب ({regs.length}) —</option>
             {regs.map((r) => <option key={r.m.id} value={r.m.id}>{r.m.full_name} · {r.s.pct}%</option>)}
           </select>
         </label>
         <label>اختيار من الأعضاء (اختياري)
-          <select value={pick} onChange={(e) => { setPick(e.target.value); const m = opts.find((x) => String(x.id) === e.target.value); if (m) setName(m.full_name || '') }}>
+          <select value={pick} onChange={(e) => { setIntro(''); setReg(''); setPick(e.target.value); const m = opts.find((x) => String(x.id) === e.target.value); if (m) setName(m.full_name || '') }}>
             <option value="">— اكتب الاسم يدويًا —</option>
             {opts.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
           </select>
@@ -79,7 +80,7 @@ export function CertA4Tab() {
       </div>
       <div className="cert-btns no-print">
         <Btn kind="p" onClick={() => window.print()}>🖨️ طباعة / تنزيل PDF</Btn>
-        <Btn onClick={() => { setName(''); setComp(''); setAch(''); setPick(''); setDate(today()) }}>شهادة جديدة</Btn>
+        <Btn onClick={() => { setIntro(''); setReg(''); setName(''); setComp(''); setAch(''); setPick(''); setDate(today()) }}>شهادة جديدة</Btn>
       </div>
       <p className="small muted no-print">للتنزيل بصيغة PDF: اضغط الزر، وفي نافذة الطباعة اختر «حفظ كـ PDF»، واجعل الاتجاه أفقيًا والحجم A4.</p>
       <div className="cert-wrap" ref={wrap} style={{ height: 794 * scale }}>

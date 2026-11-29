@@ -44,7 +44,7 @@ function loadFonts() {
   return fontsP
 }
 
-export async function certBlob({ name, comp, ach, dateText, photo }) {
+export async function certBlob({ name, comp, ach, dateText, photo, intro }) {
   await loadFonts()
   const K = 2, W = 1123, H = 794
   const cv = document.createElement('canvas')
@@ -121,7 +121,7 @@ export async function certBlob({ name, comp, ach, dateText, photo }) {
   c.fillStyle = '#dfe5f5'
   c.font = `400 23px ${AM}`
   let y = 418
-  wrap(c, 'تقديرًا لمجهودك المتميز ومشاركتك المشرفة في مسابقة', 860).forEach((l) => { c.fillText(l, cx, y); y += 32 })
+  wrap(c, intro || 'تقديرًا لمجهودك المتميز ومشاركتك المشرفة في مسابقة', 860).forEach((l) => { c.fillText(l, cx, y); y += 32 })
   c.fillStyle = gold(cx - 220, cx + 220)
   c.font = `700 36px ${RK}`
   c.fillText(comp || '', cx, 488, 620)
