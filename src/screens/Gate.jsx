@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { useMe, memberEnter } from '../lib/member.js'
+import { Welcome } from './Auth.jsx'
 import { Logo, BackBtn } from '../components/ui.jsx'
 import { ensureGuard, reGuard } from '../lib/backnav.js'
 import { FAMILY_GROUPS } from '../lib/groups.js'
@@ -162,6 +163,7 @@ export default function Gate({ children }) {
   const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [started, setStarted] = useState(false) // الترحيب بيظهر أول كل فتحة لحد ما يدوس ابدأ الآن
   const modeRef = useRef(mode)
   modeRef.current = mode
   const passing = useRef(false)
@@ -226,6 +228,14 @@ export default function Gate({ children }) {
         <Suspense fallback={null}>
           <Join onBack={() => setMode('link')} onNotify={(t) => setMsg(t)} onRegistered={async (r) => { try { await memberEnter(r.phone, r.name) } catch { /* يدخل بالاسم والرقم يدوياً */ } reload() }} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك لندخلك.'); setMode('link') }} />
         </Suspense>
+      </div>
+    )
+  }
+
+  if (!started) {
+    return (
+      <div className="shell">
+        <Welcome onStart={() => setStarted(true)} />
       </div>
     )
   }
