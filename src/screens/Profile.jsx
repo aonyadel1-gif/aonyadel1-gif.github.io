@@ -102,8 +102,10 @@ function LinkCard({ onNotify, reload }) {
       await linkMyMemberChecked(phone, fullName.trim())
       onNotify?.(t('pfLinked'))
       reload()
-    } catch {
-      setError(t('pfLinkNotFound'))
+    } catch (err) {
+      const m = String(err?.message || '')
+      // رسائل السيرفر بالعربي: نعرض السبب الحقيقي (مربوطة بحساب تاني / الاسم أو الرقم غلط)
+      setError(/متربط/.test(m) ? m : t('pfLinkNotFound'))
     } finally {
       setBusy(false)
     }
@@ -331,7 +333,7 @@ export default function Profile({ onBack, onNotify }) {
   useEffect(() => {
     if (!isAdmin || loading || me || making || !supabase) return
     setMaking(true)
-    supabase.rpc('staff_ensure_profile').then(() => { setMaking(false); reload() })
+    supabase.rpc('staff_ensure_profile').then(() => { setMaking(false); reload() }).catch(() => setMaking(false))
   }, [isAdmin, loading, me]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isConfigured) {

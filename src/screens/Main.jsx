@@ -98,6 +98,7 @@ export function Quiz({ onNotify, onBack }) {
   const who =
     me?.full_name && me?.phone ? { name: me.full_name, phone: me.phone } : dqWho()
 
+  const [tries, setTries] = useState(0)
   useEffect(() => {
     if (!isConfigured || meLoading) return undefined
     let alive = true
@@ -111,7 +112,7 @@ export function Quiz({ onNotify, onBack }) {
     return () => {
       alive = false
     }
-  }, [meLoading])
+  }, [meLoading, tries])
 
   useEffect(() => () => clearInterval(timer.current), [])
 
@@ -159,7 +160,7 @@ export function Quiz({ onNotify, onBack }) {
       }
     } catch (e) {
       const kind = dqErrText(e)
-      setSt((s) => ({ ...s, busy: false, msg: kind === 'not_member' ? t('dqNotMember') : kind === 'locked' ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.') : t('loadError') }))
+      setSt((s) => ({ ...s, busy: false, msg: kind === 'not_member' ? t('dqNotMember') : kind === 'account' ? t('هذه العضوية مربوطة بحساب آخر. ادخل من الجهاز أو الحساب المربوط بها، أو اطلب من الأمين فك الربط.') : kind === 'locked' ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.') : t('loadError') }))
     }
   }
 
@@ -251,7 +252,7 @@ export function Quiz({ onNotify, onBack }) {
       <Head onBack={onBack} eyebrow={t('questionOfDay')} title={t('quizTitle')} />
 
       {st.phase === 'loading' && <Skeleton rows={3} />}
-      {st.phase === 'error' && <ErrorState text={t('loadError')} onRetry={() => setSt({ phase: 'loading' })} retryLabel={t('retry')} />}
+      {st.phase === 'error' && <ErrorState text={t('loadError')} onRetry={() => { setSt({ phase: 'loading' }); setTries((n) => n + 1) }} retryLabel={t('retry')} />}
       {st.phase === 'empty' && (
         <EmptyState icon="quiz" text={t('dqEmpty')} />
       )}

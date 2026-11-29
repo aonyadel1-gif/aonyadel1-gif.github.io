@@ -91,22 +91,37 @@ function AppInner() {
   const [tab, setTab] = useState('home')
   const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
   const [authStep, setAuthStep] = useState('welcome')
+  const [welcomed, setWelcomed] = useState(() => { try { return localStorage.getItem('ava_welcomed') === '1' } catch { return false } })
+  const markWelcomed = () => { try { localStorage.setItem('ava_welcomed', '1') } catch { /* مفيش تخزين */ } setWelcomed(true) }
   const [starting, setStarting] = useState(false)
   const [startErr, setStartErr] = useState('')
   const [email, setEmail] = useState('')
   const [sheet, setSheet] = useState(false)
   const [toast, setToast] = useState(null)
-  const onbKey = (isAdmin ? 'ava_onb_staff_' : 'ava_onb_') + (session?.user?.id || 'x')
+  const onbKey = isAdmin ? 'ava_onb_staff' : 'ava_onb' // على مستوى الجهاز: الجولة تظهر مرة واحدة بس
   const [showOnb, setShowOnb] = useState(false)
   // الجولة تظهر لكل عضو عند أول دخول له على الجهاز
   useEffect(() => {
     if (!isMember || !session?.user?.id) return
     try {
-      setShowOnb(!localStorage.getItem(onbKey))
+      const seen = localStorage.getItem(onbKey) || Object.keys(localStorage).some((k) => (isAdmin ? k.startsWith('ava_onb_staff') : /^ava_onb_(?!staff)/.test(k)))
+      setShowOnb(!seen)
     } catch {
       setShowOnb(false)
     }
   }, [isMember, isAdmin, session?.user?.id, onbKey])
+  // أي حد دخل فعلاً ما يشوفش الترحيب تاني
+  useEffect(() => {
+    if (isMember && !welcomed) markWelcomed()
+  }, [isMember]) // eslint-disable-line react-hooks/exhaustive-deps
+  // الجهاز اللي شاف الترحيب قبل كده: نبدأ الجلسة تلقائي من غير ما نعرضه
+  useEffect(() => {
+    if (!ready || isMember || !welcomed || !isConfigured || starting || startErr) return
+    setStarting(true)
+    startMemberSession()
+      .catch(() => setStartErr('تعذر البدء. تأكد من الإنترنت وحاول مرة أخرى.'))
+      .finally(() => setStarting(false))
+  }, [ready, isMember, welcomed]) // eslint-disable-line react-hooks/exhaustive-deps
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
@@ -193,8 +208,15 @@ function AppInner() {
     )
   }
 
-  // مش مسجل: ترحيب ودخول بس
+  // مش مسجل: ترحيب ودخول بس. شاشة الترحيب بتظهر مرة واحدة بس على الجهاز، وبعدها بنبدأ الجلسة لوحدنا
   if (!isMember) {
+    if (welcomed && authStep === 'welcome' && !startErr) {
+      return (
+        <div className="shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <Logo size={96} float ring />
+        </div>
+      )
+    }
     return (
       <div className="shell">
         {authStep === 'welcome' && (
@@ -206,6 +228,7 @@ function AppInner() {
               setStartErr('')
               try {
                 await startMemberSession()
+                markWelcomed()
               } catch {
                 setStartErr('تعذر البدء. تأكد من الإنترنت وحاول مرة أخرى.')
               } finally {
@@ -354,12 +377,6 @@ function AppInner() {
               <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'first'] }, true)}>
                 <span className="more-ic"><Icon name="question" /></span>
                 <span className="more-lb">{t('first')}</span>
-              </button>
-            )}
-            {S.hide_gallery !== '1' && (
-              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'gallery'] }, true)}>
-                <span className="more-ic"><Icon name="eye" /></span>
-                <span className="more-lb">{t('gallery')}</span>
               </button>
             )}
             {S.hide_contact !== '1' && (

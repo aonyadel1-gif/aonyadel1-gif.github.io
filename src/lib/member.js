@@ -3,6 +3,7 @@ import { supabase, isConfigured } from './supabase.js'
 import { useStore } from './store.jsx'
 
 const BUCKET = 'member-photos'
+let ensured = null // آخر حساب أمين اتأكدنا من ربطه ببياناته
 
 // الجنس في الداتابيز بالعربي (ولد / بنت)، والفورم بيستخدم female / male
 export const GENDER_TO_DB = { female: 'بنت', male: 'ولد' }
@@ -31,14 +32,28 @@ async function signedPhoto(path) {
 
 // هوك بيجيب بيانات العضو وصورته. reload بيعيد التحميل بعد أي تعديل.
 export function useMe() {
-  const { session } = useStore()
+  const { session, isAdmin } = useStore()
   const [state, setState] = useState({ loading: true, me: null, photo: null, error: null })
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
     let alive = true
     fetchMe()
-      .then(async (me) => ({ me, photo: await signedPhoto(me?.photo_path) }))
+      .then(async (me0) => {
+        // الأمين/الخادم: نربط حسابه ببيانات عضويته (نفس الإيميل) مرة لكل جلسة، أو نكوّن له صفحة لو مفيش
+        let me = me0
+        const uid = session?.user?.id
+        if (isAdmin && uid && supabase && ensured !== uid) {
+          ensured = uid
+          try {
+            const r = await supabase.rpc('staff_ensure_profile')
+            if (r.data && r.data !== me0?.id) me = await fetchMe()
+          } catch {
+            /* نكمل بالبيانات الحالية */
+          }
+        }
+        return { me, photo: await signedPhoto(me?.photo_path) }
+      })
       .then(({ me, photo }) => {
         if (alive) setState({ loading: false, me, photo, error: null })
       })
@@ -48,7 +63,7 @@ export function useMe() {
     return () => {
       alive = false
     }
-  }, [session, tick])
+  }, [session, tick, isAdmin])
 
   return { ...state, reload: () => setTick((n) => n + 1) }
 }

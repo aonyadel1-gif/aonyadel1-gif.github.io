@@ -218,11 +218,13 @@ function CompCard({ c }) {
   const desc = c.description || ''
   return (
     <article className="card" style={{ padding: 0, overflow: 'hidden' }}>
-      <div style={{ position: 'relative' }}>
+      <div style={{ position: 'relative', background: 'var(--gold-soft)', padding: 12, display: 'grid', placeItems: 'center' }}>
         {c.image_path ? (
-          <img src={media(c.image_path)} alt={c.title || ''} loading="lazy" style={{ width: '100%', display: 'block' }} />
+          <div style={{ width: 'min(100%, 220px)', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', background: 'var(--card, #fff)', display: 'grid', placeItems: 'center' }}>
+            <img src={media(c.image_path)} alt={c.title || ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+          </div>
         ) : (
-          <div style={{ padding: 24, textAlign: 'center', background: 'var(--gold-soft)' }}>
+          <div style={{ width: 'min(100%, 220px)', aspectRatio: '1 / 1', display: 'grid', placeItems: 'center' }}>
             <Icon name="quiz" />
           </div>
         )}
@@ -592,35 +594,37 @@ export function Exam({ onBack, embedded }) {
 
   /* الشاشة الافتتاحية */
   return (
-    <div className="scroll">
+    <div className={embedded ? undefined : 'scroll'}>
       {embedded ? (
         <p className="eyebrow" style={{ margin: '4px 0 10px' }}>{t('examTitle')}</p>
       ) : (
         <Head eyebrow={t('examTitle')} title={t('examTitle')} onBack={onBack} />
       )}
-      <div className="card" style={{ padding: 20 }}>
+      <div className="card" style={embedded ? { padding: 16, width: 'min(100%, 340px)', aspectRatio: '1 / 1', margin: '0 auto 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' } : { padding: 20 }}>
+        <div>
         <span className="tag">{open ? t('examOpen') : t('examClosed')}</span>
         <p className="h3" style={{ margin: '10px 0 4px' }}>{t('examTitle')}</p>
         <p className="small muted" style={{ margin: 0 }}>{t('examSub')}</p>
-        <div className="row gap12" style={{ marginTop: 14, flexWrap: 'wrap', textAlign: 'center' }}>
+        </div>
+        <div className={embedded ? undefined : 'row gap12'} style={embedded ? { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, textAlign: 'center', margin: '10px 0' } : { marginTop: 14, flexWrap: 'wrap', textAlign: 'center' }}>
           {[
             [30, 'سؤال'],
             [15, 'اختيار من متعدد'],
             [15, 'صح وغلط'],
             [1, 'محاولة واحدة'],
           ].map(([b, s]) => (
-            <div key={s} style={{ flex: 1, minWidth: 90, padding: 10, borderRadius: 12, background: 'var(--gold-soft)' }}>
-              <b style={{ fontSize: 20 }}>{ar(b)}</b>
-              <p className="small muted" style={{ margin: 0 }}>{t(s)}</p>
+            <div key={s} style={embedded ? { padding: '6px 2px', borderRadius: 10, background: 'var(--gold-soft)' } : { flex: 1, minWidth: 90, padding: 10, borderRadius: 12, background: 'var(--gold-soft)' }}>
+              <b style={{ fontSize: embedded ? 16 : 20 }}>{ar(b)}</b>
+              <p className="small muted" style={{ margin: 0, fontSize: embedded ? 10.5 : undefined, lineHeight: 1.4 }}>{t(s)}</p>
             </div>
           ))}
         </div>
-        <ol className="small muted" style={{ marginTop: 14, paddingInlineStart: 20, lineHeight: 2 }}>
+        {!embedded && <ol className="small muted" style={{ marginTop: 14, paddingInlineStart: 20, lineHeight: 2 }}>
           <li>{t('examStep1')}</li>
           <li>{t('examStep2')}</li>
           <li>{t('examStep3')}</li>
           <li>{t('examStep4')}</li>
-        </ol>
+        </ol>}
         {open ? (
           <div style={{ marginTop: 8 }}>
             <label className="small" htmlFor="qn">

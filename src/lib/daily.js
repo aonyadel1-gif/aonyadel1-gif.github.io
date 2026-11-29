@@ -84,6 +84,7 @@ export function dqErrText(e) {
   const em = String((e && (e.message || e.details)) || '')
   if (/not_member/.test(em)) return 'not_member'
   if (/locked/.test(em)) return 'locked'
+  if (/account_required/.test(em)) return 'account'
   if (/expired/.test(em)) return 'expired'
   if (/already/.test(em)) return 'already'
   return 'error'
