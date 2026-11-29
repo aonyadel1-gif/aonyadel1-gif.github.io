@@ -53,9 +53,9 @@ async function posterBlob(ev, code, needCode) {
   x.fillStyle = '#fff'; x.fillRect((W - 800) / 2, qy, 800, 800)
   x.drawImage(im, (W - 760) / 2, qy + 20, 760, 760)
   x.fillStyle = '#c9a24b'; x.font = '800 64px Amiri, serif'
-  x.fillText('امسح الكود لتسجيل حضورك', W / 2, qy + 800 + 110)
+  x.fillText('امسح الكود لتسجيل حضورك', W / 2, qy + 800 + 105)
   x.fillStyle = '#e8d9a8'; x.font = '500 38px Amiri, serif'
-  x.fillText('افتح كاميرا الموبايل ووجّهها على الكود', W / 2, qy + 800 + 170)
+  x.fillText('افتح كاميرا الموبايل ووجّهها على الكود', W / 2, qy + 800 + 200)
   return new Promise((res) => cv.toBlob(res, 'image/png'))
 }
 
