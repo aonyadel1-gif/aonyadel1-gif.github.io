@@ -13,10 +13,10 @@ const ENTER_MSG = {
   other_device: 'الحساب مرتبط بجهاز تاني. أرسلنا طلباً لأمين الأسرة ليسمح بهذا الجهاز. بعد موافقته اضغط دخول مرة أخرى.',
   not_found: 'لم نعثر على عضو بهذا الاسم والرقم. تأكد من كتابتهما كما سجلتهما، أو تواصل مع أمين الأسرة.',
   locked: 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
-  already_linked: 'هذا الجهاز مرتبط بعضوية أخرى. اضغط خروج ثم حاول مرة أخرى.',
+  already_linked: 'هذا الجهاز مرتبط بعضوية أخرى. تواصل مع أمين الأسرة.',
   bad_phone: 'اكتب رقم الموبايل كاملاً (11 رقماً)',
   bad_name: 'اكتب اسمك بالكامل',
-  no_session: 'اضغط خروج ثم ابدأ من جديد',
+  no_session: 'أغلق التطبيق وافتحه من جديد',
 }
 
 function Shell({ children }) {
@@ -55,7 +55,6 @@ export function ReviewCard({ name, year, onRefresh, onSignOut, accepted }) {
           <a key={g.url} className="btn btn-d" style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center" }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
         ))}
         <button className="btn btn-p" type="button" onClick={onRefresh}>تحديث الحالة</button>
-        <button className="btn btn-ghost" type="button" onClick={onSignOut}>خروج</button>
       </div>
     </Shell>
   )
@@ -167,7 +166,6 @@ export default function Gate({ children }) {
         <p className="muted" style={{ textAlign: 'center' }} role="alert">تعذر التحقق من حسابك. تأكد من الإنترنت وحاول مرة أخرى.</p>
         <div className="stack gap12" style={{ marginTop: 16 }}>
           <button className="btn btn-p" type="button" onClick={reload}>حاول مرة أخرى</button>
-          <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
         </div>
       </Shell>
     )
@@ -186,7 +184,6 @@ export default function Gate({ children }) {
             <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>{miss.map((k) => t(k)).join('، ')}</p>
           </div>
           <Editor key={me.id} me={me} photo={null} reload={reload} onNotify={() => {}} strict />
-          <button className="btn btn-ghost" type="button" style={{ marginTop: 12 }} onClick={signOut}>خروج</button>
         </div>
       </div>
     )
@@ -244,7 +241,6 @@ export default function Gate({ children }) {
         <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
         <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
         <button className="btn btn-d" type="button" onClick={() => setMode('servant')}>أنا خادم: دخول / تسجيل</button>
-        <button className="btn btn-ghost" type="button" onClick={signOut}>خروج</button>
       </form>
     </Shell>
   )

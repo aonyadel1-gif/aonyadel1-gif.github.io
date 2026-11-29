@@ -44,16 +44,18 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
           <Icon name="gear" size="sm" /> {t('settings')}
         </button>
         {isAdmin && <span className="small muted" style={{ textAlign: 'center' }}>{t('adminOnly')}</span>}
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={async () => {
-            await signOut()
-            onNotify?.(t('logout'))
-          }}
-        >
-          <Icon name="logout" size="sm" /> {t('logout')}
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={async () => {
+              await signOut()
+              onNotify?.(t('logout'))
+            }}
+          >
+            <Icon name="logout" size="sm" /> {t('logout')}
+          </button>
+        )}
       </div>
     </div>
   )
