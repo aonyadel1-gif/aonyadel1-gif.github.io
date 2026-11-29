@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { Icon } from '../components/ui.jsx'
+import { Icon, BackBtn } from '../components/ui.jsx'
+import { useBackClose } from '../lib/backnav.js'
 import { Head } from './Main.jsx'
 import {
   RULES, SERVANTS, GALLERY, COVER, FATHER, MARINA, SECRETARY,
@@ -9,7 +10,20 @@ import {
 import { customSections } from '../lib/settings.js'
 import { FAMILY_GROUPS } from '../lib/groups.js'
 
+function GalleryBack({ onClose }) {
+  useBackClose(onClose)
+  return (
+    <div style={{ position: 'fixed', top: 14, insetInlineStart: 14, zIndex: 51 }}>
+      <BackBtn label="رجوع" onClick={onClose} />
+    </div>
+  )
+}
 function PhotoViewer({ item, onClose }) {
+  if (!item) return null
+  return <PhotoViewerOpen item={item} onClose={onClose} />
+}
+function PhotoViewerOpen({ item, onClose }) {
+  useBackClose(onClose)
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k)
@@ -24,6 +38,7 @@ function PhotoViewer({ item, onClose }) {
           <b dir="ltr">{item.name}</b>
           <span>{item.role}</span>
         </figcaption>
+        <div style={{ position: 'absolute', top: 12, insetInlineStart: 12 }}><BackBtn label="رجوع" onClick={onClose} /></div>
         <button type="button" className="pv-close" onClick={onClose}>إغلاق</button>
       </figure>
     </div>
@@ -265,6 +280,7 @@ export function Gallery({ onBack }) {
           </button>
         ))}
       </div>
+      {open !== null && <GalleryBack onClose={() => setOpen(null)} />}
       {open !== null && (
         <div
           role="dialog"

@@ -195,7 +195,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
 
   return (
     <div className="scroll">
-      <Head onBack={onBack} eyebrow={`${t('jnStep')} ${step + 1} ${t('jnOf')} ${STEPS.length} · ${t(STEP_KEYS[step])}`} title={t('jnTitle')} />
+      <Head onBack={step > 0 ? back : onBack} eyebrow={`${t('jnStep')} ${step + 1} ${t('jnOf')} ${STEPS.length} · ${t(STEP_KEYS[step])}`} title={t('jnTitle')} />
 
       <div className="row gap8" aria-hidden="true" style={{ marginBottom: 18 }}>
         {STEPS.map((_, i) => (

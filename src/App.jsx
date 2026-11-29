@@ -1,8 +1,9 @@
 import ScreenGuard from './components/ScreenGuard.jsx'
+import { ensureGuard, reGuard, useBackClose } from './lib/backnav.js'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './lib/store.jsx'
 import Dock from './components/Dock.jsx'
-import { Icon, Logo, Skeleton, Toast } from './components/ui.jsx'
+import { Icon, Logo, Skeleton, Toast, BackBtn } from './components/ui.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
 import { startMemberSession } from './lib/data.js'
 import Home from './screens/Home.jsx'
@@ -66,6 +67,9 @@ function Onboarding({ onDone, staff }) {
   return (
     <div className="sheet-back" style={{ zIndex: 60, display: 'grid', placeItems: 'center' }} role="dialog" aria-modal="true" aria-label={t('الترحيب')}>
       <div className="card" style={{ maxWidth: 340, padding: 24, textAlign: 'center' }}>
+        <div className="row" style={{ marginBottom: 6 }}>
+          <BackBtn label={t('back')} onClick={() => (i === 0 ? onDone() : setI(i - 1))} />
+        </div>
         <div style={{ fontSize: 44 }}>{st.ico}</div>
         <p className="h3" style={{ margin: '10px 0 4px' }}>{t(st.h)}</p>
         <p className="small muted" style={{ margin: 0 }}>{t(st.p)}</p>
@@ -137,37 +141,23 @@ function AppInner() {
     },
     [apply],
   )
-  // الخروج من التطبيق: أول رجوع من الرئيسية يظهر تنبيه، والتاني خلال ثانيتين بيخرّج
-  const exitArmed = useRef(false)
+  // الرجوع من الرئيسية بيفضل في التطبيق (مفيش خروج بالرجوع)
   useEffect(() => {
     const home = { tab: 'home', stack: [], sheet: false, authStep: 'welcome' }
-    // لو الشاشة اتركّبت تاني (أو الصفحة اتعمل لها ريلود) والحاجز موجود، منكرّرهوش
-    if (!(window.history.state && window.history.state.guard)) {
-      window.history.replaceState({ ...navRef.current, root: true }, '')
-      window.history.pushState({ ...navRef.current, guard: true }, '')
-    }
-    let tm
+    ensureGuard(navRef.current)
     const onPop = (e) => {
       const st = e.state
       if (st && st.root) {
-        if (exitArmed.current) {
-          exitArmed.current = false
-          window.history.back()
-          return
-        }
-        exitArmed.current = true
-        clearTimeout(tm)
-        tm = setTimeout(() => { exitArmed.current = false }, 2200)
-        setToast('اضغط رجوع مرة أخرى للخروج من التطبيق')
+        // الرجوع من الرئيسية ما بيعملش حاجة ومبيقفلش التطبيق
         apply(home)
-        window.history.pushState({ ...home, guard: true }, '')
+        reGuard(home)
         return
       }
-      apply(st || home)
+      if (st && st.tab !== undefined) apply(st)
+      else if (!st || !st.gm) apply(home)
     }
     window.addEventListener('popstate', onPop)
     return () => {
-      clearTimeout(tm)
       window.removeEventListener('popstate', onPop)
     }
   }, [apply])

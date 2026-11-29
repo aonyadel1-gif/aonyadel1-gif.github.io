@@ -1,7 +1,8 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { useMe, memberEnter } from '../lib/member.js'
-import { Logo } from '../components/ui.jsx'
+import { Logo, BackBtn } from '../components/ui.jsx'
+import { ensureGuard, reGuard } from '../lib/backnav.js'
 import { FAMILY_GROUPS } from '../lib/groups.js'
 import { Editor, missingRequired } from './Profile.jsx'
 import { supabase } from '../lib/supabase.js'
@@ -19,10 +20,13 @@ const ENTER_MSG = {
   no_session: 'أغلق التطبيق وافتحه من جديد',
 }
 
-function Shell({ children }) {
+function Shell({ children, onBack }) {
   return (
     <div className="shell">
-      <div className="scroll" style={{ padding: '28px 22px 36px' }}>
+      <div className="scroll" style={{ padding: '18px 22px 36px' }}>
+        <div className="row" style={{ marginBottom: 6 }}>
+          <BackBtn label="رجوع" onClick={onBack || (() => window.history.back())} />
+        </div>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
           <Logo size={96} float ring />
         </div>
@@ -118,7 +122,7 @@ function ServantAuth({ onBack }) {
   }
 
   return (
-    <Shell>
+    <Shell onBack={onBack}>
       {done ? (
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
           <p className="h3" style={{ margin: '0 0 8px' }}>تم استلام طلبك</p>
@@ -158,8 +162,24 @@ export default function Gate({ children }) {
   const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const modeRef = useRef(mode)
+  modeRef.current = mode
+  const passing = useRef(false)
+  // الرجوع قبل الدخول: بيرجّع للشاشة اللي قبلها، ومبيقفلش التطبيق
+  useEffect(() => {
+    ensureGuard({ gm: true })
+    const onPop = (e) => {
+      const st = e.state
+      if (passing.current || !st || !st.root) return
+      if (modeRef.current !== 'link') setMode('link')
+      reGuard({ gm: true })
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  passing.current = false
 
-  if (isAdmin) return children
+  if (isAdmin) { passing.current = true; return children }
   if (loading) return <Shell><p className="muted" style={{ textAlign: 'center' }}>…</p></Shell>
   if (error) {
     return (
@@ -176,10 +196,13 @@ export default function Gate({ children }) {
   }
   if (me && me.status === 'accepted') {
     const miss = missingRequired(me, !!me.photo_path)
-    if (miss.length === 0) return children
+    if (miss.length === 0) { passing.current = true; return children }
     return (
       <div className="shell">
         <div className="scroll" style={{ padding: '20px 18px 36px' }}>
+          <div className="row" style={{ marginBottom: 8 }}>
+            <BackBtn label="رجوع" onClick={() => window.history.back()} />
+          </div>
           <div className="card" style={{ padding: 16, marginBottom: 14 }}>
             <p className="h3" style={{ margin: '0 0 6px' }}>{t('أكمل بياناتك لتدخل التطبيق')}</p>
             <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>{miss.map((k) => t(k)).join('، ')}</p>

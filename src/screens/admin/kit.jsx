@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BackBtn } from '../../components/ui.jsx'
+import { useBackClose } from '../../lib/backnav.js'
 import { supabase } from '../../lib/supabase.js'
 
 export const BUCKET = 'site-media'
@@ -67,13 +69,14 @@ export function useTable(table, { order = 'created_at', asc = false, select = '*
 }
 
 export function Modal({ title, onClose, children }) {
+  useBackClose(onClose)
   return createPortal(
     <>
       <div className="dlg-back" onClick={onClose} />
       <div className="dlg" role="dialog" aria-label={title}>
         <div className="row between" style={{ marginBottom: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 18 }}>{title}</h3>
-          <button type="button" className="ibtn" onClick={onClose} aria-label="إغلاق">✕</button>
+          <BackBtn label="رجوع" onClick={onClose} />
+          <h3 style={{ margin: 0, fontSize: 18, flex: 1, paddingInline: 12 }}>{title}</h3>
         </div>
         {children}
       </div>

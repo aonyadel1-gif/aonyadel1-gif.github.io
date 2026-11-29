@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { isConfigured, supabase } from '../lib/supabase.js'
 import { media } from '../lib/settings.js'
-import { Icon } from '../components/ui.jsx'
+import { Icon, BackBtn } from '../components/ui.jsx'
 import { Head, List, useData } from './Main.jsx'
 import { QZ } from '../lib/deut.js'
 import { useMe } from '../lib/member.js'
@@ -540,6 +540,7 @@ export function Exam({ onBack, embedded }) {
     return (
       <div className="scroll">
         <div className="row between" style={{ paddingTop: 20 }}>
+          {!embedded && <BackBtn label={t('back')} onClick={() => (qs.i > 0 ? setQs({ ...qs, i: qs.i - 1 }) : onBack?.())} />}
           <span className="small muted">{t(QPART[q.part])}</span>
           <span className="small muted">
             {t('سؤال')} {ar(qs.i + 1)} {t('من')} {ar(total)}

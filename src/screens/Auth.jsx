@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { sendOtp, verifyOtp } from '../lib/data.js'
-import { Logo, Icon } from '../components/ui.jsx'
+import { Logo, Icon, BackBtn } from '../components/ui.jsx'
 
 export function Welcome({ onStart, onStaff, busy, error }) {
   const { t, lang, setLang } = useStore()
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column', padding: '0 26px 36px' }}>
       <div className="row between" style={{ paddingTop: 18 }}>
-        <span />
+        <BackBtn label={t('back')} onClick={() => window.history.back()} />
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
           {t('switchToEn')}
         </button>

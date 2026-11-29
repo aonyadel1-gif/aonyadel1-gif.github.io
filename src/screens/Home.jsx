@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import Countdown from '../components/Countdown.jsx'
 import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
-import { Icon, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
+import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
 import { useMe } from '../lib/member.js'
 import { verseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
@@ -342,6 +342,7 @@ export default function Home({ onOpen, onNotify }) {
       </div>
       <div className="row between" style={{ alignItems: 'flex-start' }}>
         <div className="row gap12">
+          <BackBtn label="رجوع" onClick={() => window.history.back()} />
           <Avatar src={photo} name={name} size={56} />
           <div>
             <p
