@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
-import { FormDialog, Item, Btn, Loading, ask, upImg, rmImg } from './kit.jsx'
+import { Item, Btn, Loading, ask, rmImg } from './kit.jsx'
+import { TrainingForm, TrainingTrack, whenAr } from './trainingx.jsx'
 
 const MSG = {
   bad_pass: 'كلمة السر غير صحيحة',
@@ -12,12 +13,6 @@ const MSG = {
   bad_body: 'النص طويل جداً',
   not_found: 'العنصر غير موجود',
 }
-const FIELDS = [
-  { name: 'title', label: 'العنوان', required: true },
-  { name: 'body', label: 'النص', type: 'textarea' },
-  { name: 'link', label: 'رابط (اختياري)' },
-  { name: 'image', label: 'صورة (اختياري)', type: 'image', folder: 'training' },
-]
 
 // محرر التدريب: للأمناء فقط، وكل تعديل يحتاج كلمة سر التدريب (السيرفر بيتحقق منها مع كل حفظ/حذف).
 export function TrainingTab() {
@@ -30,6 +25,8 @@ export function TrainingTab() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [dlg, setDlg] = useState(null)
+  const [track, setTrack] = useState(null)
+  const [servants, setServants] = useState([])
 
   useEffect(() => { supabase.rpc('training_pass_status').then((r) => setHas(r.data === true)) }, [])
 
@@ -38,7 +35,9 @@ export function TrainingTab() {
     const r = await supabase.from('training_items').select('*').order('sort').order('created_at')
     setRows(r.data || [])
     setLoading(false)
-  }, [])
+    if (pass) { const sv = await supabase.rpc('training_servants', { p_pass: pass }); if (sv.data?.r === 'ok') setServants(sv.data.rows || []) }
+  }, [pass])
+  useEffect(() => { if (pass) load() }, [pass, load])
 
   async function unlock(e) {
     e.preventDefault()
@@ -51,7 +50,6 @@ export function TrainingTab() {
     if (data !== 'ok') return setMsg(MSG[data] || 'تعذر الفتح')
     setPass(pw)
     setPw('')
-    load()
   }
 
   async function setPassword(e) {
@@ -64,39 +62,6 @@ export function TrainingTab() {
     setHas(true)
     setPass(null)
     window.alert('تم حفظ كلمة سر التدريب. اكتبها لتفتح المحرر.')
-  }
-
-  async function save(values, existing) {
-    let path = existing?.image || null
-    if (values.image__rm) {
-      await rmImg(path)
-      path = null
-    }
-    const file = values.image__file
-    const chk = await supabase.rpc('training_pw_check', { p_pass: pass })
-    if (chk.data !== 'ok') {
-      setPass(null)
-      throw new Error(MSG[chk.data] || 'أعد كتابة كلمة السر')
-    }
-    if (file) {
-      const np = await upImg(file, 'training')
-      if (path) await rmImg(path)
-      path = np
-    }
-    const { data, error } = await supabase.rpc('training_save', {
-      p_pass: pass,
-      p_id: existing?.id || null,
-      p_title: values.title,
-      p_body: values.body || '',
-      p_link: values.link || '',
-      p_image: path,
-    })
-    if (error) throw error
-    if (data !== 'ok') {
-      if (data === 'bad_pass' || data === 'locked') setPass(null)
-      throw new Error(MSG[data] || data)
-    }
-    await load()
   }
 
   async function del(r) {
@@ -126,9 +91,10 @@ export function TrainingTab() {
           <Loading loading={loading} />
           {!loading && !rows.length && <p className="small muted">لا يوجد محتوى بعد.</p>}
           {rows.map((r) => (
-            <Item key={r.id} thumb={r.image} title={r.title} sub={(r.body || '').slice(0, 80)} actions={<><Btn onClick={() => setDlg(r)}>تعديل</Btn><Btn onClick={() => del(r)}>حذف</Btn></>} />
+            <Item key={r.id} thumb={r.image} title={r.title} sub={[(r.body || '').slice(0, 60), r.opens_at ? 'يفتح ' + whenAr(r.opens_at) : '', r.due_at ? 'آخر معاد ' + whenAr(r.due_at) : '', r.assignment ? 'فيه أسايمنت' : '', r.assigned_emails?.length ? r.assigned_emails.length + ' خادم' : 'كل الخدام'].filter(Boolean).join(' · ')} actions={<><Btn onClick={() => setTrack(r)}>متابعة</Btn><Btn onClick={() => setDlg(r)}>تعديل</Btn><Btn onClick={() => del(r)}>حذف</Btn></>} />
           ))}
-          {dlg && <FormDialog title={dlg.id ? 'تعديل' : 'إضافة محتوى تدريب'} fields={FIELDS} initial={dlg} onSave={(v) => save(v, dlg.id ? dlg : null)} onClose={() => setDlg(null)} />}
+          {dlg && <TrainingForm item={dlg.id ? dlg : null} pass={pass} servants={servants} onSaved={load} onClose={() => setDlg(null)} onBadPass={() => setPass(null)} />}
+          {track && <TrainingTrack item={track} pass={pass} onClose={() => setTrack(null)} onBadPass={() => setPass(null)} />}
         </>
       )}
       <form onSubmit={setPassword} className="card stack gap8" style={{ padding: 14 }}>

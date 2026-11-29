@@ -1,27 +1,103 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
 import { pubUrl } from './admin/kit.jsx'
 
-// صفحة التدريب: بتفتح للخدام والأمناء بدون باسورد. القراءة مقصورة على الخدام والأمناء في السيرفر.
+const fmt = (v) => new Date(v).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })
+const MSG = {
+  late: 'معاد التسليم خلص',
+  not_open: 'التدريب لسه ما فتحش',
+  empty: 'اكتب حاجة أو ضيف لينك أو ملف',
+  bad_link: 'اللينك لازم يبدأ بـ http أو https',
+  bad_body: 'الكلام طويل أو الملفات كتير (حد أقصى 8)',
+  forbidden: 'التدريب ده مش متاح ليك',
+}
+
+function Assignment({ it, sub, reload }) {
+  const [text, setText] = useState(sub?.body || '')
+  const [link, setLink] = useState(sub?.link || '')
+  const [files, setFiles] = useState(sub?.files || [])
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [edit, setEdit] = useState(!sub?.submitted_at)
+  const closed = it.due_at && new Date(it.due_at) < new Date()
+  const pick = async (list) => {
+    setBusy(true); setMsg('')
+    try {
+      const out = []
+      for (const f of Array.from(list || [])) {
+        if (f.size > 10 * 1024 * 1024) throw new Error('الملف أكبر من 10 ميجا')
+        const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin'
+        const path = 'tsub/' + crypto.randomUUID() + '.' + ext
+        const u = await supabase.storage.from('member-posters').upload(path, f, { contentType: f.type || 'application/octet-stream' })
+        if (u.error) throw u.error
+        out.push(path)
+      }
+      setFiles((a) => [...a, ...out].slice(0, 8))
+    } catch (e) { setMsg(e.message || 'تعذر رفع الملف') }
+    setBusy(false)
+  }
+  const submit = async () => {
+    setBusy(true); setMsg('')
+    const { data, error } = await supabase.rpc('training_submit', { p_item: it.id, p_body: text, p_link: link, p_files: files })
+    setBusy(false)
+    if (error || data !== 'ok') return setMsg(MSG[data] || 'تعذر التسليم، حاول تاني')
+    setEdit(false); reload()
+  }
+  return (
+    <div className="card stack gap8" style={{ padding: 12, background: 'var(--surface-2, #f6f1e7)' }}>
+      <b className="small">📝 المطلوب</b>
+      <p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{it.assignment}</p>
+      {it.due_at && <p className="small" style={{ margin: 0, color: closed ? 'var(--danger)' : undefined }}>{closed ? 'معاد التسليم خلص: ' : 'آخر معاد للتسليم: '}{fmt(it.due_at)}</p>}
+      {sub?.submitted_at && !edit && (
+        <div className="stack gap8">
+          <p className="small" style={{ margin: 0 }}>✅ سلّمت في {fmt(sub.submitted_at)}</p>
+          {sub.grade && <p className="small" style={{ margin: 0 }}>الدرجة: <b>{sub.grade}</b></p>}
+          {sub.note && <p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>ملاحظة الأمين: {sub.note}</p>}
+          {!closed && <button type="button" className="btn btn-d btn-sm" onClick={() => setEdit(true)}>تعديل التسليم</button>}
+        </div>
+      )}
+      {edit && !closed && (
+        <div className="stack gap8">
+          <textarea className="input" rows={4} dir="auto" style={{ height: 'auto', padding: 12 }} placeholder="إجابتك" value={text} onChange={(e) => setText(e.target.value)} />
+          <input className="input" dir="ltr" placeholder="لينك (اختياري)" value={link} onChange={(e) => setLink(e.target.value)} />
+          <label className="btn btn-d btn-sm" style={{ textAlign: 'center', cursor: 'pointer' }}>
+            📎 ضيف صور أو ملفات {files.length ? `(${files.length})` : ''}
+            <input type="file" hidden multiple onChange={(e) => { pick(e.target.files); e.target.value = '' }} />
+          </label>
+          {files.map((p, i) => (
+            <div key={p} className="row between small"><span>ملف {i + 1}</span><button type="button" className="small" style={{ background: 'none', border: 0 }} onClick={() => setFiles((a) => a.filter((x) => x !== p))}>✕ شيل</button></div>
+          ))}
+          {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
+          <button type="button" className="btn btn-gold btn-sm" disabled={busy} onClick={submit}>{busy ? '...' : 'تسليم'}</button>
+        </div>
+      )}
+      {closed && !sub?.submitted_at && <p className="small" style={{ margin: 0, color: 'var(--danger)' }}>مسلّمتش في المعاد.</p>}
+    </div>
+  )
+}
+
+// صفحة التدريب: للخدام والأمناء. القراءة مقصورة في السيرفر (التوقيت والخدام المختارين).
 export default function Training({ onBack }) {
   const [items, setItems] = useState(null)
+  const [subs, setSubs] = useState({})
   const [err, setErr] = useState(false)
 
-  useEffect(() => {
-    let off = false
-    supabase
-      .from('training_items')
-      .select('id,title,body,link,image,created_at')
-      .order('sort', { ascending: true })
-      .order('created_at', { ascending: true })
-      .then(({ data, error }) => {
-        if (off) return
-        if (error) setErr(true)
-        else setItems(data || [])
-      })
-    return () => { off = true }
+  const load = useCallback(async () => {
+    const r = await supabase.from('training_items').select('id,title,body,link,image,created_at,opens_at,due_at,assignment').order('sort', { ascending: true }).order('created_at', { ascending: true })
+    if (r.error) { setErr(true); return }
+    setItems(r.data || [])
+    const s = await supabase.from('training_submissions').select('id,item_id,done_at,submitted_at,body,link,files,grade,note,reviewed_at').limit(500)
+    const m = {}
+    ;(s.data || []).forEach((x) => { m[x.item_id] = x })
+    setSubs(m)
   }, [])
+  useEffect(() => { load() }, [load])
+
+  const done = async (it) => {
+    const { data } = await supabase.rpc('training_done', { p_item: it.id })
+    if (data === 'ok') load()
+  }
 
   return (
     <div className="scroll">
@@ -31,16 +107,25 @@ export default function Training({ onBack }) {
       {items && (
         <div className="stack gap12">
           {!items.length && <p className="muted">لا يوجد محتوى بعد.</p>}
-          {items.map((it) => (
-            <article key={it.id} className="card stack gap8" style={{ padding: 16 }}>
-              <h3 className="h3" style={{ margin: 0 }}>{it.title}</h3>
-              {it.image && <img src={pubUrl(it.image)} alt="" style={{ width: '100%', borderRadius: 12 }} loading="lazy" />}
-              {it.body && <p style={{ margin: 0, lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>{it.body}</p>}
-              {/^https?:\/\//i.test(it.link || '') && (
-                <a className="btn btn-d btn-sm" href={it.link} target="_blank" rel="noopener noreferrer">فتح الرابط</a>
-              )}
-            </article>
-          ))}
+          {items.map((it) => {
+            const sub = subs[it.id]
+            return (
+              <article key={it.id} className="card stack gap8" style={{ padding: 16 }}>
+                <h3 className="h3" style={{ margin: 0 }}>{it.title}</h3>
+                {(it.opens_at || it.due_at) && <p className="small muted" style={{ margin: 0 }}>{it.opens_at ? 'فتح: ' + fmt(it.opens_at) : ''}{it.opens_at && it.due_at ? ' · ' : ''}{it.due_at ? 'آخر معاد: ' + fmt(it.due_at) : ''}</p>}
+                {it.image && <img src={pubUrl(it.image)} alt="" style={{ width: '100%', borderRadius: 12 }} loading="lazy" />}
+                {it.body && <p style={{ margin: 0, lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>{it.body}</p>}
+                {/^https?:\/\//i.test(it.link || '') && (
+                  <a className="btn btn-d btn-sm" href={it.link} target="_blank" rel="noopener noreferrer">فتح الرابط</a>
+                )}
+                {it.assignment
+                  ? <Assignment key={it.id + (sub?.submitted_at || '')} it={it} sub={sub} reload={load} />
+                  : (sub?.done_at
+                    ? <p className="small" style={{ margin: 0 }}>✅ خلصت التدريب</p>
+                    : <button type="button" className="btn btn-d btn-sm" onClick={() => done(it)}>خلصت التدريب</button>)}
+              </article>
+            )
+          })}
         </div>
       )}
     </div>

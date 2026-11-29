@@ -1,3 +1,4 @@
+import { FinesTab } from './fines.jsx'
 import { GreetingsTab } from './greetings.jsx'
 import { PosterAdmin } from '../Admin.jsx'
 import { EventsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
@@ -30,6 +31,7 @@ export const ADMIN_TABS = {
   pr: PrayersTab,
   ev: EventsTab,
   cp: GreetingsTab,
+  fn: FinesTab,
   qz: QuizTab,
   qq: QuizUploadTab,
   ar: ArchiveTab,

@@ -212,6 +212,44 @@ export function BirthdayPosters({ onNotify }) {
 
 
 
+// تنبيهات الخادم: تسليم تدريب قرب معاده + غرامات اتبعتتله
+function StaffReminders({ onOpen }) {
+  const [due, setDue] = useState([])
+  const [fines, setFines] = useState([])
+  useEffect(() => {
+    if (!isConfigured) return
+    let alive = true
+    ;(async () => {
+      try {
+        const it = await supabase.from('training_items').select('id,title,due_at,assignment').not('due_at', 'is', null).gt('due_at', new Date().toISOString()).lt('due_at', new Date(Date.now() + 3 * 86400000).toISOString())
+        const sb = await supabase.from('training_submissions').select('item_id,submitted_at,done_at').limit(500)
+        const mine = new Map((sb.data || []).map((x) => [x.item_id, x]))
+        if (alive) setDue((it.data || []).filter((x) => (x.assignment ? !mine.get(x.id)?.submitted_at : !mine.get(x.id)?.done_at)))
+        const f = await supabase.rpc('my_fines')
+        if (alive) setFines((f.data || []).filter((x) => !x.paid))
+      } catch { /* مفيش تنبيهات */ }
+    })()
+    return () => { alive = false }
+  }, [])
+  if (!due.length && !fines.length) return null
+  return (
+    <section style={{ marginTop: 18 }} className="stack gap8">
+      {due.map((d) => (
+        <button key={d.id} type="button" className="card" style={{ padding: 14, textAlign: 'start', width: '100%', border: '1px solid var(--gold, #d4af5a)' }} onClick={() => onOpen?.('training')}>
+          <b className="small">⏰ {d.assignment ? 'تسليم' : 'تدريب'}: {d.title}</b>
+          <div className="small muted">آخر معاد {new Date(d.due_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })}</div>
+        </button>
+      ))}
+      {fines.length > 0 && (
+        <div className="card" style={{ padding: 14 }}>
+          <b className="small">💸 غرامات عليك: {fines.reduce((a, x) => a + Number(x.amount), 0).toLocaleString('ar-EG')} ج</b>
+          {fines.map((x) => <div key={x.id} className="small muted">{Number(x.amount).toLocaleString('ar-EG')} ج · {x.reason}</div>)}
+        </div>
+      )}
+    </section>
+  )
+}
+
 // تهاني الأمين للأعضاء (جدول greetings)
 function MemberGreetings() {
   const [rows, setRows] = useState([])
@@ -329,7 +367,7 @@ function MemberPosters({ onNotify }) {
 }
 
 export default function Home({ onOpen, onNotify }) {
-  const { t, S, session, lang } = useStore()
+  const { t, S, session, lang, isAdmin } = useStore()
   const { me, photo } = useMe()
   const online = useOnline()
   const verse = verseOfDay()
@@ -536,6 +574,7 @@ export default function Home({ onOpen, onNotify }) {
         <MemberQuotes />
         <CustomSections />
         <BirthdayPosters onNotify={onNotify} />
+        {isAdmin && <StaffReminders onOpen={onOpen} />}
         <MemberGreetings />
         <MemberPosters onNotify={onNotify} />
 
