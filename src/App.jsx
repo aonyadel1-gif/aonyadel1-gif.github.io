@@ -185,7 +185,6 @@ function AppInner() {
                 setStarting(false)
               }
             }}
-            onStaff={() => go({ authStep: 'signin' })}
           />
         )}
         {authStep === 'signin' && (

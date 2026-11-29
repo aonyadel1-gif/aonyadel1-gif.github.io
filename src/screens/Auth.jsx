@@ -25,7 +25,6 @@ export function Welcome({ onStart, onStaff, busy, error }) {
       <div className="stack gap12">
         {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0, textAlign: 'center' }} role="alert">{error}</p>}
         <button className="btn btn-p" type="button" disabled={busy} onClick={onStart}>{t('startNow')}</button>
-        {onStaff && <button className="btn btn-ghost btn-sm" type="button" onClick={onStaff}>{t('دخول الأمناء')}</button>}
       </div>
     </div>
   )

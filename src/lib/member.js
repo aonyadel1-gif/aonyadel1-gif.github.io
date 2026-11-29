@@ -17,7 +17,10 @@ export async function fetchMe() {
   if (!isConfigured || !supabase) return null
   const { data, error } = await supabase.rpc('my_member')
   if (error) throw error
-  return data?.[0] || null
+  const me = data?.[0] || null
+  if (!me) return null
+  const ok = await supabase.rpc('my_entry_ok')
+  return { ...me, entry_ok: ok.data === true }
 }
 
 async function signedPhoto(path) {

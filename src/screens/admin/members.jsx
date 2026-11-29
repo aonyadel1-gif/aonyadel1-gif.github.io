@@ -26,6 +26,7 @@ export function MembersProvider({ children }) {
   const [grads, setGrads] = useState([])
   const [notes, setNotes] = useState([])
   const [urls, setUrls] = useState({})
+  const [pending, setPending] = useState(() => new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -41,6 +42,8 @@ export function MembersProvider({ children }) {
     const mem = r.data || []
     setGrads(mem.filter((m) => !!m.graduated_year))
     setAll(mem.filter((m) => !m.graduated_year))
+    const rq = await supabase.rpc('staff_entry_requests')
+    setPending(new Set(rq.data || []))
     const n = await supabase.from('notes').select('*').order('created_at', { ascending: false }).limit(5000)
     setNotes(n.data || [])
     const paths = mem.map((m) => m.photo_path).filter(Boolean)
@@ -58,7 +61,7 @@ export function MembersProvider({ children }) {
     reload()
   }, [reload])
 
-  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending }}>{children}</Ctx.Provider>
 }
 
 function Ava({ m, size = 44 }) {
@@ -160,7 +163,7 @@ function Details({ m, onClose }) {
 }
 
 export function MemberCard({ m }) {
-  const { reload, notes } = useMembers()
+  const { reload, notes, pending } = useMembers()
   const [dlg, setDlg] = useState(null)
   const nc = notes.filter((n) => n.member_id === m.id).length
 
@@ -196,13 +199,13 @@ export function MemberCard({ m }) {
         <div className="row gap12" style={{ alignItems: 'center' }}>
           <Ava m={m} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {m.status === 'accepted' ? <Tag tone="ok">تم القبول</Tag> : <Tag>جديد</Tag>}
+            <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {pending.has(m.id) ? <Tag>{m.status === 'accepted' ? 'طلب دخول' : 'جديد'}</Tag> : <Tag tone="ok">تم القبول</Tag>}
             <div className="small muted">{[m.year, m.department, m.section].filter(Boolean).join(' / ')}</div>
             <a className="small" dir="ltr" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer">{m.phone}</a>
           </div>
         </div>
         <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-          {m.status !== 'accepted' && <Btn kind="p" onClick={async () => { await supabase.from('members').update({ status: 'accepted' }).eq('id', m.id); reload() }}>قبول</Btn>}
+          {pending.has(m.id) && <Btn kind="p" onClick={async () => { const { error } = await supabase.rpc('staff_approve_member', { p_id: m.id }); if (error) return window.alert(error.message); reload() }}>قبول</Btn>}
           <Btn onClick={() => setDlg('d')}>👁️ تفاصيل</Btn>
           <Btn onClick={() => setDlg('e')}>تعديل</Btn>
           <Btn onClick={() => setDlg('n')}>📝 متابعة{nc ? ` (${nc})` : ''}</Btn>
@@ -239,16 +242,22 @@ function Chips({ items, cur, onPick }) {
 }
 
 function AllInner() {
-  const { all } = useMembers()
+  const { all, pending, reload } = useMembers()
   const [q, setQ] = useState('')
   const [st, setSt] = useState('all')
   const [yr, setYr] = useState('')
-  const list = all.filter((m) => (st === 'all' || (st === 'new' ? m.status !== 'accepted' : m.status === 'accepted')) && (!yr || nk(m.year) === nk(yr)) && (!q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim()))))
+  const list = all.filter((m) => (st === 'all' || (st === 'new' ? pending.has(m.id) : !pending.has(m.id))) && (!yr || nk(m.year) === nk(yr)) && (!q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim()))))
   return (
     <div className="stack gap12">
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'جديد', all.filter((m) => m.status !== 'accepted').length], ['ok', 'مقبول', all.filter((m) => m.status === 'accepted').length]]} />
+      <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length]]} />
       <Chips cur={yr} onPick={(k) => setYr(yr === k ? '' : k)} items={YEARS.map((y) => [y, y, all.filter((m) => nk(m.year) === nk(y)).length])} />
+      {st === 'new' && (
+        <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+          {!!list.length && <Btn kind="p" onClick={async () => { if (!(await ask(`قبول كل الطلبات المعروضة (${pending.size})؟`))) return; const { error } = await supabase.rpc('staff_approve_requests'); if (error) return window.alert(error.message); reload() }}>قبول الكل ({pending.size})</Btn>}
+          <Btn onClick={async () => { if (!(await ask('اعتماد دخول كل الأعضاء المقبولين حالياً مرة واحدة؟'))) return; const { error } = await supabase.rpc('staff_approve_all_members'); if (error) return window.alert(error.message); reload() }}>اعتماد كل الأعضاء الحاليين</Btn>
+        </div>
+      )}
       {!list.length && <p className="small muted">لا يوجد أعضاء هنا بعد.</p>}
       {list.map((m) => <MemberCard key={m.id} m={m} />)}
     </div>
@@ -384,13 +393,13 @@ function BdInner() {
 export const BirthdaysTab = () => <Gate><BdInner /></Gate>
 
 function OverInner({ go }) {
-  const { all, grads, notes } = useMembers()
+  const { all, grads, notes, pending } = useMembers()
   const [pr, setPr] = useState(0)
   useEffect(() => {
     supabase.from('prayers').select('id', { count: 'exact', head: true }).eq('status', 'new').then((r) => setPr(r.count || 0))
   }, [])
   const wk = all.map((m) => ({ m, b: bdi(m) })).filter((x) => x.b && x.b.days <= 7).sort((a, b) => a.b.days - b.b.days)
-  const np = all.filter((m) => m.status !== 'accepted').length
+  const np = all.filter((m) => pending.has(m.id)).length
   const nop = all.filter((m) => !m.photo_path).length
   const yc = YEARS.map((y) => [y, all.filter((m) => nk(m.year) === nk(y)).length])
   const stat = (n, l) => (

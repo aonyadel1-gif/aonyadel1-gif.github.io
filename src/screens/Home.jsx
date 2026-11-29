@@ -120,7 +120,7 @@ function MemberQuotes() {
       })
   }, [])
   useEffect(() => {
-    if (list.length < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (list.length < 2) return
     const id = setInterval(() => {
       setFade(true)
       setTimeout(() => {

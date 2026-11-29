@@ -38,13 +38,13 @@ function yearIndex(y) {
   return ['الاولي', 'الثانيه', 'الثالثه', 'الرابعه'].findIndex((k) => v.replace(/ى/g, 'ي').replace(/ة/g, 'ه').includes(k))
 }
 
-export function ReviewCard({ name, year, onRefresh, onSignOut }) {
+export function ReviewCard({ name, year, onRefresh, onSignOut, accepted }) {
   const i = yearIndex(year)
   const groups = i < 0 ? [FAMILY_GROUPS[0]] : [FAMILY_GROUPS[0], FAMILY_GROUPS[i + 1]]
   return (
     <Shell>
       <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-        <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
+        <p className="h3" style={{ margin: '0 0 8px' }}>{accepted ? 'طلب دخولك قيد المراجعة' : 'طلبك قيد المراجعة'}</p>
         <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
           استلمنا بياناتك يا {name}. فور قبول أمين الأسرة عضويتك ستتمكن من دخول التطبيق. وإلى ذلك الحين انضم إلى جروب الأسرة وجروب فرقتك (إن كانت فرقتك مسجلة):
         </p>
@@ -171,6 +171,9 @@ export default function Gate({ children }) {
       </Shell>
     )
   }
+  if (me && me.status === 'accepted' && !me.entry_ok) {
+    return <ReviewCard accepted name={String(me.full_name || '').split(' ')[0]} year={me.year} onRefresh={reload} onSignOut={signOut} />
+  }
   if (me && me.status === 'accepted') {
     const miss = missingRequired(me, !!me.photo_path)
     if (miss.length === 0) return children
@@ -197,6 +200,7 @@ export default function Gate({ children }) {
   if (mode === 'register') {
     return (
       <div className="shell">
+        {msg && <p className="hint" style={{ margin: 0, padding: '14px 22px 0', textAlign: 'center' }} role="status">{msg}</p>}
         <Suspense fallback={null}>
           <Join onNotify={(t) => setMsg(t)} onRegistered={async (r) => { try { await memberEnter(r.phone, r.name) } catch { /* يدخل بالاسم والرقم يدوياً */ } reload() }} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك لندخلك.'); setMode('link') }} />
         </Suspense>
@@ -213,7 +217,10 @@ export default function Gate({ children }) {
     try {
       const r = await memberEnter(phone, name)
       if (r === 'ok') reload()
-      else setMsg(ENTER_MSG[r] || 'تعذر الدخول، حاول مرة أخرى')
+      else if (r === 'not_found') {
+        setMsg('بياناتك غير مسجلة عندنا. سجّل بياناتك كاملة من هنا وسيراجعها أمين الأسرة.')
+        setMode('register')
+      } else setMsg(ENTER_MSG[r] || 'تعذر الدخول، حاول مرة أخرى')
     } catch {
       setMsg('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى')
     } finally {
