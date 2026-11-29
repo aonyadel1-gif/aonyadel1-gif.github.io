@@ -30,11 +30,22 @@ const fileInput = (e) => { const t = e.target; if (!t || !t.closest) return null
 document.addEventListener('click', (e) => {
   if (!fileInput(e)) return
   window.__avaHold = Date.now() + 10 * 60 * 1000
-  try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], ts: Date.now() })) } catch { /* ignore */ }
+  window.__avaPick = Date.now()
+  try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], tab: (window.history.state || {}).adm || null, ts: Date.now() })) } catch { /* ignore */ }
 }, true)
-document.addEventListener('change', (e) => { if (e.target && e.target.matches && e.target.matches('input[type="file"]')) { try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } } }, true)
+// بعض موبايلات الأندرويد بتبعت "رجوع" للصفحة لما شاشة اختيار الملفات تتقفل: نتجاهله لو كان لسه فاتح اختيار ملف
+window.addEventListener('popstate', (e) => {
+  const picking = window.__avaPick && Date.now() - window.__avaPick < 90 * 1000
+  if (window.__avaSwallow > 0) { window.__avaSwallow -= 1; e.stopImmediatePropagation(); return }
+  if (!picking) return
+  e.stopImmediatePropagation()
+  window.__avaSwallow = 1
+  setTimeout(() => { window.__avaSwallow = 0 }, 800)
+  window.history.go(1)
+}, true)
+document.addEventListener('change', (e) => { if (e.target && e.target.matches && e.target.matches('input[type="file"]')) { window.__avaPick = Date.now() - 87000; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } } }, true)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') setTimeout(() => { try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } }, 4000)
+  if (document.visibilityState === 'visible' && window.__avaPick) setTimeout(() => { window.__avaPick = 0; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } }, 4000)
 })
 
 // الكاش بيشتغل في الإنتاج بس، ومش بيأثر على التطوير

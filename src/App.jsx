@@ -125,13 +125,12 @@ function AppInner() {
   // لو الصفحة اتحمّلت تاني وهو بيختار ملف في تسليم التاسكات: نرجّعه لنفس الصفحة
   const resumed = useRef(false)
   useEffect(() => {
-    if (resumed.current || !ready || !isAdmin) return
-    resumed.current = true
+    if (resumed.current || !ready) return
     try {
       const r = JSON.parse(localStorage.getItem('ava_resume') || 'null')
-      if (r && (r.tab || r.stack) && Date.now() - r.ts < 5 * 60 * 1000) go({ stack: r.stack && r.stack.length ? r.stack : ['adminPanel'] }, true)
-      else localStorage.removeItem('ava_resume')
-    } catch { /* ignore */ }
+      if (!(r && (r.tab || r.stack) && Date.now() - r.ts < 5 * 60 * 1000)) { resumed.current = true; localStorage.removeItem('ava_resume'); return }
+      if (r.stack && r.stack.length) { resumed.current = true; go({ stack: r.stack }, true) } else if (isAdmin) { resumed.current = true; go({ stack: ['adminPanel'] }, true) }
+    } catch { resumed.current = true }
   }, [ready, isAdmin]) // eslint-disable-line react-hooks/exhaustive-deps
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
