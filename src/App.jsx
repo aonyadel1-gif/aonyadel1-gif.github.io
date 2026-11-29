@@ -129,7 +129,7 @@ function AppInner() {
     resumed.current = true
     try {
       const r = JSON.parse(localStorage.getItem('ava_resume') || 'null')
-      if (r && r.tab && Date.now() - r.ts < 5 * 60 * 1000) go({ stack: ['adminPanel'] }, true)
+      if (r && (r.tab || r.stack) && Date.now() - r.ts < 5 * 60 * 1000) go({ stack: r.stack && r.stack.length ? r.stack : ['adminPanel'] }, true)
       else localStorage.removeItem('ava_resume')
     } catch { /* ignore */ }
   }, [ready, isAdmin]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -138,6 +138,7 @@ function AppInner() {
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق
   const navRef = useRef({ tab: 'home', stack: [], sheet: false, authStep: 'welcome' })
   navRef.current = { tab, stack, sheet, authStep }
+  window.__avaStack = stack
   const [fabHide, setFabHide] = useState(false)
   useEffect(() => {
     let tm

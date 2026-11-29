@@ -89,7 +89,7 @@ function Files({ paths }) {
     let off = false
     ;(async () => {
       const out = []
-      for (const p of paths || []) { const { data } = await supabase.storage.from('member-posters').createSignedUrl(p, 600); if (data?.signedUrl) out.push([p, data.signedUrl]) }
+      for (const p of paths || []) { const { data } = await supabase.storage.from('task-files').createSignedUrl(p, 600); if (data?.signedUrl) out.push([p, data.signedUrl]) }
       if (!off) setUrls(out)
     })()
     return () => { off = true }

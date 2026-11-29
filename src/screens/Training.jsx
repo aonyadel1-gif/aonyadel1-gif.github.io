@@ -20,16 +20,24 @@ function Assignment({ it, sub, reload }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [edit, setEdit] = useState(!sub?.submitted_at)
+  const dk = 'ava_tdraft_' + it.id
+  useEffect(() => { // مسودة محفوظة لو الصفحة اتحمّلت تاني وهو بيختار ملف
+    try { const d = JSON.parse(localStorage.getItem(dk) || 'null'); if (d && (d.text || d.link || d.files?.length)) { setText(d.text || ''); setLink(d.link || ''); setFiles(d.files || []); setEdit(true) } } catch { /* ignore */ }
+  }, []) // eslint-disable-line
+  useEffect(() => { if (text || link || files.length) try { localStorage.setItem(dk, JSON.stringify({ text, link, files })) } catch { /* ignore */ } }, [text, link, files, dk])
   const closed = it.due_at && new Date(it.due_at) < new Date()
   const pick = async (list) => {
     setBusy(true); setMsg('')
     try {
       const out = []
+      const { data: au } = await supabase.auth.getUser()
+      const uid = au?.user?.id
+      if (!uid) throw new Error('سجّل دخول تاني')
       for (const f of Array.from(list || [])) {
-        if (f.size > 10 * 1024 * 1024) throw new Error('الملف أكبر من 10 ميجا')
+        if (f.size > 25 * 1024 * 1024) throw new Error('الملف أكبر من 25 ميجا')
         const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin'
-        const path = 'tsub/' + crypto.randomUUID() + '.' + ext
-        const u = await supabase.storage.from('member-posters').upload(path, f, { contentType: f.type || 'application/octet-stream' })
+        const path = uid + '/training/' + it.id + '/' + crypto.randomUUID() + '.' + ext
+        const u = await supabase.storage.from('task-files').upload(path, f, { contentType: f.type || 'application/octet-stream' })
         if (u.error) throw u.error
         out.push(path)
       }
@@ -42,6 +50,7 @@ function Assignment({ it, sub, reload }) {
     const { data, error } = await supabase.rpc('training_submit', { p_item: it.id, p_body: text, p_link: link, p_files: files })
     setBusy(false)
     if (error || data !== 'ok') return setMsg(MSG[data] || 'تعذر التسليم، حاول تاني')
+    try { localStorage.removeItem(dk) } catch { /* ignore */ }
     setEdit(false); reload()
   }
   return (
