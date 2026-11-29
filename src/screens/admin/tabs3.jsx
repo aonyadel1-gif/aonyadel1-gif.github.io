@@ -638,9 +638,9 @@ async function compose(url) {
   x.fillRect(0, 0, 1000, 1000)
   x.save()
   x.beginPath()
-  x.ellipse(cx, cy, 312, 286, 0, 0, Math.PI * 2)
+  x.arc(cx, cy, 282, 0, Math.PI * 2)
   x.clip()
-  const sc = Math.max(624 / bmp.width, 572 / bmp.height)
+  const sc = Math.max(564 / bmp.width, 564 / bmp.height) * 1.35
   const w = bmp.width * sc, h = bmp.height * sc
   x.drawImage(bmp, cx - w / 2, cy - h / 2, w, h)
   x.restore()
