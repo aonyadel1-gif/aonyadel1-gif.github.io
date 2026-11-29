@@ -21,12 +21,51 @@ function QR({ ev, code }) {
   return src ? <img src={src} alt="QR الحضور" style={{ width: 220, height: 220, borderRadius: 12, background: '#fff', padding: 6 }} /> : null
 }
 
+
+function wrapT(ctx, text, maxW) {
+  const words = text.split(' ')
+  const lines = []
+  let l = ''
+  words.forEach((w) => { const n = l ? l + ' ' + w : w; if (ctx.measureText(n).width > maxW && l) { lines.push(l); l = w } else l = n })
+  if (l) lines.push(l)
+  return lines
+}
+async function posterBlob(ev, code, needCode) {
+  const W = 1080, H = 1520
+  const cv = document.createElement('canvas')
+  cv.width = W; cv.height = H
+  const x = cv.getContext('2d')
+  x.fillStyle = '#14213d'; x.fillRect(0, 0, W, H)
+  x.strokeStyle = '#c9a24b'; x.lineWidth = 8; x.strokeRect(36, 36, W - 72, H - 72)
+  x.lineWidth = 2; x.strokeRect(56, 56, W - 112, H - 112)
+  x.direction = 'rtl'; x.textAlign = 'center'
+  x.fillStyle = '#c9a24b'; x.font = '700 44px Amiri, serif'
+  x.fillText('أسرة آڤا مينا', W / 2, 150)
+  x.fillStyle = '#fff'; x.font = '800 78px Amiri, serif'
+  const lines = wrapT(x, ev.title, W - 220)
+  lines.slice(0, 3).forEach((ln, i) => x.fillText(ln, W / 2, 270 + i * 96))
+  const y0 = 270 + Math.min(lines.length, 3) * 96
+  x.fillStyle = '#e8d9a8'; x.font = '600 46px Amiri, serif'
+  x.fillText(new Date(ev.event_date + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), W / 2, y0 + 20)
+  const qr = await QRCode.toDataURL(`${location.origin}/?att=${ev.id}&c=${needCode ? code || '' : ''}`, { width: 760, margin: 1 })
+  const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = qr })
+  const qy = y0 + 70
+  x.fillStyle = '#fff'; x.fillRect((W - 800) / 2, qy, 800, 800)
+  x.drawImage(im, (W - 760) / 2, qy + 20, 760, 760)
+  x.fillStyle = '#c9a24b'; x.font = '800 64px Amiri, serif'
+  x.fillText('امسح الكود لتسجيل حضورك', W / 2, qy + 800 + 110)
+  x.fillStyle = '#e8d9a8'; x.font = '500 38px Amiri, serif'
+  x.fillText('افتح كاميرا الموبايل ووجّهها على الكود', W / 2, qy + 800 + 170)
+  return new Promise((res) => cv.toBlob(res, 'image/png'))
+}
+
 function EventPane({ ev, c, att, reload, all }) {
   const [mins, setMins] = useState(30)
   const [needCode, setNeedCode] = useState(true)
   const [tab, setTab] = useState('abs')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pv, setPv] = useState('')
   const st = {}
   att.filter((a) => a.event_id === ev.id).forEach((a) => { st[a.member_id] = a })
   const isOpen = c?.is_open && new Date(c.open_until).getTime() > Date.now()
@@ -55,6 +94,21 @@ function EventPane({ ev, c, att, reload, all }) {
     reload()
   }
   const list = (tab === 'pres' ? pres : tab === 'exc' ? exc : abs).filter((m) => !q.trim() || [m.full_name, m.phone].some((v) => (v || '').includes(q.trim())))
+  async function savePoster() {
+    let code = c?.code
+    if (!c || !code) {
+      const r = await supabase.rpc('att_set', { p_event: ev.id, p_open: false, p_minutes: 30, p_require_code: needCode })
+      if (r.error) return window.alert(r.error.message)
+      code = r.data
+      await reload()
+    }
+    const b = await posterBlob(ev, code, c ? c.require_code : needCode)
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(b)
+    a.download = `qr-${ev.event_date}-${ev.title.replace(/\s+/g, '_')}.png`
+    a.click()
+    setPv(URL.createObjectURL(b))
+  }
   const csv = () => {
     const rows = [['الاسم', 'الهاتف', 'الفرقة', 'الحالة']].concat(all.map((m) => [m.full_name, m.phone || '', m.year || '', st[m.id]?.status === 'present' ? 'حاضر' : st[m.id]?.status === 'excused' ? 'بعذر' : 'غائب']))
     const b = new Blob(['\ufeff' + rows.map((r) => r.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' })
@@ -94,6 +148,8 @@ function EventPane({ ev, c, att, reload, all }) {
             <Btn kind="p" disabled={busy} onClick={() => setWin(true)}>افتح تسجيل الحضور</Btn>
           </div>
         )}
+        <Btn onClick={savePoster}>🖼️ حفظ صورة QR للاجتماع (للطباعة أو العرض)</Btn>
+        {pv && <div className="stack gap8" style={{ alignItems: 'center' }}><img src={pv} alt="بوستر QR" style={{ width: '100%', maxWidth: 320, borderRadius: 12 }} /><Btn onClick={() => { const w = window.open(pv); w && setTimeout(() => w.print(), 400) }}>🖨️ طباعة</Btn></div>}
         {!!c && <div className="row between small"><b>حضر {pres.length} من {all.length}{exc.length ? ` (${exc.length} بعذر)` : ''}</b><b>{rate}%</b></div>}
       </div>
       {!!c && (
