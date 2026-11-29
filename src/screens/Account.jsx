@@ -117,6 +117,34 @@ function PushCard({ onNotify }) {
   )
 }
 
+function InstallRow() {
+  const { t } = useStore()
+  const [ev, setEv] = useState(() => window.__avaInstall || null)
+  useEffect(() => {
+    const h = () => setEv(window.__avaInstall || null)
+    window.addEventListener('ava-install-ready', h)
+    return () => window.removeEventListener('ava-install-ready', h)
+  }, [])
+  if (!ev) return null
+  return (
+    <Row label={t('ثبّت التطبيق')}>
+      <button
+        type="button"
+        className="btn btn-d btn-sm"
+        onClick={async () => {
+          try {
+            await ev.prompt()
+          } catch {}
+          window.__avaInstall = null
+          setEv(null)
+        }}
+      >
+        {t('تثبيت')}
+      </button>
+    </Row>
+  )
+}
+
 export function Settings({ onBack, onAdminEntry, onNotify, onWelcome }) {
   const { t, lang, setLang, theme, setTheme } = useStore()
   const taps = useRef({ n: 0, timer: null })
@@ -173,6 +201,7 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome }) {
         <Row label={t('notifications')}>
           <span className="small muted">{t('bdayNotify')}</span>
         </Row>
+        <InstallRow />
         <Row label={t('welcomeScreen')}>
           <button type="button" className="btn btn-d btn-sm" onClick={onWelcome}>
             {t('view')}

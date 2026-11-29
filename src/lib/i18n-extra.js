@@ -1,4 +1,6 @@
 export const EXTRA_EN = {
+"ثبّت التطبيق": "Install the app",
+"تثبيت": "Install",
 "مساعد الأسرة": "Family assistant",
 "مساعد ذكي": "AI Assistant",
 "اسأل عن أي شيء في التطبيق": "Ask anything about the app",

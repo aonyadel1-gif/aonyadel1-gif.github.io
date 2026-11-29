@@ -104,6 +104,42 @@ function bdMsg(g, t) {
   return t('كل سنة وانت طيب وبخير وعقبال سنين كتير حلوة وتحقق كل اللي نفسك فيه وتلمس ايدين ربنا فيها أكتر واكتر وتكون دايما معانا وجودك دايما فارق❤️❤️\nأسرة آڤا مينا بتحبك أوي وبتتمنالك سنة سعيدة يا صديقي🥰❤️')
 }
 
+function MemberQuotes() {
+  const [list, setList] = useState([])
+  const [i, setI] = useState(0)
+  const [fade, setFade] = useState(false)
+  useEffect(() => {
+    if (!isConfigured) return
+    supabase
+      .from('member_quotes')
+      .select('id,name,text')
+      .order('created_at', { ascending: false })
+      .limit(30)
+      .then(({ data, error }) => {
+        if (!error && data?.length) setList(data)
+      })
+  }, [])
+  useEffect(() => {
+    if (list.length < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const id = setInterval(() => {
+      setFade(true)
+      setTimeout(() => {
+        setI((n) => (n + 1) % list.length)
+        setFade(false)
+      }, 300)
+    }, 7000)
+    return () => clearInterval(id)
+  }, [list])
+  if (!list.length) return null
+  const q = list[i % list.length]
+  return (
+    <section className="card reveal" style={{ padding: 16, transition: 'opacity .3s', opacity: fade ? 0 : 1 }} aria-live="polite">
+      <p className="h3" style={{ margin: 0, lineHeight: 1.7 }}>«{q.text}»</p>
+      <p className="small muted" style={{ margin: '6px 0 0' }}>— {q.name}</p>
+    </section>
+  )
+}
+
 function BirthdayPosters({ onNotify }) {
   const { t, S } = useStore()
   const [rows, setRows] = useState([])
@@ -448,6 +484,7 @@ export default function Home({ onOpen, onNotify }) {
           </button>
         )}
 
+        <MemberQuotes />
         <CustomSections />
         <BirthdayPosters onNotify={onNotify} />
         <MemberPosters onNotify={onNotify} />

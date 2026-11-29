@@ -13,6 +13,12 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  window.__avaInstall = e
+  window.dispatchEvent(new Event('ava-install-ready'))
+})
+
 // الكاش بيشتغل في الإنتاج بس، ومش بيأثر على التطوير
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // لو فيه نسخة جديدة: تتفعّل لوحدها والصفحة تتحمّل تاني مرة واحدة
