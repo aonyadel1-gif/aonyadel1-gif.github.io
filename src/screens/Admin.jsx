@@ -5,6 +5,7 @@ import { EmptyState, Icon } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { ADMIN_TABS } from './admin/index.jsx'
+import { PermsTab } from './admin/perms.jsx'
 
 // نفس أقسام admin.html الحالية (22 قسم)
 const SECTIONS = [
@@ -215,10 +216,14 @@ const TABS = [
   ['all', '👥', 'كل الأعضاء'], ['sg', '💡', 'الاقتراحات'], ['pr', '🙏', 'طلبات الصلاة'], ['ev', '📅', 'الفعاليات'],
   ['qz', '🏆', 'إنشاء مسابقة'], ['qq', '📤', 'رفع الأسئلة'], ['cp', '💌', 'تهنئة الأعضاء'], ['cert', '🏅', 'شهادات التقدير A4'], ['ar', '🗂️', 'الأرشيف'], ['pl', '🗳️', 'التصويت'], ['ph', '📸', 'الصور بالشهور'], ['gal', '🖼️', 'صور الأسرة'],
   ['stf', '🛡️', 'الأمناء'], ['sv', '🙋', 'طلبات الخدام'], ['dq', '🧠', 'سؤال اليوم'], ['lk', '🔗', 'روابط للمشاركة'], ['gr', '🎓', 'المتخرجين'],
-  ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'], ['trn', '🎓', 'التدريب (للأمناء)'], ['tk', '📋', 'تاسكات الخدام'], ['fn', '💸', 'غرامات الخدام'], ['tsk', '📥', 'تسليم تاسكات'],
+  ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'], ['trn', '🎓', 'التدريب (للأمناء)'], ['tk', '📋', 'تاسكات الخدام'], ['fn', '💸', 'غرامات الخدام'], ['pm', '🔐', 'صلاحيات الخدام'], ['tsk', '📥', 'تسليم تاسكات'],
 ]
 // أقسام للأمناء فقط (السيرفر يرفض الخدام فيها أيضاً)
-const AMIN_ONLY = ['stf', 'sv', 'trn', 'tk', 'fn']
+const AMIN_ONLY = ['stf', 'sv', 'trn', 'tk', 'pm']
+// الخادم المقبول: صفحات ممكن الأمين يفتحها له (fn بتتطبق على السيرفر كمان). الباقي للأمين بس دايماً.
+const PM_TABS = TABS.filter((x) => x[0] === 'fn' || !AMIN_ONLY.includes(x[0])).map((x) => ({ id: x[0], em: x[1], label: x[2], def: x[0] !== 'fn' }))
+const PermsPage = () => <PermsTab tabs={PM_TABS} />
+
 
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
@@ -240,9 +245,18 @@ export function AdminPanel({ onBack }) {
   }, [])
   const [amin, setAmin] = useState(null)
   useEffect(() => { supabase.rpc('is_amin').then((r) => setAmin(r.data === true)) }, [])
-  const shown = TABS.filter((x) => amin === true || !AMIN_ONLY.includes(x[0]))
-  const cur = shown.find((x) => x[0] === tab)
-  const Comp = tab && cur ? ADMIN_TABS[tab] : null
+  const [perm, setPerm] = useState(undefined)
+  useEffect(() => { supabase.rpc('my_perms').then((r) => setPerm(r.data || null)) }, [])
+  const shown = TABS
+  // الأمين يدخل كل حاجة. الخادم: لو الأمين حدد له صفحات يدخل اللي اتحددت بس، ولو لسه ما حددش يدخل الصفحات العادية.
+  const allowed = (id) => {
+    if (amin === true) return true
+    if (AMIN_ONLY.includes(id)) return false
+    if (id === 'fn') return Array.isArray(perm?.tabs) && perm.tabs.includes('fn')
+    return Array.isArray(perm?.tabs) ? perm.tabs.includes(id) : true
+  }
+  const cur = shown.find((x) => x[0] === tab && allowed(x[0]))
+  const Comp = tab && cur ? (tab === 'pm' ? PermsPage : ADMIN_TABS[tab]) : null
   const url = adminPanelUrl()
 
   return (
@@ -250,9 +264,9 @@ export function AdminPanel({ onBack }) {
       <Head onBack={tab ? () => window.history.back() : onBack} eyebrow={tab === 'tsk' ? 'للخدام' : AMIN_ONLY.includes(tab) ? 'للأمين بس' : t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
       {!tab && (
         <div className="adm-tabs">
-          {amin !== null && shown.map(([id, em, label]) => (
-            <button key={id} type="button" className="adm-tab" onClick={() => openTab(id)}>
-              <span className="em" aria-hidden="true">{em}</span>
+          {amin !== null && perm !== undefined && shown.map(([id, em, label]) => (
+            <button key={id} type="button" className="adm-tab" style={allowed(id) ? undefined : { opacity: 0.55 }} onClick={() => (allowed(id) ? openTab(id) : window.alert('الصفحة دي مقفولة عليك. اطلب من الأمين يفتحها لك.'))}>
+              <span className="em" aria-hidden="true">{allowed(id) ? em : '🔒'}</span>
               <span>{label}</span>
             </button>
           ))}
