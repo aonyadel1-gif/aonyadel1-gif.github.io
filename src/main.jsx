@@ -13,6 +13,11 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
+try {
+  const pal = localStorage.getItem('ava.pal')
+  if (pal && pal !== 'lapis') document.documentElement.setAttribute('data-pal', pal)
+} catch {}
+
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()
   window.__avaInstall = e

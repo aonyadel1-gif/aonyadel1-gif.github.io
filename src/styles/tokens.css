@@ -53,3 +53,21 @@
   --f-disp: 'Cormorant Garamond', serif;
   --f-body: 'Inter', system-ui, sans-serif;
 }
+
+/* ألوان التطبيق (اختيار المستخدم) */
+:root[data-pal='papyrus']:not(.dark) { --navy: #3a0f14; --gold: #9e8453; --gold-text: #695737; --gold-soft: #faf2e2; }
+:root.dark[data-pal='papyrus'] { --navy: #edce95; --gold: #e9c27a; --gold-text: #eccb8e; --gold-soft: #2d2c2d; }
+:root[data-pal='sage']:not(.dark) { --navy: #1d3b33; --gold: #947048; --gold-text: #624a30; --gold-soft: #f7ebde; }
+:root.dark[data-pal='sage'] { --navy: #e1b688; --gold: #d9a46a; --gold-text: #dfb280; --gold-soft: #2a272b; }
+:root[data-pal='violet']:not(.dark) { --navy: #1b1333; --gold: #92794a; --gold-text: #615031; --gold-soft: #f6eedf; }
+:root.dark[data-pal='violet'] { --navy: #dfc18a; --gold: #d7b26d; --gold-text: #ddbe83; --gold-soft: #2a292c; }
+:root[data-pal='teal']:not(.dark) { --navy: #0f3d3e; --gold: #9a7d47; --gold-text: #66532f; --gold-soft: #f9efde; }
+:root.dark[data-pal='teal'] { --navy: #e8c687; --gold: #e2b869; --gold-text: #e6c380; --gold-soft: #2c2a2b; }
+:root[data-pal='ink']:not(.dark) { --navy: #222222; --gold: #93886e; --gold-text: #615a49; --gold-soft: #f6f3eb; }
+:root.dark[data-pal='ink'] { --navy: #e0d3b5; --gold: #d8c8a2; --gold-text: #ded0b0; --gold-soft: #2a2c33; }
+:root[data-pal='olive']:not(.dark) { --navy: #2b3a1e; --gold: #9d8d5e; --gold-text: #685e3e; --gold-soft: #faf5e5; }
+:root.dark[data-pal='olive'] { --navy: #ecd9a1; --gold: #e7d08a; --gold-text: #ebd79c; --gold-soft: #2c2d30; }
+:root[data-pal='slate']:not(.dark) { --navy: #1f2328; --gold: #a37a3d; --gold-text: #6c5128; --gold-soft: #fceedb; }
+:root.dark[data-pal='slate'] { --navy: #f3c27b; --gold: #f0b35a; --gold-text: #f2be73; --gold-soft: #2e2929; }
+:root[data-pal='rose']:not(.dark) { --navy: #4a1d3a; --gold: #a48d61; --gold-text: #6c5d40; --gold-soft: #fcf4e6; }
+:root.dark[data-pal='rose'] { --navy: #f4d9a5; --gold: #f1cf8e; --gold-text: #f3d69f; --gold-soft: #2e2d30; }

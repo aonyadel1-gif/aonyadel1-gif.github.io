@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { useMe, saveMember, uploadMemberPhoto, linkMyMember, GENDER_TO_DB, GENDER_FROM_DB } from '../lib/member.js'
+import { useMe, saveMember, uploadMemberPhoto, linkMyMemberChecked, GENDER_TO_DB, GENDER_FROM_DB } from '../lib/member.js'
 import { EGY } from '../lib/egy.js'
 import { Avatar, Icon, Skeleton } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
@@ -87,16 +87,18 @@ function explain(err, t) {
 function LinkCard({ onNotify, reload }) {
   const { t } = useStore()
   const [phone, setPhone] = useState('')
+  const [fullName, setFullName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   async function link(e) {
     e.preventDefault()
+    if (fullName.trim().split(/\s+/).length < 2) return setError(t('jnErrName'))
     if (!PHONE_RE.test(phone)) return setError(t('jnErrPhone'))
     setBusy(true)
     setError('')
     try {
-      await linkMyMember(phone)
+      await linkMyMemberChecked(phone, fullName.trim())
       onNotify?.(t('pfLinked'))
       reload()
     } catch {
@@ -114,6 +116,9 @@ function LinkCard({ onNotify, reload }) {
           {t('pfLinkText')}
         </p>
       </div>
+      <Field label={t('jnName')} htmlFor="pf-name">
+        <input id="pf-name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+      </Field>
       <Field label={t('pfMobile')} htmlFor="pf-phone">
         <input id="pf-phone" className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" />
       </Field>

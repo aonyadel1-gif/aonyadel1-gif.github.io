@@ -21,9 +21,6 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
   const { t, session, signOut, isAdmin } = useStore()
   const { me } = useMe()
   const name = me?.full_name || session?.user?.user_metadata?.full_name || ' '
-  // TODO: الإعدادات دي بتتحفظ في جدول الأعضاء بعد ربط الحساب بالعضوية (my_member / link_my_member).
-  const [prefs, setPrefs] = useState({ gov: false, phone: false, bday: true })
-  const toggle = (k) => setPrefs((p) => ({ ...p, [k]: !p[k] }))
 
   return (
     <div className="scroll">
@@ -38,20 +35,6 @@ export function Account({ onBack, onSettings, onProfile, onNotify }) {
       </section>
 
       <PushCard onNotify={onNotify} />
-
-      <section className="card reveal d1" style={{ padding: '6px 16px', marginTop: 12 }}>
-        <p className="eyebrow" style={{ margin: '10px 0 0' }}>{t('privacy')}</p>
-        <Row label={t('showGovAdmin')}>
-          <input type="checkbox" checked={prefs.gov} onChange={() => toggle('gov')} style={{ accentColor: 'var(--gold)', width: 20, height: 20 }} />
-        </Row>
-        <Row label={t('showPhoneAdmin')}>
-          <input type="checkbox" checked={prefs.phone} onChange={() => toggle('phone')} style={{ accentColor: 'var(--gold)', width: 20, height: 20 }} />
-        </Row>
-        <Row label={t('bdayNotify')}>
-          <input type="checkbox" checked={prefs.bday} onChange={() => toggle('bday')} style={{ accentColor: 'var(--gold)', width: 20, height: 20 }} />
-        </Row>
-        <p className="small muted" style={{ margin: '0 0 10px' }}>{t('consentGov')}</p>
-      </section>
 
       <div className="stack gap12 reveal d2" style={{ marginTop: 12 }}>
         <button type="button" className="btn btn-d" onClick={onProfile}>
@@ -113,6 +96,72 @@ function PushCard({ onNotify }) {
         {on ? t('pushOn') : t('pushOff')}
       </button>
       <p className="small muted" style={{ margin: 0, opacity: 0.75 }}>{t('pushIosNote')}</p>
+    </section>
+  )
+}
+
+const PALETTES = [
+  { id: 'lapis', ar: 'لازوردي وذهبي', a: '#0c1d3f', b: '#e8b04a' },
+  { id: 'papyrus', ar: 'أحمر بردي', a: '#3a0f14', b: '#e9c27a' },
+  { id: 'sage', ar: 'أخضر ونحاسي', a: '#1d3b33', b: '#d9a46a' },
+  { id: 'violet', ar: 'بنفسجي هادي', a: '#1b1333', b: '#d7b26d' },
+  { id: 'teal', ar: 'تركواز ورملي', a: '#0f3d3e', b: '#e2b869' },
+  { id: 'ink', ar: 'أسود وعاجي', a: '#222222', b: '#d8c8a2' },
+  { id: 'olive', ar: 'زيتي وكريمي', a: '#2b3a1e', b: '#e7d08a' },
+  { id: 'slate', ar: 'فحمي وبرتقالي', a: '#1f2328', b: '#f0b35a' },
+  { id: 'rose', ar: 'توت وذهبي', a: '#4a1d3a', b: '#f1cf8e' },
+]
+
+function PalettePicker() {
+  const { t } = useStore()
+  const [cur, setCur] = useState(() => {
+    try {
+      return localStorage.getItem('ava.pal') || 'lapis'
+    } catch {
+      return 'lapis'
+    }
+  })
+  function pick(id) {
+    setCur(id)
+    if (id === 'lapis') document.documentElement.removeAttribute('data-pal')
+    else document.documentElement.setAttribute('data-pal', id)
+    try {
+      localStorage.setItem('ava.pal', id)
+    } catch {}
+  }
+  return (
+    <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
+      <p className="eyebrow" style={{ margin: 0 }}>{t('ألوان التطبيق')}</p>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {PALETTES.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-pressed={cur === p.id}
+            onClick={() => pick(p.id)}
+            className="row gap8"
+            style={{
+              all: 'unset',
+              boxSizing: 'border-box',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '9px 10px',
+              minHeight: 44,
+              borderRadius: 12,
+              fontWeight: 600,
+              fontSize: 14,
+              color: 'var(--ink)',
+              border: cur === p.id ? '1.5px solid var(--gold)' : '1.5px solid var(--line)',
+              boxShadow: cur === p.id ? '0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent)' : 'none',
+            }}
+          >
+            <i style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', background: `linear-gradient(135deg, ${p.a}, ${p.b})`, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15)' }} />
+            {t(p.ar)}
+          </button>
+        ))}
+      </div>
     </section>
   )
 }
@@ -196,6 +245,8 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome }) {
           {seg('auto', theme, setTheme, t('auto'))}
         </div>
       </section>
+
+      <PalettePicker />
 
       <section className="card reveal d2" style={{ padding: '6px 16px', marginTop: 12 }}>
         <Row label={t('notifications')}>
