@@ -312,52 +312,167 @@ function GroupInner({ keyName }) {
 export const YearsTab = () => <Gate><GroupInner keyName="year" /></Gate>
 export const DeptsTab = () => <Gate><GroupInner keyName="department" /></Gate>
 
-function FollowRow({ x, i }) {
+const FST = { talked: ['✅ اتكلمنا', 'ok'], no_answer: ['📵 مردش', ''], needs_follow: ['⚠️ محتاج متابعة', ''] }
+const dayMs = 864e5
+const ago = (t) => { const d = Math.floor((Date.now() - new Date(t).getTime()) / dayMs); return d <= 0 ? 'النهاردة' : d === 1 ? 'من يوم' : d === 2 ? 'من يومين' : d <= 10 ? `من ${d} أيام` : `من ${d} يوم` }
+const waMsg = (m) => `سلام ونعمة يا ${(m.full_name || '').split(' ')[0]} 🌿\nوحشتنا في أسرة آڤا مينا، عامل إيه وأخبارك إيه؟ كنا حابين نطمن عليك ونسمع منك.`
+
+function FollowRow({ x, i, st, staff, amin, saveSt, reload }) {
   const [open, setOpen] = useState(false)
+  const [kind, setKind] = useState('call')
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
   const m = x.m
   const tel = String(m.phone || '').replace(/[^\d+]/g, '')
+  const s = st[m.id] || {}
+  const days = x.l ? Math.floor((Date.now() - new Date(x.l).getTime()) / dayMs) : null
+  const tone = days === null ? '#c0392b' : days > 60 ? '#c0392b' : days > 30 ? '#d68910' : 'var(--muted)'
+  const due = s.next_at && s.next_at <= new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+  const sName = (e) => staff.find((p) => p.email === e)?.name || e
+  async function logIt(status) {
+    setBusy(true)
+    if (text.trim()) {
+      const { error } = await supabase.from('notes').insert({ member_id: m.id, kind, note: text.trim() })
+      if (error) { setBusy(false); return window.alert(error.message) }
+    }
+    if (status) await saveSt(m.id, { status })
+    setText('')
+    setBusy(false)
+    await reload()
+  }
   return (
     <div className="card stack gap8" style={{ padding: 10 }}>
       <div className="row gap8" style={{ alignItems: 'center' }}>
-        <b style={{ minWidth: 28, height: 28, borderRadius: 14, background: 'var(--gold-soft)', display: 'grid', placeItems: 'center', fontSize: 13 }}>{i + 1}</b>
+        <b style={{ minWidth: 28, height: 28, borderRadius: 14, background: 'var(--gold-soft)', display: 'grid', placeItems: 'center', fontSize: 13, flex: 'none' }}>{i + 1}</b>
         <button type="button" onClick={() => setOpen(!open)} style={{ flex: 1, minWidth: 0, textAlign: 'start', border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit' }}>
           <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
-          <div className="small muted">{x.l ? 'آخر افتقاد: ' + dt(x.l) : 'لم يُفتقد بعد'}</div>
+          <div className="small" style={{ color: tone }}>{x.l ? 'آخر افتقاد ' + ago(x.l) : 'لم يُفتقد بعد'}{due ? ' · ⏰ ميعاد المتابعة' : ''}</div>
+          <div className="row gap8" style={{ flexWrap: 'wrap', marginTop: 2 }}>
+            {s.status && <Tag tone={FST[s.status][1]}>{FST[s.status][0]}</Tag>}
+            {m.year && <span className="small muted">{m.year}</span>}
+            {s.assigned_email && <span className="small muted">👤 {sName(s.assigned_email)}</span>}
+          </div>
         </button>
-        {tel ? <a className="btn btn-soft btn-sm" href={'tel:' + tel} aria-label="اتصال">📞 اتصال</a> : <span className="small muted">لا رقم</span>}
-        {tel ? <a className="btn btn-soft btn-sm" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer" aria-label="واتساب">💬 واتساب</a> : null}
+        <div className="stack gap8" style={{ flex: 'none' }}>
+          {tel ? <a className="btn btn-soft btn-sm" href={'tel:' + tel} aria-label="اتصال">📞 اتصال</a> : <span className="small muted">لا رقم</span>}
+          {tel ? <a className="btn btn-soft btn-sm" href={waLink(m.phone, waMsg(m))} target="_blank" rel="noopener noreferrer" aria-label="واتساب">💬 واتساب</a> : null}
+        </div>
       </div>
-      {open && <MemberCard m={m} />}
+      {open && (
+        <div className="stack gap8" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            {Object.entries(FST).map(([k, v]) => <button key={k} type="button" className={'chip' + (s.status === k ? ' on' : '')} onClick={() => saveSt(m.id, { status: s.status === k ? null : k })}>{v[0]}</button>)}
+          </div>
+          <div className="row gap8">
+            <select className="input" style={{ width: 'auto', height: 40 }} value={kind} onChange={(e) => setKind(e.target.value)}>
+              {Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            <input className="input" style={{ flex: 1, height: 40 }} placeholder="ملاحظة الافتقاد..." value={text} onChange={(e) => setText(e.target.value)} />
+          </div>
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            <Btn kind="p" disabled={busy || !text.trim()} onClick={() => logIt(s.status || 'talked')}>سجّل الافتقاد الآن</Btn>
+            <label className="small row gap8" style={{ alignItems: 'center' }}>متابعة يوم
+              <input className="input" type="date" style={{ width: 'auto', height: 40 }} value={s.next_at || ''} onChange={(e) => saveSt(m.id, { next_at: e.target.value || null })} />
+            </label>
+          </div>
+          {amin && (
+            <label className="small row gap8" style={{ alignItems: 'center' }}>الخادم المسؤول
+              <select className="input" style={{ width: 'auto', height: 40, flex: 1 }} value={s.assigned_email || ''} onChange={(e) => saveSt(m.id, { assigned_email: e.target.value || null })}>
+                <option value="">بدون</option>
+                {staff.map((p) => <option key={p.email} value={p.email}>{p.name}</option>)}
+              </select>
+            </label>
+          )}
+          <MemberCard m={m} />
+        </div>
+      )}
     </div>
   )
 }
 
 function FollowInner() {
-  const { all, notes } = useMembers()
-  const [days, setDays] = useState(30)
-  const lim = Date.now() - days * 864e5
+  const { all, notes, reload } = useMembers()
+  const [days, setDays] = useState(0)
+  const [q, setQ] = useState('')
+  const [yr, setYr] = useState('')
+  const [sf, setSf] = useState('all')
+  const [mine, setMine] = useState(false)
+  const [st, setSt] = useState({})
+  const [staff, setStaff] = useState([])
+  const [amin, setAmin] = useState(null)
+  const [me, setMe] = useState('')
+  const loadSt = useCallback(async () => {
+    const r = await supabase.from('follow_state').select('*')
+    const o = {}
+    ;(r.data || []).forEach((x) => { o[x.member_id] = x })
+    setSt(o)
+  }, [])
+  useEffect(() => {
+    loadSt()
+    supabase.rpc('is_amin').then((r) => setAmin(r.data === true))
+    supabase.auth.getUser().then((r) => setMe((r.data?.user?.email || '').toLowerCase()))
+    ;(async () => {
+      const a = await supabase.from('staff').select('email')
+      const b = await supabase.from('staff_requests').select('email,full_name')
+      const nm = {}
+      ;(b.data || []).forEach((x) => { nm[(x.email || '').toLowerCase()] = x.full_name })
+      setStaff((a.data || []).map((x) => ({ email: x.email, name: nm[(x.email || '').toLowerCase()] || x.email })))
+    })()
+  }, [loadSt])
+  async function saveSt(id, patch) {
+    const row = { member_id: id, ...patch, updated_at: new Date().toISOString(), updated_by: me }
+    const { error } = await supabase.from('follow_state').upsert(row, { onConflict: 'member_id' })
+    if (error) return window.alert(error.message)
+    await loadSt()
+  }
+  const lim = Date.now() - days * dayMs
   const last = (id) => notes.find((n) => n.member_id === id)?.created_at
-  const l = all.map((m) => ({ m, l: last(m.id) })).filter((x) => !x.l || new Date(x.l).getTime() < lim).sort((a, b) => (a.l ? new Date(a.l).getTime() : 0) - (b.l ? new Date(b.l).getTime() : 0))
+  const isMine = (m) => (st[m.id]?.assigned_email || '').toLowerCase() === me
+  const base = all.map((m) => ({ m, l: last(m.id) })).filter((x) => amin || isMine(x.m))
+  const l = base
+    .filter((x) => !days || !x.l || new Date(x.l).getTime() < lim)
+    .filter((x) => !yr || nk(x.m.year) === nk(yr))
+    .filter((x) => !mine || isMine(x.m))
+    .filter((x) => sf === 'all' || (sf === 'never' ? !x.l : (st[x.m.id]?.status || '') === sf))
+    .filter((x) => !q.trim() || [x.m.full_name, x.m.phone].some((v) => (v || '').includes(q.trim())))
+    .sort((a, b) => (a.l ? new Date(a.l).getTime() : 0) - (b.l ? new Date(b.l).getTime() : 0))
   const G = { 'بنت': [], 'ولد': [], none: [] }
   l.forEach((x) => (G[x.m.gender] || G.none).push(x))
+  const monthAgo = Date.now() - 30 * dayMs
+  const done = base.filter((x) => x.l && new Date(x.l).getTime() >= monthAgo).length
+  const pct = base.length ? Math.round((done / base.length) * 100) : 0
+  const dueN = base.filter((x) => st[x.m.id]?.next_at && st[x.m.id].next_at <= new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })).length
   const sec = (title, arr) => (
     <div className="stack gap8" key={title}>
       <p className="eyebrow" style={{ margin: '8px 0 0' }}>{title} ({arr.length})</p>
       {!arr.length && <p className="small muted">لا أحد هنا</p>}
-      {arr.map((x, i) => <FollowRow key={x.m.id} x={x} i={i} />)}
+      {arr.map((x, i) => <FollowRow key={x.m.id} x={x} i={i} st={st} staff={staff} amin={amin} saveSt={saveSt} reload={reload} />)}
     </div>
   )
   return (
     <div className="stack gap12">
-      <div className="row gap8" style={{ alignItems: 'center' }}>
-        <span className="small">من لم يُفتقد منذ آخر</span>
-        <select className="input" style={{ width: 'auto', height: 40 }} value={days} onChange={(e) => setDays(+e.target.value)}>
-          {[14, 30, 60, 90].map((d) => <option key={d} value={d}>{d} يوم</option>)}
+      <div className="card stack gap8" style={{ padding: 12 }}>
+        <div className="row between small"><b>افتقدنا {done} من {base.length} خلال آخر 30 يوم</b><b>{pct}%</b></div>
+        <div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><div style={{ width: pct + '%', height: '100%', background: 'var(--gold)' }} /></div>
+        {!!dueN && <div className="small">⏰ {dueN} متابعة ميعادها جه</div>}
+      </div>
+      <input className="input" type="search" placeholder="ابحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Chips cur={sf} onPick={setSf} items={[['all', 'الكل', base.length], ['never', 'لم يُفتقد', base.filter((x) => !x.l).length], ['needs_follow', 'محتاج متابعة', base.filter((x) => st[x.m.id]?.status === 'needs_follow').length], ['no_answer', 'مردش', base.filter((x) => st[x.m.id]?.status === 'no_answer').length], ['talked', 'اتكلمنا', base.filter((x) => st[x.m.id]?.status === 'talked').length]]} />
+      <div className="row gap8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <select className="input" style={{ width: 'auto', height: 40 }} value={yr} onChange={(e) => setYr(e.target.value)}>
+          <option value="">كل الفرق</option>
+          {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
+        <select className="input" style={{ width: 'auto', height: 40 }} value={days} onChange={(e) => setDays(+e.target.value)}>
+          <option value={0}>أي مدة</option>
+          {[14, 30, 60, 90].map((d) => <option key={d} value={d}>لم يُفتقد منذ {d} يوم</option>)}
+        </select>
+        {amin && <button type="button" className={'chip' + (mine ? ' on' : '')} onClick={() => setMine(!mine)}>أعضائي فقط</button>}
         <b className="small">{l.length} عضو</b>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>اضغط على الاسم لتسجيل افتقاد أو فتح بيانات العضو.</p>
-      {!l.length ? <p className="small muted">كله متفتقد 👏</p> : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع غير مسجل', G.none) : null}</>}
+      <p className="small muted" style={{ margin: 0 }}>الأقدم افتقاداً فوق. اضغط على الاسم لتسجيل الافتقاد وتغيير الحالة{amin ? ' وتعيين خادم' : ''}.</p>
+      {!amin && !base.length && <p className="small muted">لسه محدش عيّن لك أعضاء للافتقاد.</p>}
+      {!l.length ? <p className="small muted">لا توجد نتائج.</p> : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع غير مسجل', G.none) : null}</>}
     </div>
   )
 }
