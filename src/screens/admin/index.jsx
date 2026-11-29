@@ -4,6 +4,7 @@ import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, Birt
 import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, StaffTab, ServantsTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
 
 import { CertA4Tab } from './certA4.jsx'
+import { TaskAdminTab, TaskSubmitTab } from './tasks.jsx'
 import { QuizTab, QuizUploadTab } from './quizzes.jsx'
 import { TrainingTab } from './training.jsx'
 import { GalleryTab } from './gallery.jsx'
@@ -43,5 +44,7 @@ export const ADMIN_TABS = {
   txt: TextsTab,
   frm: FormsTab,
   trn: TrainingTab,
+  tk: TaskAdminTab,
+  tsk: TaskSubmitTab,
   cert: withM(CertA4Tab),
 }
