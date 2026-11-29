@@ -76,7 +76,7 @@ const dict = {
     offline: 'أنت غير متصل. تُعرض آخر بيانات محفوظة.',
     loadError: 'حدثت مشكلة في التحميل. ربما الإنترنت بطيء.',
     empty: 'لا يوجد شيء هنا بعد.',
-    adminOnly: 'للأمين بس',
+    adminOnly: 'للخدام والأمناء',
     // ترحيب ودخول
     familyName: 'أسرة آڤا مينا',
     familySub: 'علوم مالية وإدارية · سوهاج',
@@ -352,7 +352,7 @@ const dict = {
     offline: 'You are offline. Showing the last saved data.',
     loadError: 'Something went wrong while loading. The connection may be slow.',
     empty: 'Nothing here yet.',
-    adminOnly: 'Admins only',
+    adminOnly: 'Servants and admins',
     familyName: 'Ava Mina Family',
     familySub: 'Financial & Administrative Sciences · Sohag',
     welcomeTitle: 'Welcome home',

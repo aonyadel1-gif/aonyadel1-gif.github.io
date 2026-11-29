@@ -241,7 +241,7 @@ export function AdminPanel({ onBack }) {
 
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column' }}>
-      <Head onBack={tab ? () => window.history.back() : onBack} eyebrow={t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
+      <Head onBack={tab ? () => window.history.back() : onBack} eyebrow={tab === 'tsk' ? 'للخدام' : AMIN_ONLY.includes(tab) ? 'للأمين بس' : t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
       {!tab && (
         <div className="adm-tabs">
           {amin !== null && shown.map(([id, em, label]) => (
