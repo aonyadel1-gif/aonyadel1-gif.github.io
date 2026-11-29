@@ -16,6 +16,7 @@ const Events = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m
 const Library = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Library })))
 const Archive = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Archive })))
 const Search = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Search })))
+const Attendance = lazy(() => import('./screens/Attendance.jsx'))
 const Join = lazy(() => import('./screens/Join.jsx'))
 const Profile = lazy(() => import('./screens/Profile.jsx'))
 const Training = lazy(() => import('./screens/Training.jsx'))
@@ -285,6 +286,7 @@ function AppInner() {
   else if (current === 'search') screen = <Search onBack={back} />
   else if (current === 'assistant') screen = <Assistant onBack={back} onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} />
   else if (current === 'events') screen = <Events onBack={back} />
+  else if (current === 'attendance') screen = <Attendance onBack={back} />
   else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />
   else if (current === 'birthdays') screen = <Birthdays onBack={back} />
   else if (current === 'library') screen = <Library onBack={back} />
@@ -363,6 +365,10 @@ function AppInner() {
             <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'events'] }, true)}>
               <span className="more-ic"><Icon name="calendar" /></span>
                 <span className="more-lb">{t('upcoming')}</span>
+            </button>
+            <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'attendance'] }, true)}>
+              <span className="more-ic"><Icon name="users" /></span>
+                <span className="more-lb">حضوري</span>
             </button>
             <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'birthdays'] }, true)}>
               <span className="more-ic"><Icon name="cake" /></span>

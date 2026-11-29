@@ -366,6 +366,24 @@ function MemberPosters({ onNotify }) {
   )
 }
 
+function AttBanner({ onOpen }) {
+  const [rows, setRows] = useState([])
+  useEffect(() => {
+    if (!isConfigured || !supabase) return
+    supabase.rpc('att_open').then((r) => setRows((r.data || []).filter((x) => x.status !== 'present')))
+  }, [])
+  if (!rows.length) return null
+  return (
+    <section className="card row between" style={{ padding: 14, alignItems: 'center', borderColor: 'var(--gold)' }} role="button" tabIndex={0} onClick={() => onOpen('attendance')}>
+      <div>
+        <p className="eyebrow" style={{ margin: 0 }}>تسجيل الحضور مفتوح</p>
+        <p className="h3" style={{ margin: '4px 0 0' }}>{rows[0].title}</p>
+      </div>
+      <button type="button" className="btn btn-p btn-sm" onClick={(e) => { e.stopPropagation(); onOpen('attendance') }}>أنا حاضر ✋</button>
+    </section>
+  )
+}
+
 export default function Home({ onOpen, onNotify }) {
   const { t, S, session, lang, isAdmin } = useStore()
   const { me, photo } = useMe()
@@ -528,6 +546,8 @@ export default function Home({ onOpen, onNotify }) {
             {t('start')}
           </button>
         </section>
+
+        <AttBanner onOpen={onOpen} />
 
         <section className="reveal d2">
           <div className="row between" style={{ marginBottom: 12 }}>

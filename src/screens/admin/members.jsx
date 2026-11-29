@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
+import { useAttendance, memberRows, attStats } from '../../lib/attendance.js'
 import { FormDialog, Modal, Item, Btn, Tag, Loading, ask, dt, waLink, shrinkImg } from './kit.jsx'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -317,7 +318,7 @@ const dayMs = 864e5
 const ago = (t) => { const d = Math.floor((Date.now() - new Date(t).getTime()) / dayMs); return d <= 0 ? 'النهاردة' : d === 1 ? 'من يوم' : d === 2 ? 'من يومين' : d <= 10 ? `من ${d} أيام` : `من ${d} يوم` }
 const waMsg = (m) => `سلام ونعمة يا ${(m.full_name || '').split(' ')[0]} 🌿\nوحشتنا في أسرة آڤا مينا، عامل إيه وأخبارك إيه؟ كنا حابين نطمن عليك ونسمع منك.`
 
-function FollowRow({ x, i, st, staff, amin, saveSt, reload }) {
+function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState('call')
   const [text, setText] = useState('')
@@ -348,7 +349,8 @@ function FollowRow({ x, i, st, staff, amin, saveSt, reload }) {
           <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
           <div className="small" style={{ color: tone }}>{x.l ? 'آخر افتقاد ' + ago(x.l) : 'لم يُفتقد بعد'}{due ? ' · ⏰ ميعاد المتابعة' : ''}</div>
           <div className="row gap8" style={{ flexWrap: 'wrap', marginTop: 2 }}>
-            {s.status && <Tag tone={FST[s.status][1]}>{FST[s.status][0]}</Tag>}
+            {(s.status || miss) && <Tag tone={FST[s.status || 'needs_follow'][1]}>{FST[s.status || 'needs_follow'][0]}{!s.status ? ' (تلقائي)' : ''}</Tag>}
+            {miss && <Tag>🚫 غاب مرتين ورا بعض</Tag>}
             {m.year && <span className="small muted">{m.year}</span>}
             {s.assigned_email && <span className="small muted">👤 {sName(s.assigned_email)}</span>}
           </div>
@@ -401,6 +403,7 @@ function FollowInner() {
   const [staff, setStaff] = useState([])
   const [amin, setAmin] = useState(null)
   const [me, setMe] = useState('')
+  const ad = useAttendance()
   const loadSt = useCallback(async () => {
     const r = await supabase.from('follow_state').select('*')
     const o = {}
@@ -425,6 +428,8 @@ function FollowInner() {
     if (error) return window.alert(error.message)
     await loadSt()
   }
+  const miss = (id) => attStats(memberRows(ad.events, ad.cfg, ad.att, id)).missRun >= 2
+  const eff = (id) => st[id]?.status || (miss(id) ? 'needs_follow' : '')
   const lim = Date.now() - days * dayMs
   const last = (id) => notes.find((n) => n.member_id === id)?.created_at
   const isMine = (m) => (st[m.id]?.assigned_email || '').toLowerCase() === me
@@ -433,7 +438,7 @@ function FollowInner() {
     .filter((x) => !days || !x.l || new Date(x.l).getTime() < lim)
     .filter((x) => !yr || nk(x.m.year) === nk(yr))
     .filter((x) => !mine || isMine(x.m))
-    .filter((x) => sf === 'all' || (sf === 'never' ? !x.l : (st[x.m.id]?.status || '') === sf))
+    .filter((x) => sf === 'all' || (sf === 'never' ? !x.l : (sf === 'miss2' ? miss(x.m.id) : eff(x.m.id) === sf)))
     .filter((x) => !q.trim() || [x.m.full_name, x.m.phone].some((v) => (v || '').includes(q.trim())))
     .sort((a, b) => (a.l ? new Date(a.l).getTime() : 0) - (b.l ? new Date(b.l).getTime() : 0))
   const G = { 'بنت': [], 'ولد': [], none: [] }
@@ -446,7 +451,7 @@ function FollowInner() {
     <div className="stack gap8" key={title}>
       <p className="eyebrow" style={{ margin: '8px 0 0' }}>{title} ({arr.length})</p>
       {!arr.length && <p className="small muted">لا أحد هنا</p>}
-      {arr.map((x, i) => <FollowRow key={x.m.id} x={x} i={i} st={st} staff={staff} amin={amin} saveSt={saveSt} reload={reload} />)}
+      {arr.map((x, i) => <FollowRow key={x.m.id} x={x} i={i} miss={miss(x.m.id)} st={st} staff={staff} amin={amin} saveSt={saveSt} reload={reload} />)}
     </div>
   )
   return (
@@ -457,7 +462,7 @@ function FollowInner() {
         {!!dueN && <div className="small">⏰ {dueN} متابعة ميعادها جه</div>}
       </div>
       <input className="input" type="search" placeholder="ابحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Chips cur={sf} onPick={setSf} items={[['all', 'الكل', base.length], ['never', 'لم يُفتقد', base.filter((x) => !x.l).length], ['needs_follow', 'محتاج متابعة', base.filter((x) => st[x.m.id]?.status === 'needs_follow').length], ['no_answer', 'مردش', base.filter((x) => st[x.m.id]?.status === 'no_answer').length], ['talked', 'اتكلمنا', base.filter((x) => st[x.m.id]?.status === 'talked').length]]} />
+      <Chips cur={sf} onPick={setSf} items={[['all', 'الكل', base.length], ['never', 'لم يُفتقد', base.filter((x) => !x.l).length], ['miss2', 'غاب مرتين ورا بعض', base.filter((x) => miss(x.m.id)).length], ['needs_follow', 'محتاج متابعة', base.filter((x) => eff(x.m.id) === 'needs_follow').length], ['no_answer', 'مردش', base.filter((x) => st[x.m.id]?.status === 'no_answer').length], ['talked', 'اتكلمنا', base.filter((x) => st[x.m.id]?.status === 'talked').length]]} />
       <div className="row gap8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <select className="input" style={{ width: 'auto', height: 40 }} value={yr} onChange={(e) => setYr(e.target.value)}>
           <option value="">كل الفرق</option>

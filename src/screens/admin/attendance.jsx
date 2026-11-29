@@ -1,0 +1,182 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase.js'
+import { useMembers } from './members.jsx'
+import { Btn, Tag, Loading, waLink } from './kit.jsx'
+import { cairoToday, attStats, attBadges, useAttendance, memberRows } from '../../lib/attendance.js'
+
+const KIND = { meeting: 'اجتماع', trip: 'رحلة', carnival: 'كرنفال', day: 'يوم أسرة', service: 'خدمة', other: 'فعالية' }
+const fd = (d) => new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
+const Chips = ({ items, cur, onPick }) => (
+  <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+    {items.map(([k, l]) => <button key={k} type="button" className={'chip' + (cur === k ? ' on' : '')} onClick={() => onPick(k)}>{l}</button>)}
+  </div>
+)
+
+function EventPane({ ev, c, att, reload, all }) {
+  const [mins, setMins] = useState(30)
+  const [needCode, setNeedCode] = useState(true)
+  const [tab, setTab] = useState('abs')
+  const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
+  const st = {}
+  att.filter((a) => a.event_id === ev.id).forEach((a) => { st[a.member_id] = a })
+  const isOpen = c?.is_open && new Date(c.open_until).getTime() > Date.now()
+  const pres = all.filter((m) => st[m.id]?.status === 'present')
+  const exc = all.filter((m) => st[m.id]?.status === 'excused')
+  const abs = all.filter((m) => !['present', 'excused'].includes(st[m.id]?.status))
+  const rate = all.length ? Math.round((pres.length / (all.length - exc.length || 1)) * 100) : 0
+  async function setWin(open) {
+    setBusy(true)
+    const { error } = await supabase.rpc('att_set', { p_event: ev.id, p_open: open, p_minutes: mins, p_require_code: needCode })
+    setBusy(false)
+    if (error) return window.alert(error.message)
+    reload()
+  }
+  async function mark(m, status) {
+    const { data: u } = await supabase.auth.getUser()
+    const { error } = await supabase.from('attendance').upsert({ event_id: ev.id, member_id: m.id, status, method: 'manual', marked_by: u?.user?.email || 'staff', at: new Date().toISOString() }, { onConflict: 'event_id,member_id' })
+    if (error) return window.alert(error.message)
+    reload()
+  }
+  async function markAll(list, status) {
+    const { data: u } = await supabase.auth.getUser()
+    const rows = list.map((m) => ({ event_id: ev.id, member_id: m.id, status, method: 'manual', marked_by: u?.user?.email || 'staff', at: new Date().toISOString() }))
+    const { error } = await supabase.from('attendance').upsert(rows, { onConflict: 'event_id,member_id' })
+    if (error) return window.alert(error.message)
+    reload()
+  }
+  const list = (tab === 'pres' ? pres : tab === 'exc' ? exc : abs).filter((m) => !q.trim() || [m.full_name, m.phone].some((v) => (v || '').includes(q.trim())))
+  const csv = () => {
+    const rows = [['الاسم', 'الهاتف', 'الفرقة', 'الحالة']].concat(all.map((m) => [m.full_name, m.phone || '', m.year || '', st[m.id]?.status === 'present' ? 'حاضر' : st[m.id]?.status === 'excused' ? 'بعذر' : 'غائب']))
+    const b = new Blob(['\ufeff' + rows.map((r) => r.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(b)
+    a.download = `attendance-${ev.event_date}.csv`
+    a.click()
+  }
+  const msg = (m) => `سلام ونعمة يا ${(m.full_name || '').split(' ')[0]} 🌿\nمشفناكش في ${ev.title}، وحشتنا! إن شاء الله نشوفك المرة الجاية، وطمنا عليك.`
+  return (
+    <div className="stack gap12">
+      <div className="card stack gap8" style={{ padding: 12 }}>
+        <div className="row between" style={{ alignItems: 'center' }}>
+          <b>{ev.title}</b><span className="small muted">{KIND[ev.kind] || 'فعالية'} · {fd(ev.event_date)}</span>
+        </div>
+        {isOpen ? (
+          <div className="stack gap8">
+            <div className="small">🟢 التسجيل مفتوح لحد {new Date(c.open_until).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</div>
+            {c.require_code && c.code && (
+              <div style={{ textAlign: 'center', padding: 10, borderRadius: 14, background: 'var(--gold-soft)' }}>
+                <div className="small muted">كود الحضور (اعرضه على الشاشة)</div>
+                <div dir="ltr" style={{ fontSize: 44, fontWeight: 800, letterSpacing: 8 }}>{c.code}</div>
+              </div>
+            )}
+            <Btn kind="p" disabled={busy} onClick={() => setWin(false)}>قفل التسجيل</Btn>
+          </div>
+        ) : (
+          <div className="stack gap8">
+            <div className="small muted">{c ? '🔴 التسجيل مقفول' : 'لسه الحضور مش متفعّل لهذه الفعالية'}</div>
+            <div className="row gap8" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+              <select className="input" style={{ width: 'auto', height: 40 }} value={mins} onChange={(e) => setMins(+e.target.value)}>
+                {[10, 15, 30, 60, 120, 240].map((d) => <option key={d} value={d}>{d} دقيقة</option>)}
+              </select>
+              <label className="small row gap8" style={{ alignItems: 'center' }}><input type="checkbox" checked={needCode} onChange={(e) => setNeedCode(e.target.checked)} /> مطلوب كود حضور</label>
+            </div>
+            <Btn kind="p" disabled={busy} onClick={() => setWin(true)}>افتح تسجيل الحضور</Btn>
+          </div>
+        )}
+        {!!c && <div className="row between small"><b>حضر {pres.length} من {all.length}{exc.length ? ` (${exc.length} بعذر)` : ''}</b><b>{rate}%</b></div>}
+      </div>
+      {!!c && (
+        <>
+          <Chips cur={tab} onPick={setTab} items={[['abs', `الغايبين (${abs.length})`], ['pres', `الحاضرين (${pres.length})`], ['exc', `بعذر (${exc.length})`]]} />
+          <input className="input" type="search" placeholder="ابحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            {tab === 'abs' && !!abs.length && <Btn onClick={() => window.confirm(`تسجيل ${abs.length} كحاضرين؟`) && markAll(abs, 'present')}>تسجيل الكل حاضر</Btn>}
+            <Btn onClick={csv}>تصدير Excel/CSV</Btn>
+          </div>
+          {!list.length && <p className="small muted">لا أحد هنا.</p>}
+          {list.map((m, i) => (
+            <div key={m.id} className="card stack gap8" style={{ padding: 10 }}>
+              <div className="row gap8" style={{ alignItems: 'center' }}>
+                <b style={{ minWidth: 26 }}>{i + 1}</b>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
+                  <div className="small muted">{[m.year, st[m.id]?.method === 'code' ? 'بالكود' : st[m.id]?.method === 'self' ? 'بنفسه' : st[m.id]?.method === 'manual' ? 'يدوي' : ''].filter(Boolean).join(' · ')}</div>
+                </div>
+                {tab === 'abs' && m.phone ? <a className="btn btn-soft btn-sm" href={waLink(m.phone, msg(m))} target="_blank" rel="noopener noreferrer">💬</a> : null}
+              </div>
+              <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+                {st[m.id]?.status !== 'present' && <Btn kind="p" onClick={() => mark(m, 'present')}>✅ حاضر</Btn>}
+                {st[m.id]?.status !== 'excused' && <Btn onClick={() => mark(m, 'excused')}>🟡 بعذر</Btn>}
+                {st[m.id] && st[m.id].status !== 'absent' && <Btn onClick={() => mark(m, 'absent')}>❌ غايب</Btn>}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Regulars({ all, events, cfg, att }) {
+  const [min, setMin] = useState(80)
+  const l = all.map((m) => ({ m, s: attStats(memberRows(events, cfg, att, m.id)) })).filter((x) => x.s.total >= 1)
+  const good = l.filter((x) => x.s.pct >= min).sort((a, b) => b.s.pct - a.s.pct || b.s.pres - a.s.pres)
+  return (
+    <div className="stack gap8">
+      <div className="row gap8" style={{ alignItems: 'center' }}>
+        <span className="small">المواظبين (نسبة حضور من)</span>
+        <select className="input" style={{ width: 'auto', height: 40 }} value={min} onChange={(e) => setMin(+e.target.value)}>{[60, 70, 80, 90, 100].map((d) => <option key={d} value={d}>{d}%</option>)}</select>
+        <b className="small">{good.length}</b>
+      </div>
+      {!good.length && <p className="small muted">لسه مفيش بيانات كفاية.</p>}
+      {good.map(({ m, s }, i) => (
+        <div key={m.id} className="card row gap8" style={{ padding: 10, alignItems: 'center' }}>
+          <b style={{ minWidth: 26 }}>{i + 1}</b>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
+            <div className="small muted">{s.pct}% · حضر {s.pres} من {s.total} {attBadges(s).map((b) => b[0]).join(' ')}</div>
+          </div>
+          {m.phone ? <a className="btn btn-soft btn-sm" href={waLink(m.phone, `مبروك يا ${(m.full_name || '').split(' ')[0]} 🏅\nانت من المواظبين في أسرة آڤا مينا، نسبة حضورك ${s.pct}%. ربنا يباركك ويديك فرح الخدمة.`)} target="_blank" rel="noopener noreferrer">🏅 تهنئة</a> : null}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function AttendanceTab() {
+  const { all, loading: ml, error } = useMembers()
+  const { events, cfg, att, loading, reload } = useAttendance()
+  const [sel, setSel] = useState('')
+  const [mode, setMode] = useState('ev')
+  const [busy, setBusy] = useState(false)
+  const today = cairoToday()
+  const list = useMemo(() => events.filter((e) => cfg[e.id] || e.event_date >= new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10)).slice(0, 60), [events, cfg])
+  const cur = events.find((e) => e.id === sel)
+  async function quick() {
+    setBusy(true)
+    const r = await supabase.from('events').insert({ title: 'اجتماع ' + fd(today), kind: 'meeting', event_date: today }).select('id').single()
+    if (r.error) { setBusy(false); return window.alert(r.error.message) }
+    const x = await supabase.rpc('att_set', { p_event: r.data.id, p_open: true, p_minutes: 60, p_require_code: true })
+    setBusy(false)
+    if (x.error) return window.alert(x.error.message)
+    await reload()
+    setSel(r.data.id)
+  }
+  if (ml || loading || error) return <Loading loading={ml || loading} error={error} />
+  return (
+    <div className="stack gap12">
+      <Chips cur={mode} onPick={setMode} items={[['ev', 'الفعاليات'], ['top', 'المواظبين 🏅']]} />
+      {mode === 'top' ? <Regulars all={all} events={events} cfg={cfg} att={att} /> : (
+        <>
+          <Btn kind="p" disabled={busy} onClick={quick}>⚡ اجتماع النهاردة: افتح الحضور بكود</Btn>
+          <select className="input" value={sel} onChange={(e) => setSel(e.target.value)}>
+            <option value="">اختر اجتماع أو فعالية...</option>
+            {list.map((e) => <option key={e.id} value={e.id}>{e.title} · {e.event_date}{cfg[e.id] ? ' ✅' : ''}</option>)}
+          </select>
+          {cur ? <EventPane key={cur.id} ev={cur} c={cfg[cur.id]} att={att} reload={reload} all={all} /> : <p className="small muted">اختر اجتماع أو فعالية عشان تفتح الحضور وتشوف الحاضرين والغايبين. الفعاليات الجديدة بتتضاف من تبويب "الفعاليات".</p>}
+        </>
+      )}
+    </div>
+  )
+}

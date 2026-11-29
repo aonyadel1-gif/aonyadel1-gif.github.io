@@ -9,6 +9,7 @@ import { CertA4Tab } from './certA4.jsx'
 import { TaskAdminTab, TaskSubmitTab } from './tasks.jsx'
 import { QuizTab, QuizUploadTab } from './quizzes.jsx'
 import { TrainingTab } from './training.jsx'
+import { AttendanceTab } from './attendance.jsx'
 import { GalleryTab } from './gallery.jsx'
 
 const withM = (C) => (p) => (
@@ -26,6 +27,7 @@ export const ADMIN_TABS = {
   yr: withM(YearsTab),
   dp: withM(DeptsTab),
   fu: withM(FollowTab),
+  att: withM(AttendanceTab),
   all: withM(AllTab),
   sg: SuggestionsTab,
   pr: PrayersTab,
