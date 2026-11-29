@@ -96,7 +96,7 @@ export async function certBlob({ name, comp, ach, dateText, photo }) {
   c.fillText('مع أطيب تمنياتنا لك بدوام النجاح والتفوق، ومزيد من التقدم والإنجاز في كل خطواتك القادمة.', cx, y + 30, W - 220)
   // إطار صورة العضو (مستطيل طولي أسفل اليمين، مكان توقيع الأمين)
   {
-    const fw = 128, fh = 172, fx = W - 84 - 130 - fw / 2, fy = 552
+    const fw = 136, fh = 178, fx = 950 - fw / 2, fy = 552
     const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath() }
     c.save()
     c.shadowColor = 'rgba(28,43,74,.35)'
@@ -126,7 +126,7 @@ export async function certBlob({ name, comp, ach, dateText, photo }) {
     rr(fx - 7, fy - 7, fw + 14, fh + 14, 8); c.stroke()
     c.strokeStyle = '#c9a24a'
     c.lineWidth = 1
-    rr(fx - 15, fy - 15, fw + 30, fh + 30, 12); c.stroke()
+    rr(fx - 12, fy - 12, fw + 24, fh + 24, 11); c.stroke()
   }
   // التوقيعات
   const sig = (x, role, who, who2) => {

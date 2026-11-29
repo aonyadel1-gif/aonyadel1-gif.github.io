@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v9'
+const VERSION = 'ava-v10'
 const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
@@ -110,7 +110,7 @@ self.addEventListener('fetch', (event) => {
   if (req.headers.has('range')) return
 
   if (req.mode === 'navigate') {
-    event.respondWith(networkFirst(req, 3000))
+    event.respondWith(networkFirst(req, 6000))
     return
   }
 

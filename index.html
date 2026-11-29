@@ -16,6 +16,25 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // لو التطبيق ما فتحش (شاشة فاضية) بعد 7 ثواني: نمسح الكاش ونلغي الـ service worker ونعيد التحميل مرة واحدة
+      (function () {
+        var heal = function () {
+          try {
+            var r = document.getElementById('root')
+            if (r && r.children.length) return
+            if (sessionStorage.getItem('ava_heal')) return
+            sessionStorage.setItem('ava_heal', '1')
+            var done = function () { location.reload() }
+            var jobs = []
+            if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (x) { return x.unregister() })) }))
+            if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) }))
+            Promise.all(jobs).then(done, done)
+          } catch (e) {}
+        }
+        setTimeout(heal, 7000)
+      })()
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
