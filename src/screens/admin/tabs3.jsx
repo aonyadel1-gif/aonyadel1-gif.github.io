@@ -722,7 +722,7 @@ const SV_ST = { pending: 'بانتظار القبول', accepted: 'مقبول', 
 const SV_MSG = {
   bad_pass: 'كلمة السر غير صحيحة',
   locked: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
-  closed: 'لم تُحدد كلمة سر التدريب بعد. حدّدها من تبويب "التدريب" أولاً، وهي نفس كلمة هذا التبويب.',
+  closed: 'كلمة السر لم تُحدد بعد.',
   forbidden: 'هذا القسم للأمناء فقط',
 }
 export function ServantsTab() {
@@ -779,7 +779,7 @@ export function ServantsTab() {
     return (
       <form onSubmit={unlock} className="card stack gap8" style={{ padding: 14 }}>
         <b>طلبات الخدام مقفولة</b>
-        <p className="small muted" style={{ margin: 0 }}>اكتب كلمة السر (نفس كلمة سر التدريب) لتفتح الطلبات وكود الخدام. 5 محاولات خاطئة تقفل 15 دقيقة.</p>
+        <p className="small muted" style={{ margin: 0 }}>اكتب كلمة السر لفتح الطلبات. 5 محاولات خاطئة تقفل 15 دقيقة.</p>
         <input className="input" type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة السر" aria-label="كلمة السر" />
         {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
         <button className="btn btn-p btn-sm" type="submit" disabled={unlocking}>فتح</button>
