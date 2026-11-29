@@ -27,6 +27,7 @@ export function MembersProvider({ children }) {
   const [notes, setNotes] = useState([])
   const [urls, setUrls] = useState({})
   const [pending, setPending] = useState(() => new Set())
+  const [devReqs, setDevReqs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -44,6 +45,8 @@ export function MembersProvider({ children }) {
     setAll(mem.filter((m) => !m.graduated_year))
     const rq = await supabase.rpc('staff_entry_requests')
     setPending(new Set(rq.data || []))
+    const dv = await supabase.rpc('staff_device_requests')
+    setDevReqs(dv.data || [])
     const n = await supabase.from('notes').select('*').order('created_at', { ascending: false }).limit(5000)
     setNotes(n.data || [])
     const paths = mem.map((m) => m.photo_path).filter(Boolean)
@@ -61,7 +64,7 @@ export function MembersProvider({ children }) {
     reload()
   }, [reload])
 
-  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending, devReqs }}>{children}</Ctx.Provider>
 }
 
 function Ava({ m, size = 44 }) {
@@ -242,7 +245,7 @@ function Chips({ items, cur, onPick }) {
 }
 
 function AllInner() {
-  const { all, pending, reload } = useMembers()
+  const { all, pending, reload, devReqs } = useMembers()
   const [q, setQ] = useState('')
   const [st, setSt] = useState('all')
   const [yr, setYr] = useState('')
@@ -252,6 +255,16 @@ function AllInner() {
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
       <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length]]} />
       <Chips cur={yr} onPick={(k) => setYr(yr === k ? '' : k)} items={YEARS.map((y) => [y, y, all.filter((m) => nk(m.year) === nk(y)).length])} />
+      {st === 'new' && devReqs.map((d) => (
+        <div key={d.id} className="card stack gap8" style={{ padding: 14 }}>
+          <div><b>{d.full_name}</b> <Tag>جهاز جديد</Tag></div>
+          <div className="small muted">طلب الدخول من موبايل تاني ({dt(d.created_at)})</div>
+          <div className="row gap8">
+            <Btn kind="p" onClick={async () => { if (!(await ask(`السماح لـ ${d.full_name} بالدخول من الجهاز الجديد؟ الجهاز القديم هيتفصل.`))) return; const { error } = await supabase.rpc('staff_decide_device', { p_id: d.id, p_allow: true }); if (error) return window.alert(error.message); reload() }}>سماح</Btn>
+            <Btn onClick={async () => { const { error } = await supabase.rpc('staff_decide_device', { p_id: d.id, p_allow: false }); if (error) return window.alert(error.message); reload() }}>رفض</Btn>
+          </div>
+        </div>
+      ))}
       {st === 'new' && (
         <div className="row gap8" style={{ flexWrap: 'wrap' }}>
           {!!list.length && <Btn kind="p" onClick={async () => { if (!(await ask(`قبول كل الطلبات المعروضة (${pending.size})؟`))) return; const { error } = await supabase.rpc('staff_approve_requests'); if (error) return window.alert(error.message); reload() }}>قبول الكل ({pending.size})</Btn>}
@@ -393,7 +406,7 @@ function BdInner() {
 export const BirthdaysTab = () => <Gate><BdInner /></Gate>
 
 function OverInner({ go }) {
-  const { all, grads, notes, pending } = useMembers()
+  const { all, grads, notes, pending, devReqs } = useMembers()
   const [pr, setPr] = useState(0)
   useEffect(() => {
     supabase.from('prayers').select('id', { count: 'exact', head: true }).eq('status', 'new').then((r) => setPr(r.count || 0))
@@ -413,10 +426,11 @@ function OverInner({ go }) {
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>تنبيهات</b>
         {!!np && <div className="small">🆕 <b>{np}</b> عضو جديد مستني قبولك <Btn onClick={() => go('all')}>افتح</Btn></div>}
+        {!!devReqs.length && <div className="small">📱 <b>{devReqs.length}</b> طلب دخول من جهاز جديد <Btn onClick={() => go('all')}>افتح</Btn></div>}
         {!!pr && <div className="small">🙏 <b>{pr}</b> طلب صلاة جديد <Btn onClick={() => go('pr')}>افتح</Btn></div>}
         {!!wk.length && <div className="small">🎂 أعياد ميلاد الأسبوع: {wk.map((x) => x.m.full_name + (x.b.days === 0 ? ' (اليوم)' : ` (بعد ${x.b.days} يوم)`)).join('، ')}</div>}
         {!!nop && <div className="small">📷 <b>{nop}</b> عضو من غير صورة</div>}
-        {!np && !pr && !wk.length && !nop && <div className="small muted">لا توجد تنبيهات 👏</div>}
+        {!np && !pr && !wk.length && !nop && !devReqs.length && <div className="small muted">لا توجد تنبيهات 👏</div>}
       </div>
       <div className="card" style={{ padding: 14 }}>
         <b>الأعضاء حسب الفرقة</b>
