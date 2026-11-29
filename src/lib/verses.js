@@ -38,3 +38,30 @@ export function verseOfDay() {
   const v = VERSES[n % VERSES.length]
   return { text: scripture(v[0]), ref: v[1] }
 }
+
+// آية اليوم من قاعدة البيانات (verse_of_day بتختار آية جديدة كل يوم من غير تكرار لحد ما الكل يخلص)
+import { useEffect, useState } from 'react'
+import { supabase, isConfigured } from './supabase.js'
+const cairoDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+export function useVerseOfDay() {
+  const [v, setV] = useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('ava_vod') || 'null')
+      if (c && c.day === cairoDay()) return { text: c.text, ref: c.ref }
+    } catch { /* ignore */ }
+    return verseOfDay()
+  })
+  useEffect(() => {
+    if (!isConfigured || !supabase) return
+    let alive = true
+    supabase.rpc('verse_of_day').then((r) => {
+      const row = r.data && r.data[0]
+      if (!alive || !row) return
+      const nv = { text: scripture(row.text), ref: row.ref }
+      setV(nv)
+      try { localStorage.setItem('ava_vod', JSON.stringify({ day: cairoDay(), ...nv })) } catch { /* ignore */ }
+    }, () => {})
+    return () => { alive = false }
+  }, [])
+  return v
+}

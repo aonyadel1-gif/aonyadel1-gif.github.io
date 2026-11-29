@@ -11,6 +11,7 @@ import { QuizTab, QuizUploadTab } from './quizzes.jsx'
 import { TrainingTab } from './training.jsx'
 import { AttendanceTab } from './attendance.jsx'
 import { CountdownsTab } from './countdowns.jsx'
+import { VersesTab } from './verses.jsx'
 import { GalleryTab } from './gallery.jsx'
 
 const withM = (C) => (p) => (
@@ -30,6 +31,7 @@ export const ADMIN_TABS = {
   fu: withM(FollowTab),
   att: withM(AttendanceTab),
   cd: CountdownsTab,
+  vs: VersesTab,
   all: withM(AllTab),
   sg: SuggestionsTab,
   pr: PrayersTab,

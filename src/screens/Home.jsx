@@ -6,7 +6,7 @@ import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
 import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
 import { useMe } from '../lib/member.js'
-import { verseOfDay } from '../lib/verses.js'
+import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { makeVersePoster } from '../lib/versePoster.js'
@@ -422,7 +422,7 @@ export default function Home({ onOpen, onNotify }) {
   const { t, S, session, lang, isAdmin } = useStore()
   const { me, photo } = useMe()
   const online = useOnline()
-  const verse = verseOfDay()
+  const verse = useVerseOfDay()
   const [events, setEvents] = useState(() => {
     const saved = readCache('events')
     return saved ? { state: 'ok', data: saved } : { state: 'loading', data: [] }
