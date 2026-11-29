@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
+import Countdown from '../components/Countdown.jsx'
 import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
 import { Icon, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
@@ -158,7 +159,7 @@ function BirthdayPosters({ onNotify }) {
       <div style={{ display: 'grid', gap: 12 }}>
         {rows.map((rw, i) => (
           <div key={i} className="card" style={{ padding: 14 }}>
-            <img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} />
+            <div style={{ position: 'relative' }}><img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} /><span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,.55)', textShadow: '0 1px 4px rgba(0,0,0,.6)', fontWeight: 800, fontSize: 22, transform: 'rotate(-24deg)', letterSpacing: 1 }}>أسرة آڤا مينا</span></div>
             <b style={{ display: 'block', marginTop: 8 }}>🎂 {rw.full_name}</b>
             <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
             <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
@@ -231,7 +232,7 @@ function MemberPosters({ onNotify }) {
       <div style={{ display: 'grid', gap: 12 }}>
         {rows.map((rw) => (
           <div key={rw.id} className="card" style={{ padding: 14 }}>
-            <img src={rw.url} alt={rw.caption || t('memberPosterTitle')} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} />
+            <div style={{ position: 'relative' }}><img src={rw.url} alt={rw.caption || t('memberPosterTitle')} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} /><span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,.55)', textShadow: '0 1px 4px rgba(0,0,0,.6)', fontWeight: 800, fontSize: 22, transform: 'rotate(-24deg)', letterSpacing: 1 }}>أسرة آڤا مينا</span></div>
             {rw.caption ? <p className="small" style={{ whiteSpace: 'pre-line', margin: '8px 0' }}>{rw.caption}</p> : null}
             <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
               📤 {t('posterShare')}
@@ -422,6 +423,7 @@ export default function Home({ onOpen, onNotify }) {
                   <span className={`tag ${e.tone || ''}`}>{e.when}</span>
                   <p className="h3" style={{ margin: '8px 0 0' }}>{e.title}</p>
                   <p className="small muted" style={{ margin: '4px 0 0' }}>{e.where}</p>
+                  <Countdown date={e.date} time={e.time} />
                 </div>
               ))}
             </div>

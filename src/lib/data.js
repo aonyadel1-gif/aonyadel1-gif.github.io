@@ -57,6 +57,8 @@ export function eventFromRow(r) {
     title: r.title,
     when: [day, r.event_time].filter(Boolean).join(' · '),
     where: r.place || '',
+    date: r.event_date,
+    time: r.event_time || '',
     tone: r.kind === 'trip' ? 'ok' : '',
   }
 }

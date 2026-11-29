@@ -29,9 +29,12 @@ export async function pushEnable() {
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(PUSH_PUB) }))
   if (isConfigured) {
     const j = sub.toJSON()
-    const { error } = await supabase
-      .from('push_subscriptions')
-      .upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint', ignoreDuplicates: true })
+    let { error } = await supabase.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })
+    if (error) {
+      ;({ error } = await supabase
+        .from('push_subscriptions')
+        .upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint', ignoreDuplicates: true }))
+    }
     if (error) throw error
   }
   return true
