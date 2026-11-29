@@ -62,7 +62,7 @@ export function ReviewCard({ name, year, onRefresh, onSignOut }) {
 
 function ServantAuth({ onBack }) {
   const [tab, setTab] = useState('login')
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '' })
+  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', code: '' })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [done, setDone] = useState(false)
@@ -74,15 +74,11 @@ function ServantAuth({ onBack }) {
     setBusy(true)
     setMsg('')
     try {
-      const { data: au, error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
+      const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
       if (error) throw error
       const { data: isStaff } = await supabase.rpc('is_staff')
       if (isStaff === true) return
-      // ليس أميناً بعد: نسجل طلبه (إن لم يكن مسجلاً) ثم نخرجه، ولا تُفتح له أي صلاحية
-      const md = au?.user?.user_metadata || {}
-      if (md.sv_name && md.sv_phone) {
-        await supabase.rpc('servant_request', { p_name: md.sv_name, p_phone: md.sv_phone, p_email: f.email.trim() })
-      }
+      // ليس أميناً (أو لم يقبله الأمين بعد): نخرجه ولا تُفتح له أي صلاحية
       await supabase.auth.signOut()
       setDone(true)
     } catch {
@@ -97,23 +93,23 @@ function ServantAuth({ onBack }) {
     if (f.name.trim().length < 3) return setMsg('اكتب اسمك بالكامل')
     if (!PHONE_RE.test(f.phone)) return setMsg('اكتب رقم الموبايل كامل (11 رقم)')
     if (!EM.test(f.email.trim())) return setMsg('اكتب بريداً صحيحاً')
+    if (f.code.trim().length < 6) return setMsg('اكتب كود الخدام')
     if (f.password.length < 8) return setMsg('كلمة السر 8 أحرف على الأقل')
     setBusy(true)
     setMsg('')
     try {
-      const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: { sv_name: f.name.trim(), sv_phone: f.phone } } })
-      if (error) throw error
-      if (!data.session) {
-        // التأكيد بالبريد مفعّل: لازم يؤكد بريده أولاً ثم يسجل دخوله
-        setMsg('أرسلنا رابط تأكيد على بريدك. أكّده ثم ارجع وسجّل الدخول لإرسال طلبك.')
-        return
-      }
-      const { data: r, error: re } = await supabase.rpc('servant_request', { p_name: f.name.trim(), p_phone: f.phone, p_email: f.email.trim() })
+      // الطلب أولاً (مع كود الخدام، والتحقق في السيرفر)، ثم إنشاء الحساب
+      const { data: r, error: re } = await supabase.rpc('servant_request', { p_name: f.name.trim(), p_phone: f.phone, p_email: f.email.trim(), p_code: f.code.trim() })
       if (re) throw re
+      if (r === 'bad_code') return setMsg('كود الخدام غير صحيح')
+      if (r === 'locked') return setMsg('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.')
+      if (r === 'closed') return setMsg('التسجيل للخدام غير مفتوح الآن. تواصل مع الأمين.')
+      if (r === 'already_staff') return setMsg('هذا البريد أمين بالفعل. استخدم دخول الخدام.')
+      if (r !== 'ok' && r !== 'exists') return setMsg('تعذر إرسال الطلب، راجع بياناتك وحاول مرة أخرى')
+      const { error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password })
+      if (error && !/registered|exists/i.test(error.message || '')) throw error
       await supabase.auth.signOut()
-      if (r === 'ok' || r === 'exists') setDone(true)
-      else if (r === 'already_staff') setMsg('هذا البريد أمين بالفعل. استخدم تسجيل الدخول.')
-      else setMsg('تعذر إرسال الطلب، راجع بياناتك وحاول مرة أخرى')
+      setDone(true)
     } catch (er) {
       setMsg(/registered|exists/i.test(er?.message || '') ? 'هذا البريد مسجل من قبل. استخدم تسجيل الدخول.' : 'تعذر التسجيل، حاول مرة أخرى')
     } finally {
@@ -126,7 +122,7 @@ function ServantAuth({ onBack }) {
       {done ? (
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
           <p className="h3" style={{ margin: '0 0 8px' }}>تم استلام طلبك</p>
-          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>طلبك بانتظار موافقة أمين الأسرة. لن تُفتح لك أي صلاحيات قبل الموافقة.</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>طلبك بانتظار موافقة أمين الأسرة. أكّد بريدك من الرسالة التي وصلتك، ولن تُفتح لك أي صلاحيات قبل الموافقة.</p>
           <button className="btn btn-p" type="button" style={{ marginTop: 14 }} onClick={onBack}>رجوع</button>
         </div>
       ) : (
@@ -139,6 +135,7 @@ function ServantAuth({ onBack }) {
             <>
               <input className="input" value={f.name} onChange={set('name')} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" />
               <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={f.phone} onChange={set('phone')} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
+              <input className="input" type="password" dir="ltr" autoComplete="off" value={f.code} onChange={set('code')} placeholder="كود الخدام (يعطيه لك الأمين)" aria-label="كود الخدام" />
             </>
           )}
           <input className="input" type="email" dir="ltr" autoComplete="username" value={f.email} onChange={set('email')} placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />

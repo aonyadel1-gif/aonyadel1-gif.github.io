@@ -722,6 +722,19 @@ const SV_ST = { pending: 'بانتظار القبول', accepted: 'مقبول', 
 export function ServantsTab() {
   const { rows, reload, loading, error } = useTable('staff_requests')
   const [busy, setBusy] = useState('')
+  const [code, setCode] = useState('')
+  const [has, setHas] = useState(null)
+  useEffect(() => { supabase.rpc('servant_code_status').then((r) => setHas(r.data === true)) }, [])
+  async function saveCode(e) {
+    e.preventDefault()
+    if (code.trim().length < 6) return window.alert('الكود 6 أحرف على الأقل')
+    if (!(await ask('حفظ كود الخدام الجديد؟ الكود القديم سيتوقف.'))) return
+    const { data, error: er } = await supabase.rpc('servant_set_code', { p_code: code.trim() })
+    if (er || data !== 'ok') return window.alert('تعذر الحفظ: ' + (er ? er.message : data))
+    setCode('')
+    setHas(true)
+    window.alert('تم حفظ كود الخدام')
+  }
   async function act(r, action, msg) {
     if (!(await ask(msg))) return
     setBusy(r.id)
@@ -735,6 +748,14 @@ export function ServantsTab() {
       <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
         الخادم يسجل بنفسه ببريده وكلمة سر ويبقى بلا أي صلاحية حتى تقبله. انتبه: القبول يعطيه صلاحية أمين كاملة (كل أقسام اللوحة).
       </p>
+      <form onSubmit={saveCode} className="card stack gap8" style={{ padding: 14 }}>
+        <b>كود تسجيل الخدام {has === null ? '' : has ? '(محفوظ)' : '(لم يُحدد، التسجيل مغلق)'}</b>
+        <p className="small muted" style={{ margin: 0 }}>اكتب كوداً من اختيارك (6 أحرف على الأقل) وأعطه للخدام فقط. يُحفظ مشفراً في السيرفر ولا يمكن عرضه لاحقاً.</p>
+        <div className="row gap8">
+          <input className="input" type="password" dir="ltr" autoComplete="new-password" value={code} onChange={(e) => setCode(e.target.value)} placeholder="الكود الجديد" />
+          <button className="btn btn-p btn-sm" style={{ flex: 'none' }}>حفظ</button>
+        </div>
+      </form>
       <Loading loading={loading} error={error} />
       {rows.map((r) => (
         <Item key={r.id} title={r.full_name} tag={<Tag tone={r.status === 'accepted' ? 'ok' : r.status === 'pending' ? undefined : 'bad'}>{SV_ST[r.status] || r.status}</Tag>}
