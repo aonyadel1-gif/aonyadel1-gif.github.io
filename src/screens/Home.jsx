@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { useCdOn, occasionTarget } from '../lib/countdowns.js'
-import Countdown, { BigCountdown, Cd } from '../components/Countdown.jsx'
+import Countdown, { BigCountdown, Cd, startsAtOf } from '../components/Countdown.jsx'
 import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
 import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
@@ -596,7 +596,7 @@ export default function Home({ onOpen, onNotify }) {
           {events.state === 'error' && <ErrorState text={t('loadError')} onRetry={() => location.reload()} retryLabel={t('retry')} />}
           {events.state === 'ok' && events.data.length === 0 && <EmptyState text={t('empty')} />}
           {events.state === 'ok' && events.data.length > 0 && (
-            <div style={{ marginBottom: 12 }}>{(() => { const n = events.data.find((x) => x.kind === 'meeting') || events.data[0]; return <BigCountdown date={n.date} time={n.time} title={n.title} /> })()}</div>
+            <div style={{ marginBottom: 12 }}>{(() => { const live = events.data.filter((x) => { const s = startsAtOf(x.date, x.time); return s && s.ts + (s.hasTime ? 3 * 3600e3 : 86400e3) > Date.now() }); const n = live.find((x) => x.kind === 'meeting') || live[0]; if (!n) return null; return <BigCountdown date={n.date} time={n.time} title={n.title} /> })()}</div>
           )}
           {events.state === 'ok' && events.data.length > 0 && (
             <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 4 }}>

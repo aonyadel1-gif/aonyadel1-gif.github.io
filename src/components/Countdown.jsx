@@ -69,7 +69,15 @@ export function BigCountdown({ date, time, title }) {
   if (!st || !on) return null
   const ar = lang !== 'en'
   const diff = st.ts - now
-  if (diff <= 0) return null
+  if (diff <= 0) {
+    const msg = st.hasTime ? (ar ? 'بدأت الآن' : 'Started') : (ar ? 'النهاردة' : 'Today')
+    return (
+      <div className="card" style={{ padding: 16 }}>
+        <p className="small muted" style={{ margin: 0 }}>⏳ <b style={{ color: 'var(--gold-text)' }}>{title}</b></p>
+        <p className="h3" style={{ margin: '6px 0 0', color: 'var(--gold-text)' }}>{msg} 🎉</p>
+      </div>
+    )
+  }
   const days = Math.floor(diff / 864e5), hrs = Math.floor((diff % 864e5) / 36e5), mn = Math.floor((diff % 36e5) / 6e4), sc = Math.floor((diff % 6e4) / 1e3)
   const box = (n, l) => (
     <div style={{ flex: 1, textAlign: 'center', background: 'rgba(255,255,255,.06)', borderRadius: 12, padding: '10px 4px' }}>
