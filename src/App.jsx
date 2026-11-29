@@ -132,7 +132,7 @@ function AppInner() {
       if (r && r.tab && Date.now() - r.ts < 5 * 60 * 1000) go({ stack: ['adminPanel'] }, true)
       else localStorage.removeItem('ava_resume')
     } catch { /* ignore */ }
-  }, [ready, isAdmin, go])
+  }, [ready, isAdmin]) // eslint-disable-line react-hooks/exhaustive-deps
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق

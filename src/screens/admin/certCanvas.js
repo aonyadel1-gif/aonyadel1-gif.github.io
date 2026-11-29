@@ -94,40 +94,39 @@ export async function certBlob({ name, comp, ach, dateText, photo }) {
   c.font = `400 16px ${PX}`
   c.fillText('تقديرًا لاجتهادك وتميزك وروحك الإيجابية.', cx, y)
   c.fillText('مع أطيب تمنياتنا لك بدوام النجاح والتفوق، ومزيد من التقدم والإنجاز في كل خطواتك القادمة.', cx, y + 30, W - 220)
-  // إطار صورة العضو (أعلى اليمين، مقابل الشعار)
+  // إطار صورة العضو (مستطيل طولي أسفل اليمين، مكان توقيع الأمين)
   {
-    const fx = W - 64 - 62, fy = 112, r = 62
+    const fw = 128, fh = 172, fx = W - 84 - 130 - fw / 2, fy = 552
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath() }
     c.save()
     c.shadowColor = 'rgba(28,43,74,.35)'
-    c.shadowBlur = 14
+    c.shadowBlur = 12
     c.shadowOffsetY = 4
     c.fillStyle = '#c9a24a'
-    c.beginPath(); c.arc(fx, fy, r + 8, 0, Math.PI * 2); c.fill()
+    rr(fx - 9, fy - 9, fw + 18, fh + 18, 10); c.fill()
     c.restore()
     c.fillStyle = '#1c2b4a'
-    c.beginPath(); c.arc(fx, fy, r + 4, 0, Math.PI * 2); c.fill()
+    rr(fx - 5, fy - 5, fw + 10, fh + 10, 7); c.fill()
     c.save()
-    c.beginPath(); c.arc(fx, fy, r, 0, Math.PI * 2); c.clip()
+    rr(fx, fy, fw, fh, 4); c.clip()
     c.fillStyle = '#e9e1cd'
-    c.fillRect(fx - r, fy - r, r * 2, r * 2)
+    c.fillRect(fx, fy, fw, fh)
     if (photo) {
-      const s2 = Math.max((r * 2) / photo.width, (r * 2) / photo.height)
+      const s2 = Math.max(fw / photo.width, fh / photo.height)
       const w2 = photo.width * s2, h2 = photo.height * s2
-      c.drawImage(photo, fx - w2 / 2, fy - h2 / 2 + (h2 > r * 2 ? (h2 - r * 2) * 0.12 : 0), w2, h2)
+      c.drawImage(photo, fx + fw / 2 - w2 / 2, fy + fh / 2 - h2 / 2 + (h2 > fh ? (h2 - fh) * 0.1 : 0), w2, h2)
     } else {
       c.fillStyle = '#1c2b4a'
-      c.font = `400 56px ${AM}`
-      c.fillText((name || ' ').trim().charAt(0), fx, fy + 4)
+      c.font = `400 64px ${AM}`
+      c.fillText((name || ' ').trim().charAt(0), fx + fw / 2, fy + fh / 2 + 4)
     }
     c.restore()
     c.strokeStyle = '#fbf7ee'
-    c.lineWidth = 2
-    c.beginPath(); c.arc(fx, fy, r + 6, 0, Math.PI * 2); c.stroke()
+    c.lineWidth = 1.5
+    rr(fx - 7, fy - 7, fw + 14, fh + 14, 8); c.stroke()
     c.strokeStyle = '#c9a24a'
     c.lineWidth = 1
-    c.beginPath(); c.arc(fx, fy, r + 15, 0, Math.PI * 2); c.stroke()
-    c.fillStyle = '#c9a24a'
-    ;[-1, 1].forEach((d) => { c.beginPath(); c.arc(fx + d * (r + 15), fy, 3.5, 0, Math.PI * 2); c.fill() })
+    rr(fx - 15, fy - 15, fw + 30, fh + 30, 12); c.stroke()
   }
   // التوقيعات
   const sig = (x, role, who, who2) => {
