@@ -1,3 +1,4 @@
+import { GreetingsTab } from './greetings.jsx'
 import { PosterAdmin } from '../Admin.jsx'
 import { EventsTab, CompsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
 import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, BirthdaysTab, OverviewTab, GradsTab } from './members.jsx'
@@ -28,7 +29,7 @@ export const ADMIN_TABS = {
   sg: SuggestionsTab,
   pr: PrayersTab,
   ev: EventsTab,
-  cp: CompsTab,
+  cp: GreetingsTab,
   qz: QuizTab,
   qq: QuizUploadTab,
   ar: ArchiveTab,

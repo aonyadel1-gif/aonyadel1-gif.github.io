@@ -211,6 +211,52 @@ export function BirthdayPosters({ onNotify }) {
 }
 
 
+
+// تهاني الأمين للأعضاء (جدول greetings)
+function MemberGreetings() {
+  const [rows, setRows] = useState([])
+  useEffect(() => {
+    if (!isConfigured) return
+    let alive = true
+    ;(async () => {
+      try {
+        const { data, error } = await supabase.rpc('my_greetings')
+        if (error || !data?.length || !alive) return
+        const out = []
+        for (const g of data) {
+          const urls = []
+          for (const pth of g.image_paths || []) {
+            const { data: s2 } = await supabase.storage.from('member-posters').createSignedUrl(pth, 600)
+            if (s2?.signedUrl) urls.push(s2.signedUrl)
+          }
+          out.push({ ...g, urls })
+        }
+        if (!alive) return
+        setRows(out)
+        if (data.some((g) => !g.seen)) setTimeout(() => supabase.rpc('greetings_seen').then(() => {}, () => {}), 4000)
+      } catch {
+        /* لا توجد تهاني */
+      }
+    })()
+    return () => { alive = false }
+  }, [])
+  if (!rows.length) return null
+  return (
+    <section style={{ marginTop: 18 }}>
+      <p className="eyebrow" style={{ margin: '0 0 8px' }}>💌 تهنئة من الأسرة</p>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {rows.map((g) => (
+          <div key={g.id} className="card" style={{ padding: 14 }}>
+            <p className="h3" style={{ margin: '0 0 8px' }}>{g.occasion} {!g.seen && <span className="tag" style={{ marginInlineStart: 6 }}>جديد</span>}</p>
+            {g.urls.map((u) => <img key={u} src={u} alt={g.occasion} loading="lazy" style={{ width: '100%', borderRadius: 12, marginBottom: 8 }} />)}
+            {g.message ? <p className="small" style={{ whiteSpace: 'pre-line', margin: '4px 0 0' }}>{g.message}</p> : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 // بوسترات عامة بيوجّهها الأمين لأعضاء معينين (جدول member_posters)
 function MemberPosters({ onNotify }) {
   const { t } = useStore()
@@ -490,6 +536,7 @@ export default function Home({ onOpen, onNotify }) {
         <MemberQuotes />
         <CustomSections />
         <BirthdayPosters onNotify={onNotify} />
+        <MemberGreetings />
         <MemberPosters onNotify={onNotify} />
 
       </div>
