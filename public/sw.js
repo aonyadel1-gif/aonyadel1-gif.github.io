@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v8'
+const VERSION = 'ava-v9'
 const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {

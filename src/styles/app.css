@@ -860,3 +860,39 @@ button {
 .photo-view figcaption b { display: block; font-size: 20px; margin-top: 14px; }
 .photo-view figcaption span { opacity: .8; font-size: 14px; }
 .photo-view .pv-close { margin-top: 18px; background: #fff; color: #1c2433; border: 0; border-radius: 999px; padding: 10px 28px; font-weight: 700; font-size: 15px; cursor: pointer; }
+
+/* ===== شهادات التقدير: شاشة وطباعة ===== */
+.cert-h{margin:6px 0 4px;font-family:'Amiri',serif}
+.cert-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.cert-form label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.cert-form input,.cert-form select{padding:10px 12px;border:1px solid #cfc6b0;border-radius:10px;font:inherit;background:#fff;color:#161c2b;min-width:0;width:100%;box-sizing:border-box}
+.cert-btns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.cert-wrap{width:100%;overflow:hidden;background:#eee;border-radius:12px}
+.cert-paper{width:1123px;height:794px;transform-origin:top right;direction:rtl;text-align:center}
+.cp-frame{width:100%;height:100%;box-sizing:border-box;background:#fbf7ee;border:14px solid #1c2b4a;padding:10px;position:relative}
+.cp-inner{width:100%;height:100%;box-sizing:border-box;border:3px solid #c9a24a;outline:1px solid #c9a24a;outline-offset:-22px;position:relative;padding:34px 60px 26px;color:#1c2b4a;font-family:'IBM Plex Sans Arabic',sans-serif}
+.cp-logo{position:absolute;top:28px;left:40px;width:112px;height:auto}
+.cp-brand{position:absolute;top:150px;left:40px;width:112px;font-size:11px;letter-spacing:.12em;color:#8a6a2a;font-weight:700;text-align:center}
+.cp-title{font-family:'Amiri',serif;font-size:58px;color:#1c2b4a;line-height:1.2;margin-top:6px}
+.cp-sub{font-family:'Amiri',serif;font-size:20px;color:#8a6a2a;letter-spacing:.04em;margin-top:2px}
+.cp-to{font-size:16px;margin-top:16px;color:#5e6474}
+.cp-name{font-family:'Amiri',serif;font-size:50px;color:#1c2b4a;margin:4px 0 8px;border-bottom:2px solid #c9a24a;display:inline-block;padding:0 40px 4px;min-width:40%}
+.cp-body{font-size:16px;line-height:2;margin:6px auto;max-width:880px}
+.cp-comp,.cp-ach{font-family:'Amiri',serif;font-size:26px;font-weight:700;color:#8a6a2a;margin:2px 0}
+.cp-sign{position:absolute;left:60px;right:60px;bottom:26px;display:flex;justify-content:space-between;align-items:flex-end}
+.cp-sg{width:260px;display:grid;justify-items:center;gap:2px}
+.cp-space{height:44px}
+.cp-line{width:100%;border-top:1.5px solid #1c2b4a}
+.cp-role{font-weight:700;font-size:16px;margin-top:4px}
+.cp-who{font-size:14px;font-weight:700}
+.cp-who2{font-size:12px;color:#5e6474}
+.cp-date{font-size:14px;color:#5e6474;padding-bottom:6px}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  body *{visibility:hidden!important}
+  .cert-paper,.cert-paper *{visibility:visible!important}
+  .cert-paper{position:fixed;left:0;top:0;width:297mm;height:210mm;transform:none!important;margin:0}
+  .cp-frame{width:297mm;height:210mm;border-width:0}
+  .cp-inner{outline:none}
+  .no-print{display:none!important}
+}

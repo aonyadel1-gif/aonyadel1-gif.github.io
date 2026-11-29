@@ -194,7 +194,7 @@ function InstallRow() {
   )
 }
 
-export function Settings({ onBack, onAdminEntry, onNotify, onWelcome }) {
+export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) {
   const { t, lang, setLang, theme, setTheme } = useStore()
   const taps = useRef({ n: 0, timer: null })
 
@@ -257,6 +257,15 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome }) {
           <button type="button" className="btn btn-d btn-sm" onClick={onWelcome}>
             {t('view')}
           </button>
+        </Row>
+        <Row label="موقع الأسرة">
+          <button type="button" className="btn btn-d btn-sm" onClick={() => onOpen?.('site')}>{t('view')}</button>
+        </Row>
+        <Row label="شروط الاستخدام">
+          <button type="button" className="btn btn-d btn-sm" onClick={() => onOpen?.('terms')}>{t('view')}</button>
+        </Row>
+        <Row label="سياسة الخصوصية">
+          <button type="button" className="btn btn-d btn-sm" onClick={() => onOpen?.('privacy')}>{t('view')}</button>
         </Row>
         {/* الإصدار: مفيش فيه أي تلميح إنه بيفتح حاجة */}
         <button

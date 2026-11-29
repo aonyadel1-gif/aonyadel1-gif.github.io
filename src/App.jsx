@@ -6,6 +6,8 @@ import { Icon, Logo, Skeleton, Toast } from './components/ui.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
 import { startMemberSession } from './lib/data.js'
 import Home from './screens/Home.jsx'
+import SiteScreen from './screens/Site.jsx'
+import { PrivacyPage, TermsPage } from './screens/Legal.jsx'
 import Gate from './screens/Gate.jsx'
 
 // الشاشات التانية بتتحمل لما الشخص يفتحها، عشان التطبيق يفتح أسرع على النت الضعيف
@@ -205,6 +207,7 @@ function AppInner() {
         onBack={back}
         onAdminEntry={() => push(isAdmin ? 'adminPanel' : 'adminGate')}
         onNotify={notify}
+        onOpen={push}
         onWelcome={() => {
           try {
             localStorage.removeItem('ava_onb')
@@ -215,6 +218,9 @@ function AppInner() {
         }}
       />
     )
+  else if (current === 'site') screen = <SiteScreen onBack={back} onNotify={notify} />
+  else if (current === 'terms') screen = <TermsPage onBack={back} />
+  else if (current === 'privacy') screen = <PrivacyPage onBack={back} />
   else if (current === 'search') screen = <Search onBack={back} />
   else if (current === 'assistant') screen = <Assistant onBack={back} onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} />
   else if (current === 'events') screen = <Events onBack={back} />
