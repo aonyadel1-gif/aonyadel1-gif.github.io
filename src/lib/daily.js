@@ -44,6 +44,13 @@ export function dqDigits(s) {
     .replace(/\D/g, '')
 }
 
+// الدالة بترجع status = not_member / locked بدل ما ترمي خطأ (علشان المحاولة الغلط تتسجل في قاعدة البيانات)
+function dqCheck(data) {
+  const st = data && typeof data === 'object' ? data.status : null
+  if (st === 'not_member' || st === 'locked') throw new Error(st)
+  return data
+}
+
 export async function dqToday() {
   const { data, error } = await supabase.rpc('daily_today')
   if (error) throw error
@@ -53,7 +60,7 @@ export async function dqToday() {
 export async function dqOpen(q, who) {
   const { data, error } = await supabase.rpc('daily_open', { p_q: q.id, p_name: who.name, p_phone: who.phone })
   if (error) throw error
-  return data
+  return dqCheck(data)
 }
 
 export async function dqAnswer(q, who, choice) {
@@ -64,18 +71,19 @@ export async function dqAnswer(q, who, choice) {
     p_choice: choice,
   })
   if (error) throw error
-  return data
+  return dqCheck(data)
 }
 
 export async function dqStats(who) {
   const { data, error } = await supabase.rpc('my_dq_stats', { p_name: who.name, p_phone: who.phone })
   if (error) throw error
-  return data // {total, rank, players}
+  return dqCheck(data) // {total, rank, players}
 }
 
 export function dqErrText(e) {
   const em = String((e && (e.message || e.details)) || '')
   if (/not_member/.test(em)) return 'not_member'
+  if (/locked/.test(em)) return 'locked'
   if (/expired/.test(em)) return 'expired'
   if (/already/.test(em)) return 'already'
   return 'error'

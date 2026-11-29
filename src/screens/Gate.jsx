@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { useMe, memberEnter } from '../lib/member.js'
 import { Logo } from '../components/ui.jsx'
 import { FAMILY_GROUPS } from '../lib/groups.js'
+import { Editor, missingRequired } from './Profile.jsx'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
 
 const Join = lazy(() => import('./Join.jsx'))
@@ -59,7 +60,7 @@ export function ReviewCard({ name, year, onRefresh, onSignOut }) {
 }
 
 export default function Gate({ children }) {
-  const { isAdmin, signOut } = useStore()
+  const { isAdmin, signOut, t } = useStore()
   const { loading, me, error, reload } = useMe()
   const [mode, setMode] = useState('link') // link | register
   const [name, setName] = useState('')
@@ -80,7 +81,22 @@ export default function Gate({ children }) {
       </Shell>
     )
   }
-  if (me && me.status === 'accepted') return children
+  if (me && me.status === 'accepted') {
+    const miss = missingRequired(me, !!me.photo_path)
+    if (miss.length === 0) return children
+    return (
+      <div className="shell">
+        <div className="scroll" style={{ padding: '20px 18px 36px' }}>
+          <div className="card" style={{ padding: 16, marginBottom: 14 }}>
+            <p className="h3" style={{ margin: '0 0 6px' }}>{t('أكمل بياناتك لتدخل التطبيق')}</p>
+            <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>{miss.map((k) => t(k)).join('، ')}</p>
+          </div>
+          <Editor key={me.id} me={me} photo={null} reload={reload} onNotify={() => {}} strict />
+          <button className="btn btn-ghost" type="button" style={{ marginTop: 12 }} onClick={signOut}>خروج</button>
+        </div>
+      </div>
+    )
+  }
 
   if (me) {
     return <ReviewCard name={String(me.full_name || '').split(' ')[0]} year={me.year} onRefresh={reload} onSignOut={signOut} />

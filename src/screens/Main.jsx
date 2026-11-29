@@ -159,7 +159,7 @@ export function Quiz({ onNotify }) {
       }
     } catch (e) {
       const kind = dqErrText(e)
-      setSt((s) => ({ ...s, busy: false, msg: kind === 'not_member' ? t('dqNotMember') : t('loadError') }))
+      setSt((s) => ({ ...s, busy: false, msg: kind === 'not_member' ? t('dqNotMember') : kind === 'locked' ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.') : t('loadError') }))
     }
   }
 

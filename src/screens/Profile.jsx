@@ -123,7 +123,42 @@ function LinkCard({ onNotify, reload }) {
   )
 }
 
-function Editor({ me, photo, reload, onNotify }) {
+// الحقول المطلوبة = نفس حقول فورم التسجيل. بترجع قائمة بأسماء الحقول الناقصة (فاضية = كله تمام)
+export function missingRequired(r, hasPhoto) {
+  const m = []
+  const txt = (v, n = 1) => String(v || '').trim().length >= n
+  const phone = (v) => PHONE_RE.test(String(v || ''))
+  if (!txt(r.full_name, 3) || String(r.full_name).trim().split(/\s+/).length < 2) m.push('jnName')
+  if (!phone(r.phone)) m.push('jnPhone')
+  if (!r.gender) m.push('jnGender')
+  if (!EMAIL_RE.test(String(r.email || '').trim())) m.push('jnEmail')
+  if (!r.birth_date) m.push('jnDob')
+  if (!r.denomination) m.push('jnDenom')
+  if (!r.governorate) m.push('jnGov')
+  if (r.governorate && EGY[r.governorate]?.length && !r.district) m.push('jnDist')
+  if (!txt(r.village, 2)) m.push('jnVillage')
+  if (!hasPhoto) m.push('jnPhoto')
+  if (!r.year) m.push('jnYear')
+  if (!r.department) m.push('jnDept')
+  if (!r.section) m.push('jnSection')
+  const jy = Number(r.joined_year)
+  if (!Number.isInteger(jy) || jy < 2015 || jy > 2035) m.push('jnJoinYear')
+  if (!txt(r.skills, 2)) m.push('jnSkills')
+  if (r.housing_name !== 'لا يوجد سكن') {
+    if (!txt(r.housing_name)) m.push('jnHomeName')
+    if (!txt(r.housing_desc)) m.push('jnHomeDesc')
+    if (!txt(r.landlord_name)) m.push('jnOwner')
+    if (!phone(r.landlord_phone)) m.push('jnOwnerPhone')
+  }
+  if (!txt(r.confessor_name, 3)) m.push('jnConf')
+  if (!phone(r.confessor_phone)) m.push('jnConfPhone')
+  if (!r.guardian_type) m.push('jnGuard')
+  if (!phone(r.guardian_phone)) m.push('jnGuardPhone')
+  return m
+}
+
+export function Editor({ me, photo, reload, onNotify, strict = false }) {
+  const { t } = useStore()
   const [f, setF] = useState(() => fromRow(me))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -135,6 +170,10 @@ function Editor({ me, photo, reload, onNotify }) {
     e.preventDefault()
     const { patch, error: vErr } = toPatch(f, t)
     if (vErr) return setError(vErr)
+    if (strict) {
+      const miss = missingRequired({ ...patch }, !!me.photo_path)
+      if (miss.length) return setError(t('أكمل الحقول الناقصة') + ': ' + miss.map((k) => t(k)).join('، '))
+    }
     setBusy(true)
     setError('')
     try {
