@@ -137,11 +137,39 @@ function AppInner() {
     },
     [apply],
   )
+  // الخروج من التطبيق: أول رجوع من الرئيسية يظهر تنبيه، والتاني خلال ثانيتين بيخرّج
+  const exitArmed = useRef(false)
   useEffect(() => {
-    window.history.replaceState(navRef.current, '')
-    const onPop = (e) => apply(e.state || { tab: 'home', stack: [], sheet: false, authStep: 'welcome' })
+    const home = { tab: 'home', stack: [], sheet: false, authStep: 'welcome' }
+    // لو الشاشة اتركّبت تاني (أو الصفحة اتعمل لها ريلود) والحاجز موجود، منكرّرهوش
+    if (!(window.history.state && window.history.state.guard)) {
+      window.history.replaceState({ ...navRef.current, root: true }, '')
+      window.history.pushState({ ...navRef.current, guard: true }, '')
+    }
+    let tm
+    const onPop = (e) => {
+      const st = e.state
+      if (st && st.root) {
+        if (exitArmed.current) {
+          exitArmed.current = false
+          window.history.back()
+          return
+        }
+        exitArmed.current = true
+        clearTimeout(tm)
+        tm = setTimeout(() => { exitArmed.current = false }, 2200)
+        setToast('اضغط رجوع مرة أخرى للخروج من التطبيق')
+        apply(home)
+        window.history.pushState({ ...home, guard: true }, '')
+        return
+      }
+      apply(st || home)
+    }
     window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return () => {
+      clearTimeout(tm)
+      window.removeEventListener('popstate', onPop)
+    }
   }, [apply])
 
   const push = useCallback((name) => go({ stack: [...navRef.current.stack, name] }), [go])
@@ -252,10 +280,10 @@ function AppInner() {
   else if (current === 'adminPanel') screen = isAdmin ? <AdminPanel onBack={back} /> : null
   else {
     if (tab === 'home') screen = <Home onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} onNotify={notify} />
-    else if (tab === 'quiz') screen = <Quiz onNotify={notify} />
-    else if (tab === 'join') screen = <Join onNotify={notify} onDone={() => pickTab('home')} />
-    else if (tab === 'library') screen = <Library />
-    else if (tab === 'archive') screen = <Archive />
+    else if (tab === 'quiz') screen = <Quiz onNotify={notify} onBack={back} />
+    else if (tab === 'join') screen = <Join onNotify={notify} onBack={back} onDone={() => pickTab('home')} />
+    else if (tab === 'library') screen = <Library onBack={back} />
+    else if (tab === 'archive') screen = <Archive onBack={back} />
   }
 
 

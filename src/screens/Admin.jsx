@@ -223,6 +223,15 @@ const AMIN_ONLY = ['stf', 'sv', 'trn']
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
   const [tab, setTab] = useState(null)
+  const openTab = (id) => {
+    window.history.pushState({ ...(window.history.state || {}), adm: id }, '')
+    setTab(id)
+  }
+  useEffect(() => {
+    const onPop = (e) => setTab((e.state && e.state.adm) || null)
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   const [amin, setAmin] = useState(null)
   useEffect(() => { supabase.rpc('is_amin').then((r) => setAmin(r.data === true)) }, [])
   const shown = TABS.filter((x) => amin === true || !AMIN_ONLY.includes(x[0]))
@@ -232,18 +241,18 @@ export function AdminPanel({ onBack }) {
 
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column' }}>
-      <Head onBack={tab ? () => setTab(null) : onBack} eyebrow={t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
+      <Head onBack={tab ? () => window.history.back() : onBack} eyebrow={t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
       {!tab && (
         <div className="adm-tabs">
           {amin !== null && shown.map(([id, em, label]) => (
-            <button key={id} type="button" className="adm-tab" onClick={() => setTab(id)}>
+            <button key={id} type="button" className="adm-tab" onClick={() => openTab(id)}>
               <span className="em" aria-hidden="true">{em}</span>
               <span>{label}</span>
             </button>
           ))}
         </div>
       )}
-      {tab && (Comp ? <Comp go={setTab} /> : (
+      {tab && (Comp ? <Comp go={openTab} /> : (
         <div className="card stack gap12" style={{ padding: 16 }}>
           <p className="small muted" style={{ margin: 0 }}>هذا القسم قيد النقل إلى التطبيق. يمكنك إدارته من اللوحة القديمة حالياً.</p>
           {url && <a className="btn btn-p btn-sm" href={url} target="_blank" rel="noopener noreferrer">افتح اللوحة القديمة</a>}

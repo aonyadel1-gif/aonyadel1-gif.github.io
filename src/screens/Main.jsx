@@ -85,7 +85,7 @@ export function List({ status, data, onRetry, empty, icon, render }) {
 // العضو المربوط بيجاوب باسمه ورقمه المحفوظين، والزائر بيكتبهم مرة واحدة على الجهاز.
 const DQ_LET = ['أ', 'ب', 'ج', 'د']
 
-export function Quiz({ onNotify }) {
+export function Quiz({ onNotify, onBack }) {
   const { t } = useStore()
   const { me, loading: meLoading } = useMe()
   const [st, setSt] = useState({ phase: 'loading' })
@@ -210,7 +210,7 @@ export function Quiz({ onNotify }) {
 
     return (
       <div className="scroll">
-        <Head eyebrow={t('questionOfDay')} title={t('quizTitle')} />
+        <Head onBack={onBack} eyebrow={t('questionOfDay')} title={t('quizTitle')} />
         <section className="card reveal d1" style={{ padding: 20 }}>
           <p className="h3" style={{ margin: '0 0 16px', lineHeight: 1.8 }}>{q.question}</p>
           <div className="stack gap12">
@@ -248,7 +248,7 @@ export function Quiz({ onNotify }) {
 
   return (
     <div className="scroll">
-      <Head eyebrow={t('questionOfDay')} title={t('quizTitle')} />
+      <Head onBack={onBack} eyebrow={t('questionOfDay')} title={t('quizTitle')} />
 
       {st.phase === 'loading' && <Skeleton rows={3} />}
       {st.phase === 'error' && <ErrorState text={t('loadError')} onRetry={() => setSt({ phase: 'loading' })} retryLabel={t('retry')} />}
@@ -432,7 +432,7 @@ const LIB_CATS = [
   ['videos', 'فيديوهات'],
 ]
 
-export function Library() {
+export function Library({ onBack }) {
   const { t } = useStore()
   const [cat, setCat] = useState('all')
   const { status, data, reload } = useData(async (sb) => {
@@ -448,7 +448,7 @@ export function Library() {
 
   return (
     <div className="scroll">
-      <Head eyebrow={t('libraryTitle')} title={t('libraryTitle')} />
+      <Head onBack={onBack} eyebrow={t('libraryTitle')} title={t('libraryTitle')} />
       <div className="row gap8" style={{ overflowX: 'auto', paddingBottom: 12 }}>
         {LIB_CATS.map(([id, label]) => (
           <button
@@ -564,7 +564,7 @@ export function Audio({ onBack }) {
 }
 
 // ---------- الأرشيف ----------
-export function Archive() {
+export function Archive({ onBack }) {
   const { t } = useStore()
   const { status, data, reload } = useData(async (sb) => {
     const { data, error } = await sb
@@ -577,7 +577,7 @@ export function Archive() {
 
   return (
     <div className="scroll">
-      <Head eyebrow={t('archiveTitle')} title={t('archiveTitle')} />
+      <Head onBack={onBack} eyebrow={t('archiveTitle')} title={t('archiveTitle')} />
       <List
         status={status}
         data={data}

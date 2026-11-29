@@ -75,7 +75,7 @@ function RuleText({ text }) {
   ))
 }
 
-export default function Join({ onNotify, onDone, onRegistered }) {
+export default function Join({ onNotify, onDone, onRegistered, onBack }) {
   const { t } = useStore()
   const [f, setF] = useState(EMPTY)
   const [step, setStep] = useState(0)
@@ -195,7 +195,7 @@ export default function Join({ onNotify, onDone, onRegistered }) {
 
   return (
     <div className="scroll">
-      <Head eyebrow={`${t('jnStep')} ${step + 1} ${t('jnOf')} ${STEPS.length} · ${t(STEP_KEYS[step])}`} title={t('jnTitle')} />
+      <Head onBack={onBack} eyebrow={`${t('jnStep')} ${step + 1} ${t('jnOf')} ${STEPS.length} · ${t(STEP_KEYS[step])}`} title={t('jnTitle')} />
 
       <div className="row gap8" aria-hidden="true" style={{ marginBottom: 18 }}>
         {STEPS.map((_, i) => (

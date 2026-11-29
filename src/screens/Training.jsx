@@ -1,52 +1,34 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
 import { pubUrl } from './admin/kit.jsx'
 
-const MSG = {
-  bad_pass: 'كلمة السر غير صحيحة',
-  locked: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
-  closed: 'صفحة التدريب لم تُفتح بعد. تواصل مع أمين الأسرة.',
-  forbidden: 'هذه الصفحة للخدام فقط',
-}
-
-// صفحة التدريب: للخدام فقط، بكلمة سر يحددها الأمين. المحتوى لا يُقرأ إلا من السيرفر بعد التحقق من الكلمة.
+// صفحة التدريب: بتفتح للخدام والأمناء بدون باسورد. القراءة مقصورة على الخدام والأمناء في السيرفر.
 export default function Training({ onBack }) {
-  const [pw, setPw] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
   const [items, setItems] = useState(null)
+  const [err, setErr] = useState(false)
 
-  async function open(e) {
-    e.preventDefault()
-    if (!pw) return
-    setBusy(true)
-    setMsg('')
-    try {
-      const { data, error } = await supabase.rpc('training_open', { p_pass: pw })
-      if (error) throw error
-      if (data?.status === 'ok') {
-        setItems(data.items || [])
-        setPw('')
-      } else setMsg(MSG[data?.status] || 'تعذر الفتح، حاول مرة أخرى')
-    } catch {
-      setMsg('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى')
-    } finally {
-      setBusy(false)
-    }
-  }
+  useEffect(() => {
+    let off = false
+    supabase
+      .from('training_items')
+      .select('id,title,body,link,image,created_at')
+      .order('sort', { ascending: true })
+      .order('created_at', { ascending: true })
+      .then(({ data, error }) => {
+        if (off) return
+        if (error) setErr(true)
+        else setItems(data || [])
+      })
+    return () => { off = true }
+  }, [])
 
   return (
     <div className="scroll">
       <Head onBack={onBack} eyebrow="للخدام فقط" title="التدريب" />
-      {items === null ? (
-        <form className="stack gap12 reveal" onSubmit={open} noValidate>
-          <p className="muted" style={{ margin: 0, lineHeight: 1.8 }}>اكتب كلمة سر التدريب لتفتح الصفحة. يعطيها لك أمين الأسرة.</p>
-          <input className="input" type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة سر التدريب" aria-label="كلمة سر التدريب" />
-          {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <button className="btn btn-p" type="submit" disabled={busy}>فتح</button>
-        </form>
-      ) : (
+      {err && <p className="hint" role="alert">تعذر تحميل التدريب. تأكد من الإنترنت وحاول مرة أخرى.</p>}
+      {!err && items === null && <p className="muted">بيحمّل...</p>}
+      {items && (
         <div className="stack gap12">
           {!items.length && <p className="muted">لا يوجد محتوى بعد.</p>}
           {items.map((it) => (

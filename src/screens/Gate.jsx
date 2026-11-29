@@ -201,7 +201,7 @@ export default function Gate({ children }) {
       <div className="shell">
         {msg && <p className="hint" style={{ margin: 0, padding: '14px 22px 0', textAlign: 'center' }} role="status">{msg}</p>}
         <Suspense fallback={null}>
-          <Join onNotify={(t) => setMsg(t)} onRegistered={async (r) => { try { await memberEnter(r.phone, r.name) } catch { /* يدخل بالاسم والرقم يدوياً */ } reload() }} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك لندخلك.'); setMode('link') }} />
+          <Join onBack={() => setMode('link')} onNotify={(t) => setMsg(t)} onRegistered={async (r) => { try { await memberEnter(r.phone, r.name) } catch { /* يدخل بالاسم والرقم يدوياً */ } reload() }} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك لندخلك.'); setMode('link') }} />
         </Suspense>
       </div>
     )
