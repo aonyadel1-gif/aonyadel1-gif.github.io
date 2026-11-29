@@ -284,6 +284,13 @@ function AutoQuiz({ z }) {
   const [t0, setT0] = useState(0)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [left, setLeft] = useState(null)
+  const [endAt, setEndAt] = useState(0)
+  const live = useRef({})
+  live.current = { pick, name, qs, busy, st }
+  const nowMs = Date.now()
+  const notYet = z.opens_at && new Date(z.opens_at).getTime() > nowMs
+  const over = z.closes_at && new Date(z.closes_at).getTime() < nowMs
   useEffect(() => { if (me?.full_name) setName(me.full_name) }, [me])
   const key = 'ava_az_' + z.id
   const prev = (() => { try { return JSON.parse(store(key) || 'null') } catch { return null } })()
@@ -292,17 +299,39 @@ function AutoQuiz({ z }) {
     setSt('loading'); setMsg('')
     const tk = await supabase.rpc('quiz_taken2', { p_quiz: z.id, p_name_key: qNorm(name), p_device: voterId() })
     if (tk.data) { setSt('taken'); return }
+    const sr = await supabase.rpc('quiz_start', { p_quiz: z.id, p_device: voterId() })
+    if (sr.error) { setSt('err'); setMsg(/not_open/.test(sr.error.message) ? 'المسابقة لسه ما بدأتش' : /ended/.test(sr.error.message) ? 'المسابقة انتهت' : /closed/.test(sr.error.message) ? 'المسابقة اتقفلت' : 'حصلت مشكلة، حاول تاني'); return }
+    const si = Array.isArray(sr.data) ? sr.data[0] : sr.data
+    const lim = si?.s_limit
+    let end = 0
+    if (lim) {
+      const off = new Date(si.s_now).getTime() - Date.now()
+      end = new Date(si.s_at).getTime() + lim * 60000 - off
+      if (end <= Date.now()) { setSt('err'); setMsg('وقتك في المسابقة خلص'); return }
+    }
     const { data, error } = await supabase.rpc('quiz_get', { p_quiz: z.id })
     if (error || !data?.length) { setSt('err'); setMsg('المسابقة لسه مفيهاش أسئلة'); return }
-    setQs(data); setPick({}); setT0(Date.now()); setSt('run')
+    setQs(data); setPick({}); setEndAt(end); setLeft(end ? Math.max(0, Math.round((end - Date.now()) / 1000)) : null); setT0(si?.s_at ? new Date(si.s_at).getTime() : Date.now()); setSt('run')
   }
-  const submit = async () => {
-    const left = qs.filter((q) => pick[q.id] == null).length
-    if (left && !window.confirm(`فاضل ${left} سؤال من غير إجابة. تسلّم؟`)) return
+  useEffect(() => {
+    if (st !== 'run' || !endAt) return undefined
+    const id = setInterval(() => {
+      const r = Math.max(0, Math.round((endAt - Date.now()) / 1000))
+      setLeft(r)
+      if (r <= 0) { clearInterval(id); submit(true) }
+    }, 1000)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [st, endAt])
+  const submit = async (force) => {
+    const { pick, name, qs, busy } = live.current
+    if (busy) return
+    const nleft = qs.filter((q) => pick[q.id] == null).length
+    if (force !== true && nleft && !window.confirm(`فاضل ${nleft} سؤال من غير إجابة. تسلّم؟`)) return
     setBusy(true)
     const { data, error } = await supabase.rpc('quiz_submit', { p_quiz: z.id, p_name: name.trim(), p_device: voterId(), p_answers: pick, p_seconds: Math.round((Date.now() - t0) / 1000) })
     setBusy(false)
-    if (error) { if (/taken/.test(error.message)) { setSt('taken'); return } setMsg(/closed/.test(error.message) ? 'المسابقة اتقفلت' : 'حصلت مشكلة، حاول تاني'); return }
+    if (error) { if (/taken/.test(error.message)) { setSt('taken'); return } setMsg(/time_over/.test(error.message) ? 'الوقت خلص قبل ما الإجابات توصل' : /closed|ended/.test(error.message) ? 'المسابقة اتقفلت' : 'حصلت مشكلة، حاول تاني'); if (force === true) setSt('err'); return }
     const r = Array.isArray(data) ? data[0] : data
     store(key, JSON.stringify(r))
     setRes(r); setSt('done')
@@ -311,16 +340,20 @@ function AutoQuiz({ z }) {
     <article className="card" style={{ padding: 16 }}>
       <p className="h3" style={{ margin: 0 }}>🏆 {z.title}</p>
       {z.description && <p className="small muted" style={{ marginTop: 6 }}>{z.description}</p>}
+      {z.time_limit_min && st === 'idle' && !prev && <p className="small" style={{ marginTop: 8 }}>⏱️ وقت المسابقة {z.time_limit_min} دقيقة، بيبدأ لما تدوس «ابدأ» والإجابات بتتسلّم لوحدها لما الوقت يخلص.</p>}
+      {notYet && st === 'idle' && !prev && <p className="small" style={{ marginTop: 8 }}>📅 بتبدأ {new Date(z.opens_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}</p>}
+      {over && st === 'idle' && !prev && <p className="small" style={{ marginTop: 8 }}>المسابقة انتهت.</p>}
       {(st === 'idle' || st === 'err' || st === 'loading') && (prev && st === 'idle' ? <p className="small" style={{ marginTop: 10 }}>✅ شاركت: نتيجتك {prev.score} من {prev.total}</p> : (
         <div className="stack gap8" style={{ marginTop: 10 }}>
           <input className="input" placeholder="اسمك بالكامل" value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="button" className="btn btn-gold btn-sm" disabled={st === 'loading'} onClick={start}>{st === 'loading' ? '...' : 'ابدأ المسابقة'}</button>
+          <button type="button" className="btn btn-gold btn-sm" disabled={st === 'loading' || notYet || over} onClick={start}>{st === 'loading' ? '...' : 'ابدأ المسابقة'}</button>
         </div>
       ))}
       {st === 'taken' && <p className="small" style={{ marginTop: 10 }}>شاركت في المسابقة دي قبل كده.</p>}
       {msg && <p className="small" style={{ color: 'var(--danger)', marginTop: 8 }}>{msg}</p>}
       {st === 'run' && (
         <div className="stack gap12" style={{ marginTop: 12 }}>
+          {left != null && <div className="card" style={{ position: 'sticky', top: 6, zIndex: 5, padding: '8px 12px', textAlign: 'center', fontWeight: 700, color: left <= 60 ? 'var(--danger)' : undefined }}>⏱️ {String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}</div>}
           {qs.map((q, i) => (
             <div key={q.id} className="stack gap8">
               <b className="small">{i + 1}. {q.question}</b>
@@ -329,7 +362,7 @@ function AutoQuiz({ z }) {
               ))}
             </div>
           ))}
-          <button type="button" className="btn btn-gold" disabled={busy} onClick={submit}>{busy ? '...' : 'تسليم الإجابات'}</button>
+          <button type="button" className="btn btn-gold" disabled={busy} onClick={() => submit()}>{busy ? '...' : 'تسليم الإجابات'}</button>
         </div>
       )}
       {st === 'done' && res && <p className="h3" style={{ marginTop: 12 }}>🎉 نتيجتك: {res.score} من {res.total}</p>}
@@ -349,15 +382,14 @@ export function Competitions({ onBack }) {
   const [quizzes, setQuizzes] = useState([])
   useEffect(() => {
     if (!isConfigured) return
-    supabase.from('quizzes').select('id,title,description').eq('status', 'open').order('created_at', { ascending: false }).then(({ data: d }) => setQuizzes(d || []))
+    supabase.from('quizzes').select('id,title,description,time_limit_min,opens_at,closes_at').eq('status', 'open').order('created_at', { ascending: false }).then(({ data: d }) => setQuizzes(d || []))
   }, [])
   const rows = (data || []).filter((c) => f === 'all' || (f === 'open' ? !compClosed(c) : compClosed(c)))
 
   return (
     <div className="scroll">
       <Head eyebrow={t('compsTitle')} title={t('compsTitle')} onBack={onBack} />
-      <Exam embedded />
-      {(quizzes || []).map((z) => <div key={z.id} style={{ marginBottom: 12 }}><AutoQuiz z={z} /></div>)}
+            {(quizzes || []).map((z) => <div key={z.id} style={{ marginBottom: 12 }}><AutoQuiz z={z} /></div>)}
       {!!(data || []).length && (
         <div className="row gap8" style={{ paddingBottom: 12 }}>
           {[

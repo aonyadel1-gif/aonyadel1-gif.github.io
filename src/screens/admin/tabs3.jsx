@@ -129,7 +129,7 @@ function Season({ S, save }) {
 
 function QuickSwitches() {
   const { rows, reload, loading } = useTable('polls')
-  const items = [['quiz-deuteronomy', '📝 امتحان سفر التثنية', 'مفتوح للأعضاء', 'مقفول'], ['welcome-day', '🗳️ التصويت على مكان Welcome Day', 'شغال', 'مقفول']]
+  const items = [['welcome-day', '🗳️ التصويت على مكان Welcome Day', 'شغال', 'مقفول']]
   return (
     <Section title="🎛️ مفاتيح سريعة">
       {loading && <span className="small muted">بيحمّل...</span>}

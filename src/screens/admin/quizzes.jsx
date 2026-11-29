@@ -8,6 +8,10 @@ import { certBlob } from './certCanvas.js'
 
 const norm = (s) => (s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim()
 const RANK = ['المركز الأول', 'المركز الثاني', 'المركز الثالث']
+const cairoOffset = (d) => { try { const m = /GMT([+-]\d+)(?::(\d+))?/.exec(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', timeZoneName: 'longOffset' }).format(d)); return m ? `${m[1].replace(/^([+-])(\d)$/, '$10$2')}:${m[2] || '00'}` : '+02:00' } catch { return '+02:00' } }
+const toCairoISO = (v) => { if (!v) return null; const off = cairoOffset(new Date(v + ':00Z')); const d = new Date(v + ':00' + off); return isNaN(d) ? null : d.toISOString() }
+const fromISOCairo = (iso) => { if (!iso) return ''; const d = new Date(iso); const f = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(d); return f.replace(' ', 'T') }
+const whenAr = (iso) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })
 const dateAr = (v) => new Date(v + 'T12:00:00').toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'long', day: 'numeric' })
 
 /* ---------- النتائج + إرسال الشهادة للفائز ---------- */
@@ -92,25 +96,45 @@ export function QuizTab() {
   const at = useTable('quiz_attempts', { order: 'created_at', limit: 10000, select: 'id,quiz_id' })
   const [title, setTitle] = useState('')
   const [desc, setDesc] = useState('')
+  const [lim, setLim] = useState('')
+  const [op, setOp] = useState('')
+  const [cl, setCl] = useState('')
+  const [editId, setEditId] = useState(null)
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
   const reload = () => { quizzes.reload(); qs.reload(); at.reload() }
   const create = async () => {
     if (title.trim().length < 2) return setErr('اكتب اسم المسابقة')
-    const r = await supabase.from('quizzes').insert({ title: title.trim(), description: desc.trim() || null })
+    const n = lim.trim() === '' ? null : parseInt(lim, 10)
+    if (n != null && !(n >= 1 && n <= 600)) return setErr('الوقت بالدقايق من 1 لـ 600')
+    const o = toCairoISO(op), c = toCairoISO(cl)
+    if (o && c && c <= o) return setErr('معاد الإغلاق لازم يكون بعد معاد الفتح')
+    const row = { title: title.trim(), description: desc.trim() || null, time_limit_min: n, opens_at: o, closes_at: c }
+    const r = editId ? await supabase.from('quizzes').update(row).eq('id', editId) : await supabase.from('quizzes').insert(row)
     if (r.error) return setErr(r.error.message)
-    setTitle(''); setDesc(''); setErr(''); reload()
+    clear(); reload()
   }
+  const clear = () => { setTitle(''); setDesc(''); setLim(''); setOp(''); setCl(''); setErr(''); setEditId(null) }
+  const edit = (z) => { setEditId(z.id); setTitle(z.title); setDesc(z.description || ''); setLim(z.time_limit_min ? String(z.time_limit_min) : ''); setOp(fromISOCairo(z.opens_at)); setCl(fromISOCairo(z.closes_at)); setErr(''); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }
   const guard = async (fn) => { try { await fn() } catch (e) { window.alert(e.message || e) } reload() }
   return (
     <div className="stack gap12">
       <section className="card stack gap8" style={{ padding: 14 }}>
-        <b>＋ مسابقة جديدة</b>
+        <b>{editId ? '✏️ تعديل إعدادات المسابقة' : '＋ مسابقة جديدة'}</b>
         <input className="input" placeholder="اسم المسابقة" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea className="input" rows={2} style={{ height: 'auto', padding: 12 }} placeholder="وصف قصير (اختياري)" value={desc} onChange={(e) => setDesc(e.target.value)} />
+        <label className="small">⏱️ وقت المسابقة بالدقايق (فاضي = من غير وقت)
+          <input className="input" type="number" inputMode="numeric" min="1" max="600" placeholder="مثلاً 20" value={lim} onChange={(e) => setLim(e.target.value)} />
+        </label>
+        <label className="small">📅 بتفتح يوم وساعة (توقيت القاهرة، اختياري)
+          <input className="input" type="datetime-local" value={op} onChange={(e) => setOp(e.target.value)} />
+        </label>
+        <label className="small">🔒 بتقفل يوم وساعة (توقيت القاهرة، اختياري)
+          <input className="input" type="datetime-local" value={cl} onChange={(e) => setCl(e.target.value)} />
+        </label>
         {err && <p className="small" style={{ color: 'var(--danger)', margin: 0 }}>{err}</p>}
-        <Btn kind="p" onClick={create}>إنشاء المسابقة</Btn>
-        <p className="small muted" style={{ margin: 0 }}>بعد الإنشاء ادخل تبويب «رفع الأسئلة» وارفع الأسئلة والإجابات، والمسابقة بتظهر للأعضاء تلقائي.</p>
+        <div className="row gap8"><Btn kind="p" onClick={create}>{editId ? 'حفظ التعديل' : 'إنشاء المسابقة'}</Btn>{editId && <Btn onClick={clear}>إلغاء</Btn>}</div>
+        <p className="small muted" style={{ margin: 0 }}>الوقت بيتحسب من لحظة ما العضو يدوس «ابدأ»، والتسليم بيتم تلقائي لما الوقت يخلص. بعد الإنشاء ادخل «رفع الأسئلة» وارفع الأسئلة والإجابات.</p>
       </section>
       <Loading loading={quizzes.loading} error={quizzes.error} />
       {!quizzes.loading && !quizzes.rows.length && <p className="small muted">لا توجد مسابقات بعد.</p>}
@@ -119,8 +143,9 @@ export function QuizTab() {
         const a = at.rows.filter((x) => x.quiz_id === z.id).length
         const cl = z.status === 'closed'
         return (
-          <Item key={z.id} title={z.title} tag={<Tag tone={cl ? 'bad' : n ? 'ok' : ''}>{cl ? 'مقفولة' : n ? 'شغالة' : 'مفيهاش أسئلة'}</Tag>} sub={`${n} سؤال · ${a} مشارك${z.description ? ' · ' + z.description : ''}`}
+          <Item key={z.id} title={z.title} tag={<Tag tone={cl ? 'bad' : n ? 'ok' : ''}>{cl ? 'مقفولة' : n ? 'شغالة' : 'مفيهاش أسئلة'}</Tag>} sub={`${n} سؤال · ${a} مشارك${z.time_limit_min ? ' · ⏱️ ' + z.time_limit_min + ' دقيقة' : ''}${z.opens_at ? ' · تفتح ' + whenAr(z.opens_at) : ''}${z.closes_at ? ' · تقفل ' + whenAr(z.closes_at) : ''}${z.description ? ' · ' + z.description : ''}`}
             actions={<>
+              <Btn onClick={() => edit(z)}>تعديل الإعدادات</Btn>
               <Btn onClick={() => setRes(z)}>النتائج والشهادات</Btn>
               <Btn onClick={() => guard(async () => { const r = await supabase.from('quizzes').update({ status: cl ? 'open' : 'closed' }).eq('id', z.id); if (r.error) throw r.error })}>{cl ? 'افتحها' : 'اقفلها'}</Btn>
               <Btn onClick={() => guard(async () => { if (!(await ask(`حذف "${z.title}" بأسئلتها ونتائجها؟`))) return; const r = await supabase.from('quizzes').delete().eq('id', z.id); if (r.error) throw r.error })}>حذف</Btn>
@@ -201,13 +226,8 @@ export function QuizUploadTab() {
     if (bad && !(await ask(`فيه ${bad} سؤال لسه عليه ⚠️ وهيتخطى. تكمل بـ ${ready.length} سؤال؟`))) return
     setBusy(true)
     try {
-      let id = sel
-      if (!id || id === 'new') {
-        if (newName.trim().length < 2) throw new Error('اكتب اسم المسابقة الجديدة')
-        const r = await supabase.from('quizzes').insert({ title: newName.trim() }).select().single()
-        if (r.error) throw r.error
-        id = r.data.id
-      }
+      const id = sel
+      if (!id) throw new Error('اختار المسابقة الأول (بتتعمل من تبويب «إنشاء مسابقة»)')
       const ex = await supabase.from('quiz_questions').select('sort').eq('quiz_id', id).order('sort', { ascending: false }).limit(1)
       const base = ex.data?.[0]?.sort || 0
       const rows = ready.map((q, i) => ({ quiz_id: id, sort: base + i + 1, kind: q.kind, question: q.question.trim(), options: q.kind === 'tf' ? ['صح', 'غلط'] : q.options.map((o) => o.trim()).filter(Boolean), correct: q.correct }))
@@ -217,7 +237,7 @@ export function QuizUploadTab() {
       const r = await supabase.from('quiz_questions').insert(rows)
       if (r.error) throw r.error
       setMsg(`✅ اترفع ${rows.length} سؤال والمسابقة ظهرت للأعضاء`)
-      setText(''); setItems([]); setNewName(''); setSel(id); quizzes.reload()
+      setText(''); setItems([]); setSel(id); quizzes.reload()
     } catch (e) {
       setMsg(e.message || 'حصل خطأ')
     }
@@ -228,10 +248,10 @@ export function QuizUploadTab() {
       <section className="card stack gap8" style={{ padding: 14 }}>
         <b>📤 رفع الأسئلة</b>
         <select className="input" value={sel} onChange={(e) => setSel(e.target.value)}>
-          <option value="new">＋ مسابقة جديدة</option>
+          <option value="">اختار المسابقة…</option>
           {quizzes.rows.map((z) => <option key={z.id} value={z.id}>{z.title}</option>)}
         </select>
-        {(sel === 'new' || !sel) && <input className="input" placeholder="اسم المسابقة الجديدة" value={newName} onChange={(e) => setNewName(e.target.value)} />}
+        {!quizzes.rows.length && <p className="small muted" style={{ margin: 0 }}>اعمل مسابقة الأول من تبويب «إنشاء مسابقة». الاسم والوقت والمعاد هناك، وهنا الأسئلة والإجابات بس.</p>}
         <label className="btn btn-p" style={{ textAlign: 'center', cursor: 'pointer', display: 'block', padding: '14px 10px' }}>
           {reading ? 'بقرا الملف...' : '📄 اختار ملف الأسئلة (PDF أو Word أو نص)'}
           <input type="file" hidden accept=".pdf,.docx,.txt,.csv,.tsv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = '' }} />
