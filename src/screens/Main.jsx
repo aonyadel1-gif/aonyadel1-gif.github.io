@@ -302,7 +302,7 @@ export function Quiz({ onNotify }) {
         <section className="card reveal d1 stack gap16" style={{ padding: 20 }}>
           <div className="row between">
             <span className="tag">{cat[1]} {t(cat[0])}</span>
-            <span className="tag" style={st.left <= 5 ? { background: 'var(--danger)', color: '#fff' } : undefined}>
+            <span className="tag" style={st.left <= 5 ? { background: 'var(--danger)', color: 'var(--on-danger)' } : undefined}>
               ⏱ {st.left}
             </span>
           </div>

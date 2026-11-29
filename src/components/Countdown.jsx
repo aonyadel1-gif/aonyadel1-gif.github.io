@@ -26,7 +26,7 @@ export function countdownText(start, now, lang) {
   const hrs = Math.floor((mins % 1440) / 60)
   const mn = mins % 60
   if (!start.hasTime) {
-    if (days <= 0) return ar ? 'النهارده' : 'Today'
+    if (days <= 0) return ar ? 'اليوم' : 'Today'
     return ar ? `باقي ${days} يوم` : `${days}d left`
   }
   if (days > 0) return ar ? `باقي ${days} يوم و${hrs} ساعة` : `${days}d ${hrs}h left`

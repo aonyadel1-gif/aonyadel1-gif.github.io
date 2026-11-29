@@ -129,7 +129,7 @@ export function CertTool() {
   async function sendAll() {
     const list = recipients.filter((r) => r.member && !/في التطبيق/.test(done[r.key] || ''))
     if (!list.length) return setMsg('لا أحد مربوط بحساب بعد')
-    if (!(await ask(`تبعت الشهادة لـ ${list.length} عضو في التطبيق بتاعهم؟`))) return
+    if (!(await ask(`هل تريد إرسال الشهادة إلى ${list.length} عضو داخل تطبيقهم؟`))) return
     setBusy('all')
     setMsg('')
     let ok = 0
@@ -142,7 +142,7 @@ export function CertTool() {
       }
     }
     setBusy('')
-    setMsg(`اتبعتت ${ok} من ${list.length}`)
+    setMsg(`أُرسلت ${ok} من ${list.length}`)
   }
 
   async function sendWa(r) {
@@ -153,7 +153,7 @@ export function CertTool() {
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], text })
-        setDone((d) => ({ ...d, [r.key]: (d[r.key] || '') + '📲 اتشارك ' }))
+        setDone((d) => ({ ...d, [r.key]: (d[r.key] || '') + '📲 تمت المشاركة ' }))
         return
       }
     } catch (e) {
@@ -165,7 +165,7 @@ export function CertTool() {
     a.download = `شهادة-${r.name}.jpg`
     a.click()
     if (r.member?.phone) window.open(waLink(r.member.phone, text), '_blank')
-    setDone((d) => ({ ...d, [r.key]: (d[r.key] || '') + '⬇️ اتنزلت ' }))
+    setDone((d) => ({ ...d, [r.key]: (d[r.key] || '') + '⬇️ تم التنزيل ' }))
     setMsg('تم تنزيل الصورة. أرسلها في الواتساب الذي فُتح (لا يقبل الواتساب صورة جاهزة من رابط).')
   }
 

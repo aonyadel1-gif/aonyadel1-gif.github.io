@@ -181,7 +181,7 @@ export function Item({ thumb, title, tag, sub, children, actions }) {
 }
 
 export function Tag({ children, tone }) {
-  return <span className="chip" style={{ height: 24, padding: '0 10px', fontSize: 12, marginInlineStart: 6, background: tone === 'ok' ? '#dcefe0' : tone === 'bad' ? '#f4dcdc' : undefined }}>{children}</span>
+  return <span className="chip" style={{ height: 24, padding: '0 10px', fontSize: 12, marginInlineStart: 6, background: tone === 'ok' ? 'var(--ok-bg)' : tone === 'bad' ? 'var(--danger-bg)' : undefined }}>{children}</span>
 }
 
 export function Btn({ onClick, children, kind = 'd', disabled }) {

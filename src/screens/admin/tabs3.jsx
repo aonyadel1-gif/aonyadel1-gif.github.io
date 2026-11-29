@@ -99,7 +99,7 @@ function Season({ S, save }) {
       const np = await upImg(file, 'covers')
       await save([{ key: 'cover_' + k, value: np }])
       if (old && old !== np) await rmImg(old)
-      setMsg('اتحفظت الصورة ✓')
+      setMsg('تم حفظ الصورة ✓')
     } catch (e) { setMsg('ماتحفظتش: ' + e.message) }
   }
   async function rmCover(k) {
@@ -135,7 +135,7 @@ function QuickSwitches() {
       {loading && <span className="small muted">بيحمّل...</span>}
       {items.map(([slug, l, onT, offT]) => {
         const p = rows.find((x) => x.slug === slug)
-        if (!p) return <div key={slug} className="small muted">{l}: مش موجود</div>
+        if (!p) return <div key={slug} className="small muted">{l}: غير موجود</div>
         const o = p.status === 'open'
         return (
           <div key={slug} className="row between" style={{ alignItems: 'center' }}>
@@ -311,7 +311,7 @@ export function SiteControlTab() {
 }
 
 /* ---------- نصوص الموقع ---------- */
-const TEXT_KEYS = [['sec_about_h', 'عنوان قسم عن الأسرة', 'عن الأسرة'], ['sec_about_p', 'وصف قسم عن الأسرة', 'أسرة بتجمع طلاب الكلية في جو روحي واجتماعي مليان محبة'], ['sec_servants_h', 'عنوان قسم خدام الأسرة', 'خدام الأسرة'], ['sec_servants_p', 'وصف قسم خدام الأسرة', 'الراعي والخدام الذين معنا في كل خطوة'], ['sec_rules_h', 'عنوان قسم قواعد الأسرة', 'قواعد الأسرة'], ['sec_rules_p', 'وصف قسم قواعد الأسرة', 'قواعد نتفق عليها ليبقى الوسط مريحاً للجميع'], ['sec_events_h', 'عنوان قسم الفعاليات', 'فعاليات الأسرة'], ['sec_events_p', 'وصف قسم الفعاليات', 'تظهر هنا الاجتماعات والرحلات والكرنفالات'], ['sec_competitions_h', 'عنوان قسم المسابقات', 'مسابقات الأسرة'], ['sec_competitions_p', 'وصف قسم المسابقات', 'شارك واكسب، وخلّي روح التنافس الحلو تكبر'], ['sec_bday_h', 'عنوان قسم عيد الميلاد', '🎂 النهارده عيد ميلاد'], ['sec_bday_p', 'وصف قسم عيد الميلاد', 'كل سنة وانتو طيبين'], ['sec_first_h', 'عنوان قسم أول مرة تزورنا', 'أول مرة تزورنا؟'], ['sec_first_p', 'وصف قسم أول مرة تزورنا', 'خطوات بسيطة تبدأ بيها'], ['sec_audio_h', 'عنوان قسم مكتبة الصوتيات', 'مكتبة الصوتيات'], ['sec_audio_p', 'وصف قسم مكتبة الصوتيات', 'ترانيم وعظات مسجلة، اسمعها في أي وقت'], ['sec_resources_h', 'عنوان قسم المكتبة', 'المكتبة'], ['sec_resources_p', 'وصف قسم المكتبة', 'مذكرات، ملفات، كورسات، ومحتوى روحي ومفيد'], ['sec_daily_h', 'عنوان قسم سؤال اليوم', 'سؤال اليوم'], ['sec_daily_p', 'وصف قسم سؤال اليوم', 'سؤال جديد كل يوم. عندك 30 ثانية بس'], ['sec_archive_h', 'عنوان قسم الأرشيف', 'أرشيف الأسرة'], ['sec_archive_p', 'وصف قسم الأرشيف', 'ذكريات الأسرة سنة بسنة'], ['sec_gallery_h', 'عنوان قسم صور الأسرة', 'صور الأسرة'], ['sec_gallery_p', 'وصف قسم صور الأسرة', 'لحظات من اجتماعاتنا ورحلاتنا'], ['sec_join_h', 'عنوان قسم تسجيل عضو', 'تسجيل عضو'], ['sec_join_p', 'وصف قسم تسجيل عضو', 'خطوتين بس وتبقى واحد مننا'], ['sec_voice_h', 'عنوان قسم صلاة واقتراحات', 'صلاة واقتراحات'], ['sec_voice_p', 'وصف قسم صلاة واقتراحات', 'تحتاج إلى صلاة، أو لديك فكرة؟ اكتبها هنا'], ['sec_contact_h', 'عنوان قسم تواصل معنا', 'تواصل معنا'], ['sec_contact_p', 'وصف قسم تواصل معنا', 'إحنا موجودين دايماً'], ['sec_forms_h', 'عنوان قسم النماذج', 'نماذج الأسرة'], ['sec_forms_p', 'وصف قسم النماذج', 'فورمات بتجمع بيانات، املاها لو محتاجها']]
+const TEXT_KEYS = [['sec_about_h', 'عنوان قسم عن الأسرة', 'عن الأسرة'], ['sec_about_p', 'وصف قسم عن الأسرة', 'أسرة تجمع طلاب الكلية في جو روحي واجتماعي مليء بالمحبة'], ['sec_servants_h', 'عنوان قسم خدام الأسرة', 'خدام الأسرة'], ['sec_servants_p', 'وصف قسم خدام الأسرة', 'الراعي والخدام الذين معنا في كل خطوة'], ['sec_rules_h', 'عنوان قسم قواعد الأسرة', 'قواعد الأسرة'], ['sec_rules_p', 'وصف قسم قواعد الأسرة', 'قواعد نتفق عليها ليبقى الوسط مريحاً للجميع'], ['sec_events_h', 'عنوان قسم الفعاليات', 'فعاليات الأسرة'], ['sec_events_p', 'وصف قسم الفعاليات', 'تظهر هنا الاجتماعات والرحلات والكرنفالات'], ['sec_competitions_h', 'عنوان قسم المسابقات', 'مسابقات الأسرة'], ['sec_competitions_p', 'وصف قسم المسابقات', 'شارك واكسب، وخلّي روح التنافس الحلو تكبر'], ['sec_bday_h', 'عنوان قسم عيد الميلاد', '🎂 النهارده عيد ميلاد'], ['sec_bday_p', 'وصف قسم عيد الميلاد', 'كل سنة وانتو طيبين'], ['sec_first_h', 'عنوان قسم أول مرة تزورنا', 'أول مرة تزورنا؟'], ['sec_first_p', 'وصف قسم أول مرة تزورنا', 'خطوات بسيطة للبدء'], ['sec_audio_h', 'عنوان قسم مكتبة الصوتيات', 'مكتبة الصوتيات'], ['sec_audio_p', 'وصف قسم مكتبة الصوتيات', 'ترانيم وعظات مسجلة، اسمعها في أي وقت'], ['sec_resources_h', 'عنوان قسم المكتبة', 'المكتبة'], ['sec_resources_p', 'وصف قسم المكتبة', 'مذكرات، ملفات، كورسات، ومحتوى روحي ومفيد'], ['sec_daily_h', 'عنوان قسم سؤال اليوم', 'سؤال اليوم'], ['sec_daily_p', 'وصف قسم سؤال اليوم', 'سؤال جديد كل يوم. لديك 30 ثانية فقط'], ['sec_archive_h', 'عنوان قسم الأرشيف', 'أرشيف الأسرة'], ['sec_archive_p', 'وصف قسم الأرشيف', 'ذكريات الأسرة سنة بسنة'], ['sec_gallery_h', 'عنوان قسم صور الأسرة', 'صور الأسرة'], ['sec_gallery_p', 'وصف قسم صور الأسرة', 'لحظات من اجتماعاتنا ورحلاتنا'], ['sec_join_h', 'عنوان قسم تسجيل عضو', 'تسجيل عضو'], ['sec_join_p', 'وصف قسم تسجيل عضو', 'خطوتين بس وتبقى واحد مننا'], ['sec_voice_h', 'عنوان قسم صلاة واقتراحات', 'صلاة واقتراحات'], ['sec_voice_p', 'وصف قسم صلاة واقتراحات', 'تحتاج إلى صلاة، أو لديك فكرة؟ اكتبها هنا'], ['sec_contact_h', 'عنوان قسم تواصل معنا', 'تواصل معنا'], ['sec_contact_p', 'وصف قسم تواصل معنا', 'نحن موجودون دائماً'], ['sec_forms_h', 'عنوان قسم النماذج', 'نماذج الأسرة'], ['sec_forms_p', 'وصف قسم النماذج', 'نماذج لجمع البيانات، املأها عند الحاجة']]
 
 export function TextsTab() {
   const { S, save, loading, error } = useSettings()
@@ -330,7 +330,7 @@ export function TextsTab() {
           <input id={'t-' + k} className="input" maxLength={300} placeholder={orig} value={v[k]} onChange={(e) => setV((p) => ({ ...p, [k]: e.target.value }))} />
         </div>
       ))}
-      <Btn kind="p" onClick={async () => { try { await save(TEXT_KEYS.map(([k]) => ({ key: 't_' + k, value: v[k].trim() }))); setMsg('اتحفظت النصوص ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>احفظ النصوص</Btn>
+      <Btn kind="p" onClick={async () => { try { await save(TEXT_KEYS.map(([k]) => ({ key: 't_' + k, value: v[k].trim() }))); setMsg('تم حفظ النصوص ✓') } catch (e) { setMsg('ماتحفظش: ' + e.message) } }}>احفظ النصوص</Btn>
       {msg && <span className="small">{msg}</span>}
     </div>
   )
@@ -374,7 +374,7 @@ export function LinksTab() {
   const link = (id) => (id === 'home' ? base : base + '#' + id)
   const [custom, setCustom] = useState('')
   const cu = (() => { const v = custom.trim(); if (!v) return ''; return /^https?:\/\//i.test(v) ? v : base + v.replace(/^\.?\/?/, '') })()
-  const copy = async (u, b) => { try { await navigator.clipboard.writeText(u); b.textContent = '✓ اتنسخ'; setTimeout(() => (b.textContent = 'نسخ'), 1500) } catch { window.prompt('انسخ هذا الرابط:', u) } }
+  const copy = async (u, b) => { try { await navigator.clipboard.writeText(u); b.textContent = '✓ تم النسخ'; setTimeout(() => (b.textContent = 'نسخ'), 1500) } catch { window.prompt('انسخ هذا الرابط:', u) } }
   const row = (l, u) => (
     <div key={l} className="card stack gap8" style={{ padding: 12 }}>
       <b className="small">{l}</b>
@@ -506,7 +506,7 @@ function DqForm({ q, cats, existing, answers, onClose, onSaved }) {
         const pts = parseInt(f.p, 10)
         if (!(pts >= 0 && pts <= 100)) throw new Error('النقط من 0 لـ 100')
         const ex = existing.find((x) => x.q_date === f.d && x.id !== q.id)
-        if (ex && answers.some((x) => x.q_id === ex.id) && !(await ask('هناك أعضاء أجابوا عن سؤال اليوم هذا. إن غيّرته ستصبح إجاباتهم على سؤال مختلف. هل أنت متأكد؟'))) throw new Error('اتلغى')
+        if (ex && answers.some((x) => x.q_id === ex.id) && !(await ask('هناك أعضاء أجابوا عن سؤال اليوم هذا. إن غيّرته ستصبح إجاباتهم على سؤال مختلف. هل أنت متأكد؟'))) throw new Error('أُلغي')
         const row = { q_date: f.d, category: f.c, kind: f.k, question: f.q.trim(), options: opts, correct: r, points: pts }
         const res = editing && q.q_date === f.d ? await supabase.from('daily_questions').update(row).eq('id', q.id).select() : await supabase.from('daily_questions').upsert(row, { onConflict: 'q_date' }).select()
         if (res.error) throw res.error
@@ -543,7 +543,7 @@ function FormEditor({ form, onClose, onSaved }) {
         <input className="input" placeholder="عنوان النموذج" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
         <textarea className="input" rows={2} style={{ height: 'auto', padding: 12 }} placeholder="وصف (اختياري)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         <label className="row gap8 small"><input type="checkbox" checked={f.show_on_site} onChange={(e) => setF({ ...f, show_on_site: e.target.checked })} /> يظهر في التطبيق</label>
-        <label className="row gap8 small"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> شغال (بيقبل ردود)</label>
+        <label className="row gap8 small"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> يعمل (يقبل الردود)</label>
         {f.fields.map((q, i) => (
           <div key={q.id} className="card stack gap8" style={{ padding: 10 }}>
             <input className="input" placeholder={`سؤال ${i + 1}`} value={q.label} onChange={(e) => upd(i, 'label', e.target.value)} />
@@ -691,7 +691,7 @@ function BpInner() {
           <div key={m.id} className="card stack gap8" style={{ padding: 12 }}>
             <div className="row gap12" style={{ alignItems: 'center' }}>
               {thumbs[m.id] && <img src={thumbs[m.id]} alt="بوستر" style={{ width: 72, height: 72, borderRadius: 14, objectFit: 'cover' }} />}
-              <div style={{ flex: 1 }}><b>{m.full_name}</b><div className="small muted">{b.d}/{b.mo} · {b.days === 0 ? '🎉 النهاردة' : `بعد ${b.days} يوم`} · {p ? (p.hidden ? 'البوستر مخفي' : 'البوستر متسجل') : 'لا يوجد بوستر'}</div></div>
+              <div style={{ flex: 1 }}><b>{m.full_name}</b><div className="small muted">{b.d}/{b.mo} · {b.days === 0 ? '🎉 اليوم' : `بعد ${b.days} يوم`} · {p ? (p.hidden ? 'البوستر مخفي' : 'البوستر متسجل') : 'لا يوجد بوستر'}</div></div>
             </div>
             <div className="row gap8" style={{ flexWrap: 'wrap' }}>
               {m.photo_path ? (
@@ -704,7 +704,7 @@ function BpInner() {
                   if (up.error) throw up.error
                   const r = await supabase.from('birthday_posts').upsert({ member_id: m.id, photo_path: path, hidden: p ? p.hidden : false }, { onConflict: 'member_id' })
                   if (r.error) throw r.error
-                })}>{busy === m.id ? 'بنجهز...' : p ? 'تحديث البوستر' : 'إنشاء البوستر'}</Btn>
+                })}>{busy === m.id ? 'جارٍ التجهيز...' : p ? 'تحديث البوستر' : 'إنشاء البوستر'}</Btn>
               ) : <span className="small muted">ضيف صورة للعضو الأول</span>}
               {p && <Btn onClick={() => run(m.id, async () => { const r = await supabase.from('birthday_posts').update({ hidden: !p.hidden }).eq('member_id', m.id); if (r.error) throw r.error })}>{p.hidden ? 'إظهار' : 'إخفاء'}</Btn>}
               {p && <Btn onClick={() => run(m.id, async () => { if (!(await ask('حذف هذا البوستر؟'))) return; await supabase.storage.from('birthday-private').remove([p.photo_path]); const r = await supabase.from('birthday_posts').delete().eq('member_id', m.id); if (r.error) throw r.error })}>حذف</Btn>}

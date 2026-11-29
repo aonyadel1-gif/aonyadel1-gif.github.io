@@ -442,7 +442,7 @@ export default function Home({ onOpen, onNotify }) {
             </span>
             <span style={{ flex: 1 }}>
               <span className="h3" style={{ display: 'block' }}>{t('birthdayToday')}</span>
-              <span className="small muted">{birthdays[0].name} · {birthdays[0].count} {t('أعضاء بيهنوه')}</span>
+              <span className="small muted">{birthdays[0].name} · {birthdays[0].count} {t('أعضاء يهنئونه')}</span>
             </span>
             <Icon name="back" size="sm" className="muted" style={{ transform: lang === 'en' ? 'scaleX(-1)' : 'none' }} />
           </button>

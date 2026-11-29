@@ -14,6 +14,10 @@
   --ok: #2f7457;
   --warn: #8a5a12;
   --danger: #9a3b2c;
+  --on-danger: #ffffff;
+  --ok-bg: #dcefe6;
+  --warn-bg: #f6e9cf;
+  --danger-bg: #f3ded8;
   --f-disp: 'Amiri', serif;
   --f-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
   --r-sm: 12px;
@@ -35,6 +39,13 @@
   --gold: #d6b46e;
   --gold-text: #e2c58a;
   --gold-soft: #2c2719;
+  --ok: #6cc59b;
+  --warn: #e3b563;
+  --danger: #ec9484;
+  --on-danger: #2a1410;
+  --ok-bg: #173226;
+  --warn-bg: #33270f;
+  --danger-bg: #3a1e19;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 32px -20px rgba(0, 0, 0, 0.7);
 }
 

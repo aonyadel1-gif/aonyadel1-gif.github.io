@@ -4,7 +4,7 @@ import { fetchWithTimeout } from './net.js'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-// لو الإعدادات مش موجودة، التطبيق بيشتغل ببيانات تجريبية بدل ما يقع.
+// لو الإعدادات غير موجودة، التطبيق بيشتغل ببيانات تجريبية بدل ما يقع.
 export const isConfigured = Boolean(url && key && !url.includes('YOUR-PROJECT'))
 
 export const supabase = isConfigured

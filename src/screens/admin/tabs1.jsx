@@ -34,7 +34,7 @@ export function EventsTab() {
         { name: 'title_en', label: 'العنوان بالإنجليزي (اختياري)' },
         { name: 'kind', label: 'النوع', type: 'select', options: opt(EK), def: 'meeting' },
         { name: 'event_date', label: 'التاريخ', type: 'date', required: true },
-        { name: 'end_date', label: 'لحد تاريخ (لو أكتر من يوم)', type: 'date' },
+        { name: 'end_date', label: 'حتى تاريخ (إن زاد عن يوم)', type: 'date' },
         { name: 'event_time', label: 'الميعاد', ph: '٦ مساءً' },
         { name: 'place', label: 'المكان' },
         { name: 'place_en', label: 'المكان بالإنجليزي (اختياري)' },
@@ -101,7 +101,7 @@ export function CompsTab() {
         { name: 'deadline', label: 'آخر موعد', type: 'date' },
         { name: 'link', label: 'رابط المشاركة (اختياري، https://)', type: 'url', dir: 'ltr' },
         { name: 'status', label: 'الحالة', type: 'select', options: [['open', 'مفتوحة'], ['closed', 'انتهت']], def: 'open' },
-        { name: 'winners', label: 'الفائزين (لو انتهت)' },
+        { name: 'winners', label: 'الفائزون (إن انتهت)' },
         { name: 'image_path', label: 'صورة المسابقة (اختياري)', type: 'image', folder: 'competitions' },
       ]}
       toRow={(v) => {

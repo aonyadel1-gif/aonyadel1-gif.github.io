@@ -119,7 +119,7 @@ function Notes({ m, onClose }) {
         <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
           {Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
-        <textarea className="input" rows={3} style={{ height: 'auto', padding: 12 }} placeholder="اتصلت بيه، ظروفه..." value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className="input" rows={3} style={{ height: 'auto', padding: 12 }} placeholder="تم الاتصال به، ظروفه..." value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn btn-p btn-sm" disabled={busy}>حفظ الملاحظة</button>
       </form>
       <div className="stack gap8" style={{ marginTop: 14 }}>
@@ -373,7 +373,7 @@ function BdInner() {
           <Ava m={m} size={40} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
-            <div className="small muted">هيكمل {b.age} سنة {b.days === 0 ? '· 🎉 النهاردة' : b.days <= 30 ? `· بعد ${b.days} يوم` : ''}</div>
+            <div className="small muted">سيُكمل {b.age} سنة {b.days === 0 ? '· 🎉 اليوم' : b.days <= 30 ? `· بعد ${b.days} يوم` : ''}</div>
           </div>
           <a className="btn btn-soft btn-sm" href={waLink(m.phone, greet(m))} target="_blank" rel="noopener noreferrer">🎂 تهنئة</a>
         </div>
@@ -405,7 +405,7 @@ function OverInner({ go }) {
         <b>تنبيهات</b>
         {!!np && <div className="small">🆕 <b>{np}</b> عضو جديد مستني قبولك <Btn onClick={() => go('all')}>افتح</Btn></div>}
         {!!pr && <div className="small">🙏 <b>{pr}</b> طلب صلاة جديد <Btn onClick={() => go('pr')}>افتح</Btn></div>}
-        {!!wk.length && <div className="small">🎂 أعياد ميلاد الأسبوع: {wk.map((x) => x.m.full_name + (x.b.days === 0 ? ' (النهاردة)' : ` (بعد ${x.b.days} يوم)`)).join('، ')}</div>}
+        {!!wk.length && <div className="small">🎂 أعياد ميلاد الأسبوع: {wk.map((x) => x.m.full_name + (x.b.days === 0 ? ' (اليوم)' : ` (بعد ${x.b.days} يوم)`)).join('، ')}</div>}
         {!!nop && <div className="small">📷 <b>{nop}</b> عضو من غير صورة</div>}
         {!np && !pr && !wk.length && !nop && <div className="small muted">لا توجد تنبيهات 👏</div>}
       </div>
@@ -445,7 +445,7 @@ function GradsInner() {
     const r = await supabase.rpc('promote_academic_year', { p_new_year: y.trim() })
     setBusy(false)
     if (r.error) return window.alert('ماتمش الترقية: ' + r.error.message)
-    window.alert(`تمت الترقية: ${r.data.promoted} عضو ترقّى، و${r.data.graduated} اتخرجوا.`)
+    window.alert(`تمت الترقية: ${r.data.promoted} عضو رُقّي، و${r.data.graduated} تخرّجوا.`)
     reload()
   }
   return (

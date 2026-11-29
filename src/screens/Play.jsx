@@ -474,7 +474,7 @@ export function Exam({ onBack, embedded }) {
   if (done) {
     const pc = done.score / done.total
     const verdict =
-      pc === 1 ? t('ممتاز، كل إجاباتك صح 🎉') : pc >= 0.8 ? t('جميل جداً، ربنا يباركك') : pc >= 0.5 ? t('كويس، وبالمذاكرة هتبقى أحسن') : t('ولا يهمك، افتح سفر التثنية وذاكر وهتبقى أحسن')
+      pc === 1 ? t('ممتاز، كل إجاباتك صح 🎉') : pc >= 0.8 ? t('جميل جداً، ربنا يباركك') : pc >= 0.5 ? t('جيد، وبالمذاكرة ستكون أفضل') : t('ولا يهمك، افتح سفر التثنية وذاكر وهتبقى أحسن')
     const wrong = done.res.filter((x) => !x.ok).length
     const shown = done.res.filter((x) => revFilter === 'all' || !x.ok)
     let last = ''
@@ -515,7 +515,7 @@ export function Exam({ onBack, embedded }) {
             return (
               <div key={i}>
                 {head}
-                <article className="card" style={{ padding: 14, borderInlineStart: `4px solid ${x.ok ? 'var(--ok, #2e7d32)' : 'var(--bad, #c62828)'}` }}>
+                <article className="card" style={{ padding: 14, borderInlineStart: `4px solid ${x.ok ? 'var(--ok)' : 'var(--danger)'}` }}>
                   <p className="h3" style={{ margin: 0, fontSize: 15 }}>{x.q}</p>
                   <p className="small" style={{ margin: '6px 0 0' }}>
                     {t('إجابتك: ')}<b>{t(x.m || 'ما جاوبتش')}</b> {x.ok ? '✓' : '✗'}
@@ -593,7 +593,7 @@ export function Exam({ onBack, embedded }) {
         <p className="small muted" style={{ textAlign: 'center', marginTop: 10 }}>
           {t('جاوبت على')} {ar(got)} {t('من')} {ar(total)}
         </p>
-        {msg && <p className="small" style={{ textAlign: 'center', color: 'var(--bad, #c62828)' }}>{msg}</p>}
+        {msg && <p className="small" style={{ textAlign: 'center', color: 'var(--danger)' }}>{msg}</p>}
       </div>
     )
   }
@@ -642,7 +642,7 @@ export function Exam({ onBack, embedded }) {
               value={name}
               placeholder={t('examNamePh')}
               onChange={(e) => setName(e.target.value)}
-              style={{ width: '100%', marginTop: 6, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line, #ddd)', font: 'inherit' }}
+              style={{ width: '100%', marginTop: 6, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line)', font: 'inherit' }}
             />
             <button type="button" className="btn btn-gold" style={{ marginTop: 12, width: '100%' }} disabled={busy} onClick={start}>
               {busy ? t('loading') : t('examStart')}
@@ -655,7 +655,7 @@ export function Exam({ onBack, embedded }) {
             {why && <p className="small muted" style={{ margin: '6px 0 0', opacity: 0.7 }}>({why})</p>}
           </div>
         )}
-        {msg && <p className="small" style={{ color: 'var(--bad, #c62828)', marginTop: 8 }}>{msg}</p>}
+        {msg && <p className="small" style={{ color: 'var(--danger)', marginTop: 8 }}>{msg}</p>}
       </div>
     </div>
   )

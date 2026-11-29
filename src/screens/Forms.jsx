@@ -13,7 +13,7 @@ function Field({ q, value, onChange }) {
     width: '100%',
     padding: '10px 12px',
     borderRadius: 12,
-    border: '1px solid var(--line, #ddd)',
+    border: '1px solid var(--line)',
     font: 'inherit',
     marginTop: 6,
   }
@@ -136,7 +136,7 @@ function FormCard({ f, onNotify, t }) {
         {fields.map((q) => (
           <div key={q.id}>
             <b className="small">
-              {q.label} {q.required && <span style={{ color: 'var(--bad, #c62828)' }}>*</span>}
+              {q.label} {q.required && <span style={{ color: 'var(--danger)' }}>*</span>}
             </b>
             <Field q={q} value={values[q.id]} onChange={(v) => setValues((s) => ({ ...s, [q.id]: v }))} />
           </div>

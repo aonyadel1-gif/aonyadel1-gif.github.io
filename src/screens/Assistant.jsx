@@ -134,7 +134,7 @@ export default function Assistant({ onBack, onOpen }) {
       </form>
 
       <p className="small muted" style={{ margin: '8px 0 0', textAlign: 'center' }}>
-        {t('المساعد بيجاوب من محتوى التطبيق بس. لو محتاج مساعدة شخصية كلّم الأمين.')}
+        {t('يجيب المساعد من محتوى التطبيق فقط. وإن احتجت مساعدة شخصية فتحدث إلى الأمين.')}
       </p>
     </div>
   )
