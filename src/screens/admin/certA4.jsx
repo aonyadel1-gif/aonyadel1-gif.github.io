@@ -3,6 +3,7 @@ import { Btn } from './kit.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { certBlob } from './certCanvas.js'
 import { useMembers } from './members.jsx'
+import { useAttendance, memberRows, attStats } from '../../lib/attendance.js'
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
 const dateAr = (v) => (v ? new Date(v + 'T12:00:00').toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'long', day: 'numeric' }) : '')
@@ -14,12 +15,15 @@ export function CertA4Tab() {
   const [ach, setAch] = useState('')
   const [date, setDate] = useState(today())
   const [pick, setPick] = useState('')
+  const ad = useAttendance()
+  const [reg, setReg] = useState('')
   const wrap = useRef(null)
   const [scale, setScale] = useState(1)
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const opts = useMemo(() => [...(all || [])].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '', 'ar')), [all])
 
+  const regs = useMemo(() => (all || []).map((m) => ({ m, s: attStats(memberRows(ad.events, ad.cfg, ad.att, m.id)) })).filter((x) => x.s.total >= 1 && x.s.pct >= 80).sort((a, b) => b.s.pct - a.s.pct), [all, ad.events, ad.cfg, ad.att])
   useEffect(() => {
     let dead = false
     let made = ''
@@ -56,6 +60,12 @@ export function CertA4Tab() {
       <h2 className="cert-h no-print">شهادات التقدير (A4)</h2>
       <p className="small muted no-print">كل شهادة مستقلة. التعديل يظهر في المعاينة بعد ثانية، ولا يؤثر على أي شهادة أخرى.</p>
       <div className="cert-form no-print">
+        <label>🏅 من المواظبين على الحضور (80%+)
+          <select value={reg} onChange={(e) => { setReg(e.target.value); const x = regs.find((r) => String(r.m.id) === e.target.value); if (x) { setPick(String(x.m.id)); setName(x.m.full_name || ''); setComp('شهادة مواظبة على الحضور'); setAch(`نسبة حضور ${x.s.pct}% (${x.s.pres} من ${x.s.total})`) } }}>
+            <option value="">— اختر عضو مواظب ({regs.length}) —</option>
+            {regs.map((r) => <option key={r.m.id} value={r.m.id}>{r.m.full_name} · {r.s.pct}%</option>)}
+          </select>
+        </label>
         <label>اختيار من الأعضاء (اختياري)
           <select value={pick} onChange={(e) => { setPick(e.target.value); const m = opts.find((x) => String(x.id) === e.target.value); if (m) setName(m.full_name || '') }}>
             <option value="">— اكتب الاسم يدويًا —</option>

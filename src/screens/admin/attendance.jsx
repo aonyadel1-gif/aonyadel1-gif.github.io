@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import QRCode from 'qrcode'
 import { supabase } from '../../lib/supabase.js'
 import { useMembers } from './members.jsx'
 import { Btn, Tag, Loading, waLink } from './kit.jsx'
@@ -11,6 +12,14 @@ const Chips = ({ items, cur, onPick }) => (
     {items.map(([k, l]) => <button key={k} type="button" className={'chip' + (cur === k ? ' on' : '')} onClick={() => onPick(k)}>{l}</button>)}
   </div>
 )
+
+function QR({ ev, code }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    QRCode.toDataURL(`${location.origin}/?att=${ev.id}&c=${code || ''}`, { width: 360, margin: 1 }).then(setSrc)
+  }, [ev.id, code])
+  return src ? <img src={src} alt="QR الحضور" style={{ width: 220, height: 220, borderRadius: 12, background: '#fff', padding: 6 }} /> : null
+}
 
 function EventPane({ ev, c, att, reload, all }) {
   const [mins, setMins] = useState(30)
@@ -64,9 +73,10 @@ function EventPane({ ev, c, att, reload, all }) {
         {isOpen ? (
           <div className="stack gap8">
             <div className="small">🟢 التسجيل مفتوح لحد {new Date(c.open_until).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</div>
+            <div style={{ textAlign: 'center' }}><QR ev={ev} code={c.require_code ? c.code : ''} /><div className="small muted">امسح الكود بكاميرا الموبايل، وهيفتح التطبيق ويسجل حضورك</div></div>
             {c.require_code && c.code && (
               <div style={{ textAlign: 'center', padding: 10, borderRadius: 14, background: 'var(--gold-soft)' }}>
-                <div className="small muted">كود الحضور (اعرضه على الشاشة)</div>
+                <div className="small muted">أو اكتب الكود يدوي (اعرضه على الشاشة)</div>
                 <div dir="ltr" style={{ fontSize: 44, fontWeight: 800, letterSpacing: 8 }}>{c.code}</div>
               </div>
             )}

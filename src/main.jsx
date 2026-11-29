@@ -5,6 +5,17 @@ import './styles/app.css'
 import App from './App.jsx'
 import { StoreProvider } from './lib/store.jsx'
 
+
+// رابط QR للحضور: ?att=<event>&c=<code> نحفظه ونفتح صفحة حضوري
+try {
+  const q = new URLSearchParams(location.search)
+  if (q.get('att')) {
+    localStorage.setItem('ava_att_pending', JSON.stringify({ e: q.get('att'), c: q.get('c') || '', ts: Date.now() }))
+    localStorage.setItem('ava_resume', JSON.stringify({ stack: ['attendance'], ts: Date.now() }))
+    history.replaceState(null, '', location.pathname)
+  }
+} catch {}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <StoreProvider>

@@ -51,13 +51,26 @@ export default function Attendance({ onBack }) {
     setMine(b.data || [])
     setLoading(false)
   }, [])
-  useEffect(() => { load() }, [load])
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    (async () => {
+      let p = null
+      try { p = JSON.parse(localStorage.getItem('ava_att_pending') || 'null') } catch { /* ignore */ }
+      if (p && Date.now() - p.ts < 4 * 3600 * 1000) {
+        const { error } = await supabase.rpc('att_checkin', { p_event: p.e, p_code: p.c })
+        setNote(error ? '⚠️ ' + error.message : '✅ تم تسجيل حضورك من الـQR. شكراً!')
+      }
+      try { localStorage.removeItem('ava_att_pending') } catch { /* ignore */ }
+      load()
+    })()
+  }, [load])
   const s = attStats(mine)
   const badges = attBadges(s)
   return (
     <div className="scroll">
       <Head onBack={onBack} eyebrow="أسرة آڤا مينا" title="حضوري" />
       <div className="stack gap12" style={{ paddingBottom: 90 }}>
+        {note && <div className="card" style={{ padding: 12 }}><b>{note}</b></div>}
         {err && <p className="small muted">{err}</p>}
         {open.map((x) => <OpenCard key={x.event_id} s={x} onDone={load} />)}
         {!loading && !open.length && <p className="small muted" style={{ margin: 0 }}>مفيش تسجيل حضور مفتوح دلوقتي. لما الأمين يفتحه هيظهر لك هنا.</p>}
