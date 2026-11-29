@@ -836,6 +836,16 @@ export function ServantsTab() {
     setHas(true)
     window.alert('تم حفظ كود الخدام')
   }
+  async function setPassword(r) {
+    const np = window.prompt(`اكتب كلمة سر جديدة لـ ${r.full_name} (8 أحرف على الأقل). ابعتها له بنفسك، وهو يدخل بيها بنفس بريده.`)
+    if (np == null) return
+    if (np.length < 8) return window.alert('كلمة السر 8 أحرف على الأقل')
+    setBusy(r.id)
+    const { data, error: er } = await supabase.rpc('servant_set_pw', { p_pass: pass, p_id: r.id, p_password: np })
+    setBusy('')
+    if (er || data !== 'ok') { lock(data); return window.alert(data === 'no_account' ? 'مفيش حساب بالبريد ده. لازم يسجل الأول.' : 'تعذر التنفيذ: ' + (er ? er.message : SV_MSG[data] || data)) }
+    window.alert('تم تعيين كلمة السر. ابعتها للخادم يدخل بيها.')
+  }
   async function act(r, action, m) {
     if (!(await ask(m))) return
     setBusy(r.id)
@@ -877,6 +887,7 @@ export function ServantsTab() {
           actions={<>
             {r.status !== 'accepted' && <Btn kind="p" disabled={busy === r.id} onClick={() => act(r, 'accept', `قبول ${r.full_name} كأمين بصلاحية كاملة؟`)}>قبول</Btn>}
             {r.status === 'pending' && <Btn disabled={busy === r.id} onClick={() => act(r, 'reject', `رفض ${r.full_name}؟`)}>رفض</Btn>}
+            {r.status === 'accepted' && <Btn disabled={busy === r.id} onClick={() => setPassword(r)}>تعيين كلمة سر جديدة</Btn>}
             {r.status === 'accepted' && <Btn disabled={busy === r.id} onClick={() => act(r, 'disable', `تعطيل ${r.full_name}؟`)}>تعطيل</Btn>}
             <Btn disabled={busy === r.id} onClick={() => act(r, 'remove', `حذف ${r.full_name} نهائياً؟`)}>حذف</Btn>
           </>} />

@@ -66,7 +66,7 @@ export function ReviewCard({ name, year, onRefresh, onSignOut, accepted }) {
 
 function ServantAuth({ onBack }) {
   const [tab, setTab] = useState('login')
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', code: '' })
+  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', password2: '', code: '' })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [done, setDone] = useState(false)
@@ -79,7 +79,7 @@ function ServantAuth({ onBack }) {
     setMsg('')
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
-      if (error) throw error
+      if (error) { setMsg(/not confirmed/i.test(error.message || '') ? 'بريدك لسه ما اتأكدش. كلم الأمين.' : /invalid/i.test(error.message || '') ? 'كلمة السر أو البريد غير صحيح. لو نسيت كلمة السر اطلب من الأمين يعيّنلك كلمة جديدة.' : 'تعذر الدخول، حاول مرة أخرى'); return }
       const { data: isStaff } = await supabase.rpc('is_staff')
       if (isStaff === true) return
       // ليس أميناً (أو لم يقبله الأمين بعد): نخرجه ولا تُفتح له أي صلاحية
@@ -99,6 +99,7 @@ function ServantAuth({ onBack }) {
     if (!EM.test(f.email.trim())) return setMsg('اكتب بريداً صحيحاً')
     if (f.code.trim().length < 6) return setMsg('اكتب كود الخدام')
     if (f.password.length < 8) return setMsg('كلمة السر 8 أحرف على الأقل')
+    if (f.password !== f.password2) return setMsg('كلمتا السر غير متطابقتين')
     setBusy(true)
     setMsg('')
     try {
@@ -144,6 +145,7 @@ function ServantAuth({ onBack }) {
           )}
           <input className="input" type="email" dir="ltr" autoComplete="username" value={f.email} onChange={set('email')} placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />
           <input className="input" type="password" dir="ltr" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} placeholder="كلمة السر" aria-label="كلمة السر" />
+          {tab === 'reg' && <input className="input" type="password" dir="ltr" autoComplete="new-password" value={f.password2 || ''} onChange={set('password2')} placeholder="أعد كتابة كلمة السر" aria-label="أعد كتابة كلمة السر" />}
           {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
           <button className="btn btn-p" type="submit" disabled={busy}>{tab === 'login' ? 'دخول' : 'إرسال الطلب'}</button>
           <button className="btn btn-ghost" type="button" onClick={onBack}>رجوع</button>

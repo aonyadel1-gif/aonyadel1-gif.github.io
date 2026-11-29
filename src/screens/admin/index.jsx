@@ -1,6 +1,6 @@
 import { GreetingsTab } from './greetings.jsx'
 import { PosterAdmin } from '../Admin.jsx'
-import { EventsTab, CompsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
+import { EventsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
 import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, BirthdaysTab, OverviewTab, GradsTab } from './members.jsx'
 import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, StaffTab, ServantsTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
 

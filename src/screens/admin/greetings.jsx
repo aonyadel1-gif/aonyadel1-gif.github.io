@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { Btn, Item, Tag, Loading, ask, useTable } from './kit.jsx'
-import { CompsTab } from './tabs1.jsx'
 
-const OCC = [['🎂', 'عيد ميلاد'], ['✝️', 'عيد القيامة المجيد'], ['🎄', 'عيد الميلاد المجيد'], ['🌟', 'مناسبة أخرى']]
 
 export function GreetingsTab() {
-  const [occ, setOcc] = useState(OCC[0][1])
-  const [custom, setCustom] = useState('')
+  const occs = useTable('greeting_occasions', { order: 'sort', asc: true })
+  const [occ, setOcc] = useState('')
+  const [manage, setManage] = useState(false)
+  const [newOcc, setNewOcc] = useState('')
   const [text, setText] = useState('')
   const [files, setFiles] = useState([])
   const [members, setMembers] = useState([])
@@ -25,7 +25,29 @@ export function GreetingsTab() {
   const chosen = members.filter((m) => picked[m.id])
   const allOn = shown.length > 0 && shown.every((m) => picked[m.id])
   const toggleAll = () => setPicked((p) => { const n = { ...p }; shown.forEach((m) => { n[m.id] = !allOn }); return n })
-  const title = occ === 'مناسبة أخرى' ? custom.trim() : occ
+  const title = occ
+  useEffect(() => { if (!occs.rows.some((o) => o.name === occ)) setOcc(occs.rows[0]?.name || '') }, [occs.rows]) // eslint-disable-line
+  const addOcc = async () => {
+    const n = newOcc.trim()
+    if (!n) return
+    const r = await supabase.from('greeting_occasions').insert({ name: n, sort: (occs.rows.reduce((m, o) => Math.max(m, o.sort || 0), 0) || 0) + 1 })
+    if (r.error) return window.alert(r.error.message)
+    setNewOcc(''); setOcc(n); occs.reload()
+  }
+  const renameOcc = async (o) => {
+    const n = window.prompt('الاسم الجديد للمناسبة', o.name)
+    if (n == null || !n.trim() || n.trim() === o.name) return
+    const r = await supabase.from('greeting_occasions').update({ name: n.trim() }).eq('id', o.id)
+    if (r.error) return window.alert(r.error.message)
+    if (occ === o.name) setOcc(n.trim())
+    occs.reload()
+  }
+  const delOcc = async (o) => {
+    if (!(await ask(`حذف المناسبة "${o.name}"؟ التهاني اللي اتبعتت قبل كده مش هتتأثر.`))) return
+    const r = await supabase.from('greeting_occasions').delete().eq('id', o.id)
+    if (r.error) return window.alert(r.error.message)
+    occs.reload()
+  }
   const send = async () => {
     setMsg('')
     if (!title) return setMsg('اكتب اسم المناسبة')
@@ -47,7 +69,7 @@ export function GreetingsTab() {
       const r = await supabase.from('greeting_recipients').insert(chosen.map((m) => ({ greeting_id: g.data.id, member_id: m.id })))
       if (r.error) throw r.error
       setMsg(`✅ اتبعتت لـ ${chosen.length} عضو`)
-      setText(''); setFiles([]); setPicked({}); setCustom('')
+      setText(''); setFiles([]); setPicked({})
       sent.reload(); recs.reload()
     } catch (e) {
       setMsg(e.message || 'حصل خطأ')
@@ -59,9 +81,24 @@ export function GreetingsTab() {
       <section className="card stack gap8" style={{ padding: 14 }}>
         <b>💌 تهنئة جديدة للأعضاء</b>
         <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-          {OCC.map(([e, n]) => <button key={n} type="button" className={`chip ${occ === n ? 'on' : ''}`} aria-pressed={occ === n} onClick={() => setOcc(n)}>{e} {n}</button>)}
+          {occs.rows.map((o) => <button key={o.id} type="button" className={`chip ${occ === o.name ? 'on' : ''}`} aria-pressed={occ === o.name} onClick={() => setOcc(o.name)}>{o.name}</button>)}
+          <button type="button" className="chip" onClick={() => setManage((v) => !v)}>{manage ? 'تم' : '⚙️ إدارة المناسبات'}</button>
         </div>
-        {occ === 'مناسبة أخرى' && <input className="input" placeholder="اسم المناسبة" value={custom} onChange={(e) => setCustom(e.target.value)} />}
+        {!occs.rows.length && !occs.loading && <p className="small muted" style={{ margin: 0 }}>مفيش مناسبات. اضغط «إدارة المناسبات» وضيف أول مناسبة.</p>}
+        {manage && (
+          <div className="card stack gap8" style={{ padding: 10 }}>
+            {occs.rows.map((o) => (
+              <div key={o.id} className="row between" style={{ alignItems: 'center' }}>
+                <span className="small">{o.name}</span>
+                <span className="row gap8"><Btn onClick={() => renameOcc(o)}>تعديل الاسم</Btn><Btn onClick={() => delOcc(o)}>حذف</Btn></span>
+              </div>
+            ))}
+            <div className="row gap8">
+              <input className="input" style={{ flex: 1 }} placeholder="مناسبة جديدة (مثلاً 🕯️ عيد الغطاس)" value={newOcc} onChange={(e) => setNewOcc(e.target.value)} />
+              <Btn kind="p" onClick={addOcc}>إضافة</Btn>
+            </div>
+          </div>
+        )}
         <textarea className="input" rows={4} dir="auto" style={{ height: 'auto', padding: 12 }} placeholder="كلام التهنئة" value={text} onChange={(e) => setText(e.target.value)} />
         <label className="btn" style={{ textAlign: 'center', cursor: 'pointer', display: 'block', padding: '12px 10px' }}>
           🖼️ ضيف صور {files.length ? `(${files.length})` : ''}
@@ -105,10 +142,6 @@ export function GreetingsTab() {
             actions={<Btn onClick={async () => { if (!(await ask(`حذف تهنئة "${g.occasion}"؟ هتختفي عند الأعضاء.`))) return; const d = await supabase.from('greetings').delete().eq('id', g.id); if (d.error) return window.alert(d.error.message); sent.reload(); recs.reload() }}>حذف</Btn>} />
         )
       })}
-      <details>
-        <summary className="small muted">بطاقات المسابقات القديمة (الصفحة القديمة كما كانت)</summary>
-        <div style={{ marginTop: 10 }}><CompsTab /></div>
-      </details>
     </div>
   )
 }
