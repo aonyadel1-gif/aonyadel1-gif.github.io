@@ -21,7 +21,7 @@ function Results({ quiz, onClose }) {
     ;(async () => {
       const a = await supabase.from('quiz_attempts').select('*').eq('quiz_id', quiz.id).limit(2000)
       setRows((a.data || []).sort((x, y) => y.score - x.score || (x.seconds ?? 9e9) - (y.seconds ?? 9e9)))
-      const m = await supabase.from('members').select('id,full_name').limit(3000)
+      const m = await supabase.from('members').select('id,full_name,photo_path').limit(3000)
       setMembers(m.data || [])
     })()
   }, [quiz.id])
@@ -34,7 +34,14 @@ function Results({ quiz, onClose }) {
       const m = (r.member_id && byId[r.member_id]) || byName[norm(r.name)]
       if (!m) throw new Error('الاسم ده مش مربوط بعضو في التطبيق')
       const a = (ach[r.id] ?? (RANK[i] || 'المشاركة المتميزة')).trim()
-      const blob = await certBlob({ name: m.full_name, comp: quiz.title, ach: a, dateText: dateAr(cairoDay()) })
+      let photo = null
+      if (m.photo_path) {
+        try {
+          const d = await supabase.storage.from('member-photos').download(m.photo_path)
+          if (d.data) { const u = URL.createObjectURL(d.data); photo = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u }) }
+        } catch { /* نكمل بدون صورة */ }
+      }
+      const blob = await certBlob({ photo, name: m.full_name, comp: quiz.title, ach: a, dateText: dateAr(cairoDay()) })
       const path = 'certs/' + crypto.randomUUID() + '.jpg'
       const up = await supabase.storage.from('member-posters').upload(path, blob, { contentType: 'image/jpeg' })
       if (up.error) throw up.error
