@@ -122,6 +122,17 @@ function AppInner() {
       .catch(() => setStartErr('تعذر البدء. تأكد من الإنترنت وحاول مرة أخرى.'))
       .finally(() => setStarting(false))
   }, [ready, isMember, welcomed]) // eslint-disable-line react-hooks/exhaustive-deps
+  // لو الصفحة اتحمّلت تاني وهو بيختار ملف في تسليم التاسكات: نرجّعه لنفس الصفحة
+  const resumed = useRef(false)
+  useEffect(() => {
+    if (resumed.current || !ready || !isAdmin) return
+    resumed.current = true
+    try {
+      const r = JSON.parse(localStorage.getItem('ava_resume') || 'null')
+      if (r && r.tab && Date.now() - r.ts < 5 * 60 * 1000) go({ stack: ['adminPanel'] }, true)
+      else localStorage.removeItem('ava_resume')
+    } catch { /* ignore */ }
+  }, [ready, isAdmin, go])
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
 
   // زرار الرجوع: كل شاشة بتتسجل في تاريخ المتصفح، فالرجوع بيقفل الشاشة بدل ما يطلّع من التطبيق

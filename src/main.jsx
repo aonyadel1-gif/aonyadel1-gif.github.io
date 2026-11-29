@@ -31,6 +31,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   let reloaded = false
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || reloaded) return
+    // لو المستخدم بيختار ملف (أو كاتب مسودة) منعيدش تحميل الصفحة عليه
+    if (window.__avaHold && window.__avaHold > Date.now()) return
     reloaded = true
     window.location.reload()
   })

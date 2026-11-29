@@ -222,7 +222,13 @@ const AMIN_ONLY = ['stf', 'sv', 'trn', 'tk']
 
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
-  const [tab, setTab] = useState(null)
+  const [tab, setTab] = useState(() => {
+    try {
+      const r = JSON.parse(localStorage.getItem('ava_resume') || 'null')
+      if (r && r.tab && Date.now() - r.ts < 5 * 60 * 1000) { localStorage.removeItem('ava_resume'); window.history.pushState({ ...(window.history.state || {}), adm: r.tab }, ''); return r.tab }
+    } catch { /* ignore */ }
+    return null
+  })
   const openTab = (id) => {
     window.history.pushState({ ...(window.history.state || {}), adm: id }, '')
     setTab(id)

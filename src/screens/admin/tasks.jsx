@@ -19,8 +19,10 @@ function Task({ t, uid }) {
   const [body, setBody] = useState('')
   const [links, setLinks] = useState('')
   const [files, setFiles] = useState([])
-  const [newFiles, setNewFiles] = useState([])
+  const [upBusy, setUpBusy] = useState(false)
   const [busy, setBusy] = useState(false)
+  const dk = 'ava_tdraft_' + t.id
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(dk) || 'null') } catch { return null } })()
   const [msg, setMsg] = useState('')
   const [edit, setEdit] = useState(false)
   const open = new Date(t.deadline) > new Date()
@@ -28,27 +30,49 @@ function Task({ t, uid }) {
     const r = await supabase.from('servant_submissions').select('*').eq('task_id', t.id).maybeSingle()
     setMine(r.data || null)
     if (r.data) { setBody(r.data.body || ''); setLinks(r.data.links || ''); setFiles(r.data.files || []) }
-  }, [t.id])
+    // المسودة المحفوظة على الجهاز (لو الصفحة اتحمّلت تاني وهو بيختار ملف)
+    if (saved && (saved.body || saved.links || saved.files?.length)) { setBody(saved.body || ''); setLinks(saved.links || ''); setFiles(saved.files || []); setEdit(true) }
+  }, [t.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [load])
-  async function submit() {
-    setBusy(true)
+  useEffect(() => {
+    if (!open) return
+    if (!body && !links && !files.length) return
+    try { localStorage.setItem(dk, JSON.stringify({ body, links, files })) } catch { /* ignore */ }
+  }, [body, links, files, open, dk])
+  const hold = () => {
+    window.__avaHold = Date.now() + 5 * 60 * 1000
+    try { localStorage.setItem('ava_resume', JSON.stringify({ tab: 'tsk', ts: Date.now() })) } catch { /* ignore */ }
+  }
+  async function pick(list) {
+    if (!list.length) return
+    setUpBusy(true)
     setMsg('')
+    const up = []
     try {
-      const up = []
-      for (const f of newFiles) {
+      for (const f of list) {
         const safe = f.name.replace(/[^\w.\-\u0600-\u06FF]+/g, '_').slice(-80)
         const path = `${uid}/${t.id}/${crypto.randomUUID()}-${safe}`
         const r = await supabase.storage.from('task-files').upload(path, f, { contentType: f.type || 'application/octet-stream' })
         if (r.error) throw new Error('تعذر رفع الملف ' + f.name)
         up.push({ path, name: f.name, size: f.size, type: f.type })
       }
-      const all = [...files, ...up]
+    } catch (e) {
+      setMsg(e.message || 'حصل خطأ')
+    }
+    if (up.length) setFiles((p) => [...p, ...up])
+    setUpBusy(false)
+  }
+  async function submit() {
+    setBusy(true)
+    setMsg('')
+    try {
+      const all = files
       const { data, error } = await supabase.rpc('task_submit', { p_task: t.id, p_body: body, p_links: links, p_files: all })
       if (error) throw error
       if (data === 'closed') throw new Error('اتقفل التسليم، المعاد عدّى')
       if (data === 'empty') throw new Error('اكتب حاجة أو ارفع ملف أو حط لينك')
       if (data !== 'ok') throw new Error('تعذر التسليم')
-      setNewFiles([])
+      try { localStorage.removeItem(dk); localStorage.removeItem('ava_resume') } catch { /* ignore */ }
       setEdit(false)
       setMsg('✅ اتسلّم')
       await load()
@@ -76,9 +100,10 @@ function Task({ t, uid }) {
           <textarea className="input" rows={4} style={{ height: 'auto', padding: 12 }} placeholder="اكتب التاسك هنا" value={body} onChange={(e) => setBody(e.target.value)} />
           <textarea className="input" rows={2} dir="ltr" style={{ height: 'auto', padding: 12 }} placeholder="لينكات (لينك في كل سطر)" value={links} onChange={(e) => setLinks(e.target.value)} />
           {files.map((f, i) => <div key={i} className="row between small"><span>📎 {f.name}</span><Btn onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}>شيل</Btn></div>)}
-          <input type="file" multiple onChange={(e) => setNewFiles(Array.from(e.target.files || []))} />
+          <input type="file" multiple onClick={hold} onChange={(e) => { const l = Array.from(e.target.files || []); e.target.value = ''; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } pick(l) }} />
+          {upBusy && <p className="small muted" style={{ margin: 0 }}>بيرفع الملف...</p>}
           <p className="small muted" style={{ margin: 0 }}>ملفات وصور بأي نوع، لحد 25 ميجا للملف.</p>
-          <Btn kind="p" disabled={busy} onClick={submit}>{busy ? '...' : mine ? 'حفظ التعديل' : 'سلّم التاسك'}</Btn>
+          <Btn kind="p" disabled={busy || upBusy} onClick={submit}>{busy ? '...' : mine ? 'حفظ التعديل' : 'سلّم التاسك'}</Btn>
         </div>
       )}
       {msg && <p className="small" style={{ margin: 0, color: msg.startsWith('✅') ? 'var(--gold-text)' : 'var(--danger)' }}>{msg}</p>}

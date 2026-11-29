@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { CrudTab, FormDialog, Modal, Item, Btn, Tag, Loading, useTable, ask, upImg, rmImg, pubUrl, cairoDay, dt } from './kit.jsx'
 import { useMembers, bdi, YEARS } from './members.jsx'
@@ -631,12 +631,17 @@ export function FormsTab() {
 }
 
 /* ---------- أعياد الميلاد: مين يشوف + بوسترات ---------- */
-async function compose(url) {
+export async function loadBase(url) {
   const r = await fetch(url)
   if (!r.ok) throw new Error('مقدرتش أحمّل صورة العضو')
   const bmp = await createImageBitmap(await r.blob())
   const fr = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('ملف الإطار غير موجود')); i.src = import.meta.env.BASE_URL + 'img/birthday-frame.webp' })
-  const c = document.createElement('canvas')
+  return { bmp, fr }
+}
+// o: { z: تكبير الصورة (1.35 الافتراضي), dx: إزاحة يمين/شمال, dy: إزاحة فوق/تحت } بوحدات لوحة 1000
+export function drawPoster(c, base, o = {}) {
+  const { bmp, fr } = base
+  const z = Number(o.z) || 1.35, dx = Number(o.dx) || 0, dy = Number(o.dy) || 0
   c.width = c.height = 1000
   const x = c.getContext('2d')
   const cx = 508.7, cy = 472.7
@@ -646,12 +651,45 @@ async function compose(url) {
   x.beginPath()
   x.arc(cx, cy, 282, 0, Math.PI * 2)
   x.clip()
-  const sc = Math.max(564 / bmp.width, 564 / bmp.height) * 1.35
+  const sc = Math.max(564 / bmp.width, 564 / bmp.height) * z
   const w = bmp.width * sc, h = bmp.height * sc
-  x.drawImage(bmp, cx - w / 2, cy - h / 2, w, h)
+  x.drawImage(bmp, cx + dx - w / 2, cy + dy - h / 2, w, h)
   x.restore()
   x.drawImage(fr, 0, 0, 1000, 1000)
+}
+async function compose(url, o) {
+  const c = document.createElement('canvas')
+  drawPoster(c, await loadBase(url), o)
   return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('لم يتم إنشاء البوستر'))), 'image/jpeg', 0.92))
+}
+const parseFit = (v) => { const [z, dx, dy] = String(v || '').split(',').map(Number); return { z: z || 1.35, dx: dx || 0, dy: dy || 0 } }
+
+function PhotoFit({ m, url, init, onSave, onClose }) {
+  const [o, setO] = useState(init)
+  const [base, setBase] = useState(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const cv = useRef(null)
+  useEffect(() => { loadBase(url).then(setBase).catch((e) => setErr(e.message)) }, [url])
+  useEffect(() => { if (base && cv.current) drawPoster(cv.current, base, o) }, [base, o])
+  const sl = (k, min, max, step, label) => (
+    <label className="small">{label}<input dir="ltr" type="range" min={min} max={max} step={step} value={o[k]} onChange={(e) => setO((p) => ({ ...p, [k]: Number(e.target.value) }))} style={{ width: '100%' }} /></label>
+  )
+  return (
+    <Modal title={'ضبط صورة ' + (m.full_name || '').split(' ')[0]} onClose={onClose}>
+      <div className="stack gap8">
+        {err && <p className="small" style={{ color: 'var(--danger)', margin: 0 }}>{err}</p>}
+        <canvas ref={cv} style={{ width: '100%', borderRadius: 12, background: '#ece4d1' }} />
+        {sl('z', 0.8, 3, 0.05, 'حجم الصورة')}
+        {sl('dx', -250, 250, 5, 'يمين / شمال')}
+        {sl('dy', -250, 250, 5, 'فوق / تحت')}
+        <div className="row gap8">
+          <Btn onClick={() => setO({ z: 1.35, dx: 0, dy: 0 })}>الوضع الأصلي</Btn>
+          <Btn kind="p" disabled={busy || !base} onClick={async () => { setBusy(true); try { await onSave(o); onClose() } catch (e) { setErr(e.message || 'حصل خطأ'); setBusy(false) } }}>{busy ? '...' : 'حفظ وتحديث البوستر'}</Btn>
+        </div>
+      </div>
+    </Modal>
+  )
 }
 
 function BpInner() {
@@ -676,6 +714,7 @@ function BpInner() {
   const off = all.filter((m) => !vids[m.id]).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))
   const l = all.map((m) => ({ m, b: bdi(m) })).filter((x) => x.b && (x.b.days <= 7 || by[x.m.id])).sort((a, b) => a.b.days - b.b.days)
   const ST = useSettings()
+  const [fit, setFit] = useState(null)
   const [lc, setLc] = useState({})
   const bpS = Number(lc.bp_scale ?? ST.S.bp_scale) || 70
   const bpXv = Number(lc.bp_x ?? ST.S.bp_x) || 0
@@ -702,6 +741,16 @@ function BpInner() {
         <div className="row gap8"><Btn onClick={() => { setLc({}); ST.save([{ key: 'bp_scale', value: '70' }, { key: 'bp_x', value: '0' }]) }}>رجّعها للوضع الأصلي</Btn></div>
         <div style={{ background: 'var(--card, #f4efe2)', borderRadius: 12, padding: 8, overflow: 'hidden' }}><div style={{ width: bpS + '%', marginInline: 'auto', transform: `translateX(${bpXv}%)`, aspectRatio: '1', background: 'var(--gold-soft, #e9dcb5)', borderRadius: 10, display: 'grid', placeItems: 'center' }} className="small muted">معاينة</div></div>
       </section>
+      {fit && <PhotoFit m={fit.m} url={fit.u} init={parseFit(ST.S['bpf_' + fit.m.id])} onClose={() => setFit(null)} onSave={async (o) => {
+        const blob = await compose(fit.u, o)
+        const path = `birthday/${fit.m.id}.jpg`
+        const up = await supabase.storage.from('birthday-private').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+        if (up.error) throw up.error
+        const r = await supabase.from('birthday_posts').upsert({ member_id: fit.m.id, photo_path: path, hidden: fit.p ? fit.p.hidden : false }, { onConflict: 'member_id' })
+        if (r.error) throw r.error
+        await ST.save([{ key: 'bpf_' + fit.m.id, value: `${o.z},${o.dx},${o.dy}` }])
+        await posts.reload()
+      }} />}
       <b>🖼️ بوسترات أعياد الميلاد</b>
       <p className="small muted" style={{ margin: 0 }}>يُصنع البوستر من صورة العضو داخل الإطار، ويظهر يوم عيد ميلاده فقط. هنا من يقع عيد ميلادهم خلال 7 أيام أو لهم بوستر.</p>
       {!l.length && <p className="small muted">لا توجد أعياد ميلاد قريبة ولا بوسترات.</p>}
@@ -718,7 +767,7 @@ function BpInner() {
                 <Btn disabled={busy === m.id} onClick={() => run(m.id, async () => {
                   const u = urls[m.photo_path] || (await supabase.storage.from('member-photos').createSignedUrl(m.photo_path, 600)).data?.signedUrl
                   if (!u) throw new Error('مقدرتش أقرا صورة العضو')
-                  const blob = await compose(u)
+                  const blob = await compose(u, parseFit(ST.S['bpf_' + m.id]))
                   const path = `birthday/${m.id}.jpg`
                   const up = await supabase.storage.from('birthday-private').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
                   if (up.error) throw up.error
@@ -726,6 +775,7 @@ function BpInner() {
                   if (r.error) throw r.error
                 })}>{busy === m.id ? 'جارٍ التجهيز...' : p ? 'تحديث البوستر' : 'إنشاء البوستر'}</Btn>
               ) : <span className="small muted">ضيف صورة للعضو الأول</span>}
+              {m.photo_path && <Btn onClick={async () => { const u = urls[m.photo_path] || (await supabase.storage.from('member-photos').createSignedUrl(m.photo_path, 600)).data?.signedUrl; if (!u) return window.alert('مقدرتش أقرا صورة العضو'); setFit({ m, u, p }) }}>🖼️ ضبط الصورة</Btn>}
               {p && <Btn onClick={() => run(m.id, async () => { const r = await supabase.from('birthday_posts').update({ hidden: !p.hidden }).eq('member_id', m.id); if (r.error) throw r.error })}>{p.hidden ? 'إظهار' : 'إخفاء'}</Btn>}
               {p && <Btn onClick={() => run(m.id, async () => { if (!(await ask('حذف هذا البوستر؟'))) return; await supabase.storage.from('birthday-private').remove([p.photo_path]); const r = await supabase.from('birthday_posts').delete().eq('member_id', m.id); if (r.error) throw r.error })}>حذف</Btn>}
             </div>
