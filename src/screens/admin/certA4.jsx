@@ -6,7 +6,7 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/C
 const dateAr = (v) => (v ? new Date(v + 'T12:00:00').toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'long', day: 'numeric' }) : '')
 
 function Paper({ name, comp, ach, date }) {
-  const logo = import.meta.env.BASE_URL + 'img/ava-logo.webp'
+  const logo = import.meta.env.BASE_URL + 'img/ava-logo-cert.png'
   return (
     <div className="cp-frame"><div className="cp-inner">
       <img className="cp-logo" src={logo} alt="Ava Mina Family" />

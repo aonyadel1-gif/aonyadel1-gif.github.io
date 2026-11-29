@@ -548,7 +548,13 @@ function FormEditor({ form, onClose, onSaved }) {
           <div key={q.id} className="card stack gap8" style={{ padding: 10 }}>
             <input className="input" placeholder={`سؤال ${i + 1}`} value={q.label} onChange={(e) => upd(i, 'label', e.target.value)} />
             <select className="input" value={q.type} onChange={(e) => upd(i, 'type', e.target.value)}>{FQ_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-            {['choice', 'radio', 'multi'].includes(q.type) && <input className="input" placeholder="الاختيارات مفصولة بفاصلة" value={(q.options || []).join(', ')} onChange={(e) => upd(i, 'options', e.target.value.split(',').map((x) => x.trim()))} />}
+            {['choice', 'radio', 'multi'].includes(q.type) && (
+              <div className="stack gap8">
+                {Array.from({ length: Math.max(4, (q.options || []).length) }).map((_, k) => (
+                  <input key={k} className="input" placeholder={`الاختيار ${k + 1}`} value={(q.options || [])[k] || ''} onChange={(e) => { const o = Array.from({ length: Math.max(4, (q.options || []).length) }, (_, z) => (q.options || [])[z] || ''); o[k] = e.target.value; upd(i, 'options', o) }} />
+                ))}
+              </div>
+            )}
             <label className="row gap8 small"><input type="checkbox" checked={!!q.required} onChange={(e) => upd(i, 'required', e.target.checked)} /> إجباري</label>
             <div className="row gap8"><Btn onClick={() => mv(i, -1)}>↑</Btn><Btn onClick={() => mv(i, 1)}>↓</Btn><Btn onClick={() => setF((p) => ({ ...p, fields: p.fields.filter((_, j) => j !== i) }))}>حذف السؤال</Btn></div>
           </div>
@@ -669,6 +675,12 @@ function BpInner() {
   const on = all.filter((m) => vids[m.id]).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))
   const off = all.filter((m) => !vids[m.id]).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))
   const l = all.map((m) => ({ m, b: bdi(m) })).filter((x) => x.b && (x.b.days <= 7 || by[x.m.id])).sort((a, b) => a.b.days - b.b.days)
+  const ST = useSettings()
+  const [lc, setLc] = useState({})
+  const bpS = Number(lc.bp_scale ?? ST.S.bp_scale) || 70
+  const bpXv = Number(lc.bp_x ?? ST.S.bp_x) || 0
+  const sl = (k) => ({ onChange: (e) => setLc((p) => ({ ...p, [k]: e.target.value })), onPointerUp: (e) => setBp(k, e.target.value), onKeyUp: (e) => setBp(k, e.target.value) })
+  const setBp = (k, v) => ST.save([{ key: k, value: String(v) }]).catch((e) => window.alert('لم يتم الحفظ: ' + (e.message || e)))
   const run = async (id, fn) => { setBusy(id); try { await fn(); await posts.reload() } catch (e) { window.alert('حصلت مشكلة: ' + (e.message || e)) } setBusy('') }
   return (
     <div className="stack gap12">
@@ -681,6 +693,14 @@ function BpInner() {
         </div>
         {!on.length && <span className="small muted">لا أحد مسموح له حتى الآن.</span>}
         {on.map((m) => <div key={m.id} className="row between small" style={{ alignItems: 'center' }}><b>{m.full_name}</b><Btn onClick={async () => { if (await ask('إزالته من الذين يرون البوسترات؟')) { await supabase.from('birthday_viewers').delete().eq('member_id', m.id); viewers.reload() } }}>شيله</Btn></div>)}
+      </section>
+      <section className="card stack gap8" style={{ padding: 14 }}>
+        <b>📐 حجم ومكان البوستر في التطبيق</b>
+        <p className="small muted" style={{ margin: 0 }}>يظهر في الصفحة الرئيسية وصفحة أعياد الميلاد. صغّر الصورة أو حرّكها يمين ويسار، والحفظ تلقائي.</p>
+        <label className="small">الحجم: {bpS}%<input dir="ltr" type="range" min="30" max="100" step="5" value={bpS} {...sl('bp_scale')} style={{ width: '100%' }} /></label>
+        <label className="small">الموضع: {bpXv === 0 ? 'في المنتصف' : bpXv > 0 ? `يمين ${bpXv}%` : `يسار ${-bpXv}%`}<input dir="ltr" type="range" min="-40" max="40" step="5" value={bpXv} {...sl('bp_x')} style={{ width: '100%' }} /></label>
+        <div className="row gap8"><Btn onClick={() => { setLc({}); ST.save([{ key: 'bp_scale', value: '70' }, { key: 'bp_x', value: '0' }]) }}>رجّعها للوضع الأصلي</Btn></div>
+        <div style={{ background: 'var(--card, #f4efe2)', borderRadius: 12, padding: 8, overflow: 'hidden' }}><div style={{ width: bpS + '%', marginInline: 'auto', transform: `translateX(${bpXv}%)`, aspectRatio: '1', background: 'var(--gold-soft, #e9dcb5)', borderRadius: 10, display: 'grid', placeItems: 'center' }} className="small muted">معاينة</div></div>
       </section>
       <b>🖼️ بوسترات أعياد الميلاد</b>
       <p className="small muted" style={{ margin: 0 }}>يُصنع البوستر من صورة العضو داخل الإطار، ويظهر يوم عيد ميلاده فقط. هنا من يقع عيد ميلادهم خلال 7 أيام أو لهم بوستر.</p>

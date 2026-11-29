@@ -5,6 +5,7 @@ import { demo, submitPrayer, submitSuggestion } from '../lib/data.js'
 import { Icon, Skeleton } from '../components/ui.jsx'
 import { Head, List, useData } from './Main.jsx'
 import { useMe } from '../lib/member.js'
+import { BirthdayPosters } from './Home.jsx'
 import { pushSupported, pushState, pushEnable, pushDisable } from '../lib/push.js'
 
 function Row({ label, children }) {
@@ -376,6 +377,7 @@ export function Birthdays({ onBack }) {
   return (
     <div className="scroll">
       <Head onBack={onBack} title={t('birthdayToday')} />
+      <BirthdayPosters onNotify={() => {}} />
       {status === 'loading' ? (
         <Skeleton rows={2} />
       ) : (

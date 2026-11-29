@@ -4,6 +4,7 @@ import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, Birt
 import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, StaffTab, ServantsTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
 
 import { CertA4Tab } from './certA4.jsx'
+import { QuizTab, QuizUploadTab } from './quizzes.jsx'
 import { TrainingTab } from './training.jsx'
 import { GalleryTab } from './gallery.jsx'
 
@@ -27,6 +28,8 @@ export const ADMIN_TABS = {
   pr: PrayersTab,
   ev: EventsTab,
   cp: CompsTab,
+  qz: QuizTab,
+  qq: QuizUploadTab,
   ar: ArchiveTab,
   pl: PollsTab,
   ph: withM(PhotosTab),

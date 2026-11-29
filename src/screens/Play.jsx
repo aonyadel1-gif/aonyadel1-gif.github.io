@@ -62,7 +62,9 @@ export function Poll({ onBack }) {
       return
     }
     try {
-      const { data: p, error } = await supabase.from('polls').select('*').eq('slug', 'welcome-day').maybeSingle()
+      // التصويت مستقل عن المسابقات: أحدث تصويت شغال (غير امتحان المسابقة)
+      const { data: ps, error } = await supabase.from('polls').select('*').or('slug.is.null,slug.neq.quiz-deuteronomy').order('created_at', { ascending: false }).limit(10)
+      const p = (ps || []).find((x) => x.status === 'open' && !(x.closes_at && new Date(x.closes_at) <= new Date())) || (ps || [])[0]
       if (error || !p) {
         setState({ phase: 'empty', poll: null, results: {}, mode: 'vote' })
         return
@@ -271,6 +273,70 @@ function CompCard({ c }) {
   )
 }
 
+/* ---------- مسابقات المنشأة من لوحة الأدمن (أسئلة من قاعدة البيانات) ---------- */
+function AutoQuiz({ z }) {
+  const { me } = useMe()
+  const [st, setSt] = useState('idle') // idle | loading | run | done | taken | err
+  const [qs, setQs] = useState([])
+  const [pick, setPick] = useState({})
+  const [name, setName] = useState('')
+  const [res, setRes] = useState(null)
+  const [t0, setT0] = useState(0)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (me?.full_name) setName(me.full_name) }, [me])
+  const key = 'ava_az_' + z.id
+  const prev = (() => { try { return JSON.parse(store(key) || 'null') } catch { return null } })()
+  const start = async () => {
+    if (name.trim().length < 3) return setMsg('اكتب اسمك بالكامل')
+    setSt('loading'); setMsg('')
+    const tk = await supabase.rpc('quiz_taken2', { p_quiz: z.id, p_name_key: qNorm(name), p_device: voterId() })
+    if (tk.data) { setSt('taken'); return }
+    const { data, error } = await supabase.rpc('quiz_get', { p_quiz: z.id })
+    if (error || !data?.length) { setSt('err'); setMsg('المسابقة لسه مفيهاش أسئلة'); return }
+    setQs(data); setPick({}); setT0(Date.now()); setSt('run')
+  }
+  const submit = async () => {
+    const left = qs.filter((q) => pick[q.id] == null).length
+    if (left && !window.confirm(`فاضل ${left} سؤال من غير إجابة. تسلّم؟`)) return
+    setBusy(true)
+    const { data, error } = await supabase.rpc('quiz_submit', { p_quiz: z.id, p_name: name.trim(), p_device: voterId(), p_answers: pick, p_seconds: Math.round((Date.now() - t0) / 1000) })
+    setBusy(false)
+    if (error) { if (/taken/.test(error.message)) { setSt('taken'); return } setMsg(/closed/.test(error.message) ? 'المسابقة اتقفلت' : 'حصلت مشكلة، حاول تاني'); return }
+    const r = Array.isArray(data) ? data[0] : data
+    store(key, JSON.stringify(r))
+    setRes(r); setSt('done')
+  }
+  return (
+    <article className="card" style={{ padding: 16 }}>
+      <p className="h3" style={{ margin: 0 }}>🏆 {z.title}</p>
+      {z.description && <p className="small muted" style={{ marginTop: 6 }}>{z.description}</p>}
+      {(st === 'idle' || st === 'err' || st === 'loading') && (prev && st === 'idle' ? <p className="small" style={{ marginTop: 10 }}>✅ شاركت: نتيجتك {prev.score} من {prev.total}</p> : (
+        <div className="stack gap8" style={{ marginTop: 10 }}>
+          <input className="input" placeholder="اسمك بالكامل" value={name} onChange={(e) => setName(e.target.value)} />
+          <button type="button" className="btn btn-gold btn-sm" disabled={st === 'loading'} onClick={start}>{st === 'loading' ? '...' : 'ابدأ المسابقة'}</button>
+        </div>
+      ))}
+      {st === 'taken' && <p className="small" style={{ marginTop: 10 }}>شاركت في المسابقة دي قبل كده.</p>}
+      {msg && <p className="small" style={{ color: 'var(--danger)', marginTop: 8 }}>{msg}</p>}
+      {st === 'run' && (
+        <div className="stack gap12" style={{ marginTop: 12 }}>
+          {qs.map((q, i) => (
+            <div key={q.id} className="stack gap8">
+              <b className="small">{i + 1}. {q.question}</b>
+              {(q.options || []).map((o, k) => (
+                <button key={k} type="button" className={`chip ${pick[q.id] === k ? 'on' : ''}`} style={{ textAlign: 'start', justifyContent: 'flex-start' }} aria-pressed={pick[q.id] === k} onClick={() => setPick((p) => ({ ...p, [q.id]: k }))}>{o}</button>
+              ))}
+            </div>
+          ))}
+          <button type="button" className="btn btn-gold" disabled={busy} onClick={submit}>{busy ? '...' : 'تسليم الإجابات'}</button>
+        </div>
+      )}
+      {st === 'done' && res && <p className="h3" style={{ marginTop: 12 }}>🎉 نتيجتك: {res.score} من {res.total}</p>}
+    </article>
+  )
+}
+
 export function Competitions({ onBack }) {
   const { t } = useStore()
   const [f, setF] = useState('all')
@@ -280,12 +346,18 @@ export function Competitions({ onBack }) {
     return data
   }, [], 'comps')
 
+  const [quizzes, setQuizzes] = useState([])
+  useEffect(() => {
+    if (!isConfigured) return
+    supabase.from('quizzes').select('id,title,description').eq('status', 'open').order('created_at', { ascending: false }).then(({ data: d }) => setQuizzes(d || []))
+  }, [])
   const rows = (data || []).filter((c) => f === 'all' || (f === 'open' ? !compClosed(c) : compClosed(c)))
 
   return (
     <div className="scroll">
       <Head eyebrow={t('compsTitle')} title={t('compsTitle')} onBack={onBack} />
       <Exam embedded />
+      {(quizzes || []).map((z) => <div key={z.id} style={{ marginBottom: 12 }}><AutoQuiz z={z} /></div>)}
       {!!(data || []).length && (
         <div className="row gap8" style={{ paddingBottom: 12 }}>
           {[

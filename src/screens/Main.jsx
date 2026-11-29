@@ -6,6 +6,7 @@ import { Icon, Skeleton, EmptyState, ErrorState } from '../components/ui.jsx'
 import { readCache, writeCache } from '../lib/net.js'
 import { media } from '../lib/settings.js'
 import { useMe } from '../lib/member.js'
+import Countdown from '../components/Countdown.jsx'
 import { DQ_CAT, dqWho, dqSave, dqForget, dqDigits, dqToday, dqOpen, dqAnswer, dqStats, dqErrText } from '../lib/daily.js'
 
 // هوك تحميل موحد: بيعرض آخر نسخة محفوظة فوراً، وبيحدّثها من الشبكة في الخلفية.
@@ -416,6 +417,7 @@ export function Events({ onBack }) {
             <span className={`tag ${e.tone || ''}`}>{e.when}</span>
             <p className="h3" style={{ margin: '8px 0 0' }}>{e.title}</p>
             <p className="small muted" style={{ margin: '4px 0 0' }}>{e.where}</p>
+            <Countdown date={e.date} time={e.time} />
           </>
         )}
       />

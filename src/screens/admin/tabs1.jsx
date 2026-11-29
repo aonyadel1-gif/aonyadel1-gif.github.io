@@ -224,7 +224,7 @@ export function PollsTab() {
     <div className="stack gap12">
       <Btn kind="p" onClick={() => setDlg({ kind: 'poll' })}>＋ تصويت جديد</Btn>
       <Loading loading={polls.loading} error={polls.error} />
-      {polls.rows.map((q) => {
+      {polls.rows.filter((q) => q.slug !== 'quiz-deuteronomy').map((q) => {
         const os = opts.rows.filter((o) => o.poll_id === q.id)
         const vs = votes.rows.filter((x) => x.poll_id === q.id)
         const tot = vs.length
@@ -277,12 +277,24 @@ export function PollsTab() {
           fields={[
             { name: 'question', label: 'السؤال', required: true },
             { name: 'description', label: 'وصف قصير' },
+            { name: 'kind', label: 'نوع التصويت', type: 'select', options: [['four', 'أربع اختيارات'], ['tf', 'صح / غلط']], def: 'four', show: () => !dlg.row },
+            { name: 'o1', label: 'الاختيار 1', show: (v) => !dlg.row && v.kind !== 'tf' },
+            { name: 'o2', label: 'الاختيار 2', show: (v) => !dlg.row && v.kind !== 'tf' },
+            { name: 'o3', label: 'الاختيار 3', show: (v) => !dlg.row && v.kind !== 'tf' },
+            { name: 'o4', label: 'الاختيار 4', show: (v) => !dlg.row && v.kind !== 'tf' },
             { name: 'status', label: 'الحالة', type: 'select', options: [['open', 'شغال'], ['closed', 'مقفول']], def: 'open' },
             { name: 'closes', label: 'يقفل تلقائي في (اختياري)', type: 'date' },
           ]}
           onSave={async (v) => {
             const row = { question: v.question.trim(), description: (v.description || '').trim() || null, status: v.status || 'open', closes_at: v.closes ? new Date(v.closes + 'T23:59:59').toISOString() : null }
-            await done(dlg.row ? await supabase.from('polls').update(row).eq('id', dlg.row.id) : await supabase.from('polls').insert(row))
+            if (dlg.row) return done(await supabase.from('polls').update(row).eq('id', dlg.row.id))
+            const labels = v.kind === 'tf' ? ['صح', 'غلط'] : [v.o1, v.o2, v.o3, v.o4].map((x) => (x || '').trim())
+            if (v.kind !== 'tf' && labels.some((x) => !x)) throw new Error('اكتب الاختيارات الأربعة كلها')
+            const r = await supabase.from('polls').insert(row).select().single()
+            if (r.error) throw r.error
+            const o = await supabase.from('poll_options').insert(labels.map((label, i) => ({ poll_id: r.data.id, label, sort: i + 1 })))
+            if (o.error) { await supabase.from('polls').delete().eq('id', r.data.id); throw o.error }
+            await done({})
           }}
           onClose={() => setDlg(null)}
         />

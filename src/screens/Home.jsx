@@ -140,7 +140,7 @@ function MemberQuotes() {
   )
 }
 
-function BirthdayPosters({ onNotify }) {
+export function BirthdayPosters({ onNotify }) {
   const { t, S } = useStore()
   const [rows, setRows] = useState([])
   useEffect(() => {
@@ -165,6 +165,8 @@ function BirthdayPosters({ onNotify }) {
     }
   }, [S.hide_bday])
   if (!rows.length) return null
+  const bpW = Math.min(100, Math.max(30, Number(S.bp_scale) || 70))
+  const bpX = Math.min(40, Math.max(-40, Number(S.bp_x) || 0))
   const share = async (rw) => {
     const msg = bdMsg(rw.gender, t)
     const name = (rw.full_name || '').trim()
@@ -194,7 +196,7 @@ function BirthdayPosters({ onNotify }) {
       <p className="eyebrow" style={{ margin: '0 0 8px' }}>{t('posterTitle')}</p>
       <div style={{ display: 'grid', gap: 12 }}>
         {rows.map((rw, i) => (
-          <div key={i} className="card" style={{ padding: 14 }}>
+          <div key={i} className="card" style={{ padding: 10, width: bpW + '%', marginInline: 'auto', transform: `translateX(${bpX}%)` }}>
             <div style={{ position: 'relative' }}><img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} /><span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,.55)', textShadow: '0 1px 4px rgba(0,0,0,.6)', fontWeight: 800, fontSize: 22, transform: 'rotate(-24deg)', letterSpacing: 1 }}>أسرة آڤا مينا</span></div>
             <b style={{ display: 'block', marginTop: 8 }}>🎂 {rw.full_name}</b>
             <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
