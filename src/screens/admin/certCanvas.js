@@ -152,7 +152,7 @@ export async function certBlob({ name, comp, ach, dateText, photo }) {
   c.fillText(dateText || '', cx, 724)
   // إطار صورة العضو (مستطيل طولي أسفل اليمين)
   {
-    const fw = 168, fh = 224, fx = 948 - fw / 2, fy = 500
+    const fw = 204, fh = 234, fx = 950 - fw / 2, fy = 498
     const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath() }
     c.save()
     c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 16; c.shadowOffsetY = 5
