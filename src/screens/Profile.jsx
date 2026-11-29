@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { useMe, saveMember, uploadMemberPhoto, linkMyMemberChecked, GENDER_TO_DB, GENDER_FROM_DB } from '../lib/member.js'
+import { supabase } from '../lib/supabase.js'
 import { EGY } from '../lib/egy.js'
 import { Avatar, Icon, Skeleton } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
@@ -323,8 +324,15 @@ export function Editor({ me, photo, reload, onNotify, strict = false }) {
 }
 
 export default function Profile({ onBack, onNotify }) {
-  const { t, isConfigured } = useStore()
+  const { t, isConfigured, isAdmin } = useStore()
   const { loading, me, photo, reload } = useMe()
+  const [making, setMaking] = useState(false)
+  // الأمين/الخادم: لو ملوش صفحة بيانات، بتتكوّن له من بيانات تسجيله (الاسم والموبايل والإيميل) ويكمّل الباقي
+  useEffect(() => {
+    if (!isAdmin || loading || me || making || !supabase) return
+    setMaking(true)
+    supabase.rpc('staff_ensure_profile').then(() => { setMaking(false); reload() })
+  }, [isAdmin, loading, me]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isConfigured) {
     return (
@@ -338,8 +346,8 @@ export default function Profile({ onBack, onNotify }) {
   return (
     <div className="scroll">
       <Head onBack={onBack} eyebrow={t('pfTitle')} title={t('pfTitle')} />
-      {loading && <Skeleton rows={3} />}
-      {!loading && !me && <LinkCard onNotify={onNotify} reload={reload} />}
+      {(loading || making) && <Skeleton rows={3} />}
+      {!loading && !making && !me && !isAdmin && <LinkCard onNotify={onNotify} reload={reload} />}
       {!loading && me && <Editor key={me.id} me={me} photo={photo} reload={reload} onNotify={onNotify} />}
     </div>
   )
