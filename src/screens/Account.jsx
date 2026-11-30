@@ -5,7 +5,7 @@ import { demo, submitPrayer, submitSuggestion } from '../lib/data.js'
 import { Icon, Skeleton } from '../components/ui.jsx'
 import { Head, List, useData } from './Main.jsx'
 import { useMe } from '../lib/member.js'
-import { useBdPosters, BdPosterDetail } from './Home.jsx'
+import { fetchBdBoard, BdPosterDetail } from './Home.jsx'
 import { pushSupported, pushState, pushEnable, pushDisable } from '../lib/push.js'
 
 function Row({ label, children }) {
@@ -368,15 +368,10 @@ export function Prayers({ onBack, onNotify }) {
 export function Birthdays({ onBack }) {
   const { t } = useStore()
   const { status, data, reload } = useData(async (sb) => {
-    // الدالة بترجع full_name بس، ومنعرضش غير الاسم الأول
-    const { data, error } = await sb.rpc('birthdays_today')
-    if (error) throw error
-    return (data || []).map((r, i) => ({ id: i, name: r.full_name.split(' ')[0], full: r.full_name }))
-  }, demo.birthdays.map((b) => ({ id: b.id, name: b.name.split(' ')[0] })))
-
-  const posters = useBdPosters()
+    // لوحة اليوم: الاسم الأول والتاني، والبوستر لو متاح للعضو ده، والتهاني
+    return await fetchBdBoard()
+  }, [])
   const [openId, setOpenId] = useState(null)
-  const posterFor = (name) => posters.find((p) => (p.full_name || '').replace(/\s+/g, ' ').trim().startsWith(name.trim()))
   return (
     <div className="scroll">
       <Head onBack={onBack} title={t('birthdayToday')} />
@@ -390,18 +385,17 @@ export function Birthdays({ onBack }) {
           empty={t('empty')}
           icon="cake"
           render={(b) => {
-            const pst = posterFor(b.full || b.name)
-            const on = openId === b.id
+            const on = openId === b.member_id
             return (
               <div>
-                <div className="row gap12" role={pst ? 'button' : undefined} onClick={pst ? () => setOpenId(on ? null : b.id) : undefined} style={pst ? { cursor: 'pointer' } : undefined}>
+                <div className="row gap12" role="button" onClick={() => setOpenId(on ? null : b.member_id)} style={{ cursor: 'pointer' }}>
                   <span className="av" style={{ width: 44, height: 44, background: 'var(--gold-soft)' }}>
                     <Icon name="cake" />
                   </span>
                   <p className="h3" style={{ margin: 0, flex: 1 }}>{b.name}</p>
-                  {pst && <span className="small muted">{on ? '▲' : '🎂 ' + t('البوستر')}</span>}
+                  <span className="small muted">{on ? '▲' : (b.url ? '🎂 ' + t('البوستر') + ' · ' : '') + '💌' + (b.wish_count ? ' ' + b.wish_count : '')}</span>
                 </div>
-                {pst && on && <div style={{ marginTop: 10 }}><BdPosterDetail rw={pst} onNotify={() => {}} width={60} /></div>}
+                {on && <div style={{ marginTop: 10 }}><BdPosterDetail rw={b} onNotify={() => {}} width={60} /></div>}
               </div>
             )
           }}

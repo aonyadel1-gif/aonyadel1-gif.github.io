@@ -734,6 +734,9 @@ function BpInner() {
   const { all, urls } = useMembers()
   const posts = useTable('birthday_posts', { order: 'created_at' })
   const viewers = useTable('birthday_viewers', { order: 'created_at' })
+  const pv = useTable('birthday_poster_viewers', { order: 'poster_member_id' })
+  const wishes = useTable('birthday_wishes', { order: 'created_at' })
+  const [pvSel, setPvSel] = useState({})
   const [thumbs, setThumbs] = useState({})
   const [busy, setBusy] = useState('')
   const [sel, setSel] = useState('')
@@ -817,6 +820,39 @@ function BpInner() {
               {p && <Btn onClick={() => run(m.id, async () => { const r = await supabase.from('birthday_posts').update({ hidden: !p.hidden }).eq('member_id', m.id); if (r.error) throw r.error })}>{p.hidden ? 'إظهار' : 'إخفاء'}</Btn>}
               {p && <Btn onClick={() => run(m.id, async () => { if (!(await ask('حذف هذا البوستر؟'))) return; await supabase.storage.from('birthday-private').remove([p.photo_path]); const r = await supabase.from('birthday_posts').delete().eq('member_id', m.id); if (r.error) throw r.error })}>حذف</Btn>}
             </div>
+            {p && (
+              <div className="stack gap8" style={{ borderTop: '1px solid var(--line, rgba(0,0,0,.08))', paddingTop: 8 }}>
+                <div className="row gap8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <b className="small">👀 مين يشوف البوستر:</b>
+                  <Btn kind={p.audience === 'all' ? 'p' : undefined} onClick={() => run(m.id, async () => { const r = await supabase.from('birthday_posts').update({ audience: 'all' }).eq('member_id', m.id); if (r.error) throw r.error })}>الكل</Btn>
+                  <Btn kind={p.audience !== 'all' ? 'p' : undefined} onClick={() => run(m.id, async () => { const r = await supabase.from('birthday_posts').update({ audience: 'selected' }).eq('member_id', m.id); if (r.error) throw r.error })}>أشخاص محددين</Btn>
+                </div>
+                {p.audience === 'all' ? <span className="small muted">كل الأعضاء المسجلين يشوفوه.</span> : (
+                  <>
+                    <span className="small muted">صاحب العيد بيشوف بوستره دايماً، والأعضاء اللي اخترتهم هنا، ومن في قائمة «يرون كل البوسترات» فوق.</span>
+                    <div className="row gap8">
+                      <select className="input" value={pvSel[m.id] || ''} onChange={(e) => setPvSel((o) => ({ ...o, [m.id]: e.target.value }))}><option value="">— ضيف عضو يشوفه —</option>{all.filter((x) => x.id !== m.id && !pv.rows.some((r) => r.poster_member_id === m.id && r.viewer_member_id === x.id)).sort((a, b2) => a.full_name.localeCompare(b2.full_name, 'ar')).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}</select>
+                      <Btn kind="p" onClick={async () => { const v = pvSel[m.id]; if (!v) return window.alert('اختار عضو الأول'); const r = await supabase.from('birthday_poster_viewers').insert({ poster_member_id: m.id, viewer_member_id: v }); if (r.error) return window.alert(r.error.message); setPvSel((o) => ({ ...o, [m.id]: '' })); pv.reload() }}>إضافة</Btn>
+                    </div>
+                    {pv.rows.filter((r) => r.poster_member_id === m.id).map((r) => { const vm = all.find((x) => x.id === r.viewer_member_id); return <div key={r.viewer_member_id} className="row between small" style={{ alignItems: 'center' }}><b>{vm ? vm.full_name : '—'}</b><Btn onClick={async () => { await supabase.from('birthday_poster_viewers').delete().eq('poster_member_id', m.id).eq('viewer_member_id', r.viewer_member_id); pv.reload() }}>إزالة</Btn></div> })}
+                    {!pv.rows.some((r) => r.poster_member_id === m.id) && <span className="small muted">لسه محدش مختار.</span>}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      })}
+      <b>💌 التهاني اللي الأعضاء كتبوها</b>
+      <p className="small muted" style={{ margin: 0 }}>أي تهنئة تقدر تخفيها أو تمسحها. بتظهر للأعضاء يوم العيد بس.</p>
+      {!wishes.rows.length && <p className="small muted">لا توجد تهاني بعد.</p>}
+      {[...wishes.rows].reverse().slice(0, 40).map((w) => {
+        const to = all.find((x) => x.id === w.poster_member_id)
+        return (
+          <div key={w.id} className="card row between" style={{ padding: 10, alignItems: 'center', gap: 8, opacity: w.hidden ? 0.55 : 1 }}>
+            <div style={{ flex: 1 }}><div className="small muted">{w.author_first} ← {to ? to.full_name : '—'}</div><div style={{ whiteSpace: 'pre-line' }}>{w.body}</div></div>
+            <Btn onClick={async () => { await supabase.from('birthday_wishes').update({ hidden: !w.hidden }).eq('id', w.id); wishes.reload() }}>{w.hidden ? 'إظهار' : 'إخفاء'}</Btn>
+            <Btn onClick={async () => { if (await ask('حذف هذه التهنئة؟')) { await supabase.from('birthday_wishes').delete().eq('id', w.id); wishes.reload() } }}>حذف</Btn>
           </div>
         )
       })}

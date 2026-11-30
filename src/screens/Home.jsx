@@ -186,30 +186,29 @@ function MemberQuotes() {
   )
 }
 
-// بوسترات اليوم: بتاعة اللي الأمين سمح لهم + بوستر العضو نفسه (بس بتاعه)
+// لوحة أعياد اليوم (من الدالة birthday_board): الأسماء + البوستر لو مسموح + عدد التهاني
+export async function fetchBdBoard() {
+  const { data, error } = await supabase.rpc('birthday_board')
+  if (error) throw error
+  const out = []
+  for (const rw of data || []) {
+    let url = null
+    if (rw.photo_path) {
+      const { data: s, error: se } = await supabase.storage.from('birthday-private').createSignedUrl(rw.photo_path, 300)
+      if (!se && s?.signedUrl) url = s.signedUrl
+    }
+    out.push({ ...rw, full_name: rw.name, url })
+  }
+  return out
+}
+
 export function useBdPosters() {
   const { S } = useStore()
   const [rows, setRows] = useState([])
   useEffect(() => {
     if (S.hide_bday === '1' || !isConfigured) return
     let alive = true
-    ;(async () => {
-      try {
-        const all = []
-        for (const fn of ['my_birthday_posters', 'my_own_birthday_poster']) {
-          const { data, error } = await supabase.rpc(fn)
-          if (!error && data?.length) for (const x of data) if (x.photo_path && !all.some((y) => y.photo_path === x.photo_path)) all.push(x)
-        }
-        const withUrls = []
-        for (const rw of all) {
-          const { data: s, error: se } = await supabase.storage.from('birthday-private').createSignedUrl(rw.photo_path, 300)
-          if (!se && s?.signedUrl) withUrls.push({ ...rw, url: s.signedUrl })
-        }
-        if (alive) setRows(withUrls)
-      } catch {
-        /* لا يوجد بوسترات */
-      }
-    })()
+    fetchBdBoard().then((r) => alive && setRows(r.filter((x) => x.url)), () => {})
     return () => {
       alive = false
     }
@@ -251,16 +250,74 @@ async function shareBdPoster(rw, t, onNotify) {
   }
 }
 
-// تفاصيل بوستر واحد (الصورة + الرسالة + مشاركة)
+// التهاني: زرار تهنئة سريعة + خانة كتابة، وتهاني اليوم بالاسم الأول والتاني
+export function BdWishes({ rw }) {
+  const { t } = useStore()
+  const [list, setList] = useState(null)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+  const load = async () => {
+    const { data, error } = await supabase.rpc('birthday_wishes_list', { p_member: rw.member_id })
+    if (!error) setList(data || [])
+  }
+  useEffect(() => { load() }, [rw.member_id])
+  const MSG = { ok: '', self: 'مينفعش تهنّي نفسك', limit: 'وصلت للحد الأقصى النهارده', closed: 'التهنئة مقفولة', bad: 'اكتب تهنئة قصيرة (لحد 200 حرف)', no: 'لازم تسجل دخول الأول' }
+  const send = async (body) => {
+    if (busy) return
+    setBusy(true)
+    setNote('')
+    try {
+      const { data, error } = await supabase.rpc('birthday_wish_add', { p_member: rw.member_id, p_body: body })
+      if (error) throw error
+      if (data === 'ok') { setText(''); await load() } else setNote(t(MSG[data] || 'حصلت مشكلة'))
+    } catch {
+      setNote(t('حصلت مشكلة، جرّب تاني'))
+    }
+    setBusy(false)
+  }
+  const quick = rw.gender === 'بنت' ? 'كل سنة وانتِ طيبة 🎂🎉' : 'كل سنة وانت طيب 🎂🎉'
+  return (
+    <div style={{ marginTop: 10, textAlign: 'start' }}>
+      <b className="small" style={{ display: 'block', marginBottom: 6 }}>💌 {t('التهاني')}{list?.length ? ' (' + list.length + ')' : ''}</b>
+      {list?.length > 0 && (
+        <div className="stack gap8" style={{ marginBottom: 8 }}>
+          {list.map((w) => (
+            <div key={w.id} className="small" style={{ background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10, padding: '6px 10px' }}>
+              <b>{w.author_first}</b>: <span style={{ whiteSpace: 'pre-line' }}>{w.body}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {!rw.is_own && (
+        <>
+          <button type="button" className="btn btn-gold btn-sm" disabled={busy} onClick={() => send(quick)} style={{ marginBottom: 8 }}>🎉 {t('تهنئة سريعة')}</button>
+          <div className="row gap8" style={{ alignItems: 'center' }}>
+            <input className="input" dir="auto" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('اكتب تهنئتك')} style={{ flex: 1 }} aria-label={t('اكتب تهنئتك')} />
+            <button type="button" className="btn btn-sm" disabled={busy || !text.trim()} onClick={() => send(text)}>{t('إرسال')}</button>
+          </div>
+        </>
+      )}
+      {note && <p className="small" style={{ color: 'var(--danger)', margin: '6px 0 0' }} role="alert">{note}</p>}
+    </div>
+  )
+}
+
+// تفاصيل بوستر واحد (الصورة + الرسالة + مشاركة + التهاني)
 export function BdPosterDetail({ rw, onNotify, width = 100 }) {
   const { t } = useStore()
   return (
     <div style={{ width: width + '%', marginInline: 'auto' }}>
-      <BdImg rw={rw} t={t} />
-      <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
-      <button type="button" className="btn btn-gold btn-sm" onClick={() => shareBdPoster(rw, t, onNotify)}>
-        📤 {t('posterShare')}
-      </button>
+      {rw.url && (
+        <>
+          <BdImg rw={rw} t={t} />
+          <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
+          <button type="button" className="btn btn-gold btn-sm" onClick={() => shareBdPoster(rw, t, onNotify)}>
+            📤 {t('posterShare')}
+          </button>
+        </>
+      )}
+      <BdWishes rw={rw} />
     </div>
   )
 }
@@ -276,9 +333,9 @@ export function BirthdayPosters({ onNotify }) {
       <p className="eyebrow" style={{ margin: '0 0 8px' }}>{t('posterTitle')}</p>
       <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))' }}>
         {rows.map((rw, i) => (
-          <button type="button" key={i} className="card" onClick={() => setOpen(open === i ? null : i)} style={{ padding: 4, textAlign: 'center', border: open === i ? '1px solid var(--gold)' : undefined }} aria-label={t('بوستر عيد ميلاد') + ' ' + rw.full_name}>
+          <button type="button" key={rw.member_id} className="card" onClick={() => setOpen(open === i ? null : i)} style={{ padding: 4, textAlign: 'center', border: open === i ? '1px solid var(--gold)' : undefined }} aria-label={t('بوستر عيد ميلاد') + ' ' + rw.full_name}>
             <img src={rw.url} alt="" loading="lazy" draggable={false} style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: 8, display: 'block' }} />
-            <span className="small" style={{ display: 'block', marginTop: 4, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(rw.full_name || '').split(' ')[0]}</span>
+            <span className="small" style={{ display: 'block', marginTop: 4, lineHeight: 1.3 }}>{rw.full_name}</span>
           </button>
         ))}
       </div>
