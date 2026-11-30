@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { GateCard } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { Btn, Modal, Tag, ask } from './kit.jsx'
 
@@ -109,21 +110,12 @@ export function FinesTab() {
   if (has === null) return <p className="small muted">بيحمّل...</p>
   if (!has) {
     return (
-      <div className="card stack gap8" style={{ padding: 14 }}>
-        <b>الغرامات مقفولة لحد تحديد كلمة سر</b>
-        <p className="small muted" style={{ margin: 0 }}>حدد كلمة سر الغرامات من لوحة الأمين &gt; كلمات سر الصفحات.</p>
-      </div>
+      <div className="gate-wrap"><div className="gate-card"><div className="gate-ico" aria-hidden="true">🔒</div><h3>الغرامات مقفولة</h3><p>حدد كلمة السر من لوحة الأمين &gt; كلمات سر الصفحات.</p></div></div>
     )
   }
   if (pass === null) {
     return (
-      <form onSubmit={unlock} className="card stack gap8" style={{ padding: 14 }}>
-        <b>غرامات الخدام مقفولة</b>
-        <p className="small muted" style={{ margin: 0 }}>اكتب كلمة سر الغرامات. 5 محاولات خاطئة تقفل 15 دقيقة.</p>
-        <input className="input" type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة سر الغرامات" aria-label="كلمة سر الغرامات" />
-        {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-        <button className="btn btn-p btn-sm" type="submit" disabled={busy}>فتح</button>
-      </form>
+      <GateCard title="غرامات الخدام مقفولة" label="كلمة سر الغرامات" pw={pw} setPw={setPw} msg={msg} busy={busy} onSubmit={unlock} btn="فتح" />
     )
   }
   return (

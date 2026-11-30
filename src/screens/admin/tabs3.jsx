@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { GateCard } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { CrudTab, FormDialog, Modal, Item, Btn, Tag, Loading, useTable, ask, upImg, rmImg, pubUrl, cairoDay, dt } from './kit.jsx'
 import { useMembers, bdi, YEARS } from './members.jsx'
@@ -871,13 +872,7 @@ export function ServantsTab() {
   }
   if (pass === null) {
     return (
-      <form onSubmit={unlock} className="card stack gap8" style={{ padding: 14 }}>
-        <b>طلبات الخدام مقفولة</b>
-        <p className="small muted" style={{ margin: 0 }}>اكتب كلمة السر لفتح الطلبات. 5 محاولات خاطئة تقفل 15 دقيقة.</p>
-        <input className="input" type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة السر" aria-label="كلمة السر" />
-        {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-        <button className="btn btn-p btn-sm" type="submit" disabled={unlocking}>فتح</button>
-      </form>
+      <GateCard title="طلبات الخدام مقفولة" label="كلمة السر" pw={pw} setPw={setPw} msg={msg} busy={unlocking} onSubmit={unlock} btn="فتح" />
     )
   }
   const error = ''

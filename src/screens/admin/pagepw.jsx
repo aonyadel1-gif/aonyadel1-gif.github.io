@@ -78,6 +78,21 @@ export function PagePasswords({ tabs }) {
   )
 }
 
+export function GateCard({ title, hint, label, pw, setPw, msg, busy, onSubmit, btn = 'فتح' }) {
+  return (
+    <div className="gate-wrap">
+      <form onSubmit={onSubmit} className="gate-card">
+        <div className="gate-ico" aria-hidden="true">🔒</div>
+        <h3>{title}</h3>
+        <p>{hint || 'اكتب كلمة السر لفتح الصفحة. 5 محاولات غلط تقفل 15 دقيقة.'}</p>
+        <input type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={label || 'كلمة السر'} aria-label={label || 'كلمة السر'} />
+        {msg && <p className="gate-err" role="alert">{msg}</p>}
+        <button type="submit" disabled={busy}>{btn}</button>
+      </form>
+    </div>
+  )
+}
+
 // قفل الشاشة للصفحات اللي ليها كلمة سر ومش بتقفل من جواها
 export function PageGate({ tab, children }) {
   const [st, setSt] = useState('check') // check | locked | open
@@ -104,13 +119,7 @@ export function PageGate({ tab, children }) {
   if (st === 'check') return <p className="small muted">بيحمّل...</p>
   if (st === 'locked') {
     return (
-      <form onSubmit={unlock} className="card stack gap8" style={{ padding: 14 }}>
-        <b>الصفحة دي مقفولة بكلمة سر</b>
-        <p className="small muted" style={{ margin: 0 }}>5 محاولات غلط تقفل 15 دقيقة.</p>
-        <input className="input" type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة السر" aria-label="كلمة السر" />
-        {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-        <button className="btn btn-p btn-sm" type="submit" disabled={busy}>فتح</button>
-      </form>
+      <GateCard title="الصفحة دي مقفولة" pw={pw} setPw={setPw} msg={msg} busy={busy} onSubmit={unlock} />
     )
   }
   return children

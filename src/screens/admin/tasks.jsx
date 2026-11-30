@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { GateCard } from './pagepw.jsx'
 import { prepFile, uploadWithRetry } from '../../lib/upload.js'
 import { supabase } from '../../lib/supabase.js'
 import { startsAtOf, Cd } from '../../components/Countdown.jsx'
@@ -196,13 +197,7 @@ export function TaskAdminTab() {
   }
   if (pass === null) {
     return (
-      <form onSubmit={unlock} className="card stack gap8" style={{ padding: 14 }}>
-        <b>تاسكات الخدام مقفولة</b>
-        <p className="small muted" style={{ margin: 0 }}>اكتب كلمة السر لفتح الصفحة. 5 محاولات خاطئة تقفل 15 دقيقة.</p>
-        <input className="input" type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة السر" aria-label="كلمة السر" />
-        {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-        <button className="btn btn-p btn-sm" type="submit" disabled={busy}>فتح</button>
-      </form>
+      <GateCard title="تاسكات الخدام مقفولة" label="كلمة السر" pw={pw} setPw={setPw} msg={msg} busy={busy} onSubmit={unlock} btn="فتح" />
     )
   }
   const init = (t) => (t ? { title: t.title, desc: t.description || '', ...(() => { const p = cairoParts(t.deadline); return { d: p.date, tm: p.time } })() } : { tm: '23:59' })

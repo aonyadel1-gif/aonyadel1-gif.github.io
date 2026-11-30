@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { GateCard } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { Item, Btn, Loading, ask, rmImg } from './kit.jsx'
 import { TrainingForm, TrainingTrack, whenAr } from './trainingx.jsx'
@@ -63,13 +64,7 @@ export function TrainingTab() {
   return (
     <div className="stack gap12">
       {pass === null ? (
-        <form onSubmit={unlock} className="card stack gap8" style={{ padding: 14 }}>
-          <b>محرر التدريب مقفول</b>
-          <p className="small muted" style={{ margin: 0 }}>اكتب كلمة سر التدريب لتعدّل المحتوى. 5 محاولات خاطئة تقفل 15 دقيقة.</p>
-          <input className="input" type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة سر التدريب" aria-label="كلمة سر التدريب" />
-          {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <button className="btn btn-p btn-sm" type="submit" disabled={busy}>فتح المحرر</button>
-        </form>
+        <GateCard title="محرر التدريب مقفول" label="كلمة سر التدريب" pw={pw} setPw={setPw} msg={msg} busy={busy} onSubmit={unlock} btn="فتح المحرر" />
       ) : (
         <>
           <Btn kind="p" onClick={() => setDlg({})}>＋ إضافة محتوى تدريب</Btn>
