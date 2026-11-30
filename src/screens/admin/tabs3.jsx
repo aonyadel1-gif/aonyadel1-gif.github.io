@@ -397,6 +397,17 @@ export function LinksTab() {
   return (
     <div className="stack gap12">
       <p className="small muted" style={{ margin: 0 }}>انسخ الرابط أو ابعته مباشرة على الواتساب.</p>
+      <div className="card stack gap8" style={{ padding: 12, textAlign: 'center' }}>
+        <b>📲 باركود ورابط تثبيت التطبيق</b>
+        <p className="small muted" style={{ margin: 0 }}>للأندرويد والآيفون. بعد التثبيت نفس الرابط يفتح التطبيق.</p>
+        <img src={base + 'install-poster.png'} alt="باركود التثبيت" style={{ width: '100%', maxWidth: 320, margin: '0 auto', borderRadius: 14 }} />
+        <div dir="ltr" className="small muted" style={{ overflowWrap: 'anywhere' }}>{base + 'install.html'}</div>
+        <div className="row gap8" style={{ justifyContent: 'center' }}>
+          <button type="button" className="btn btn-d btn-sm" onClick={(e) => copy(base + 'install.html', e.currentTarget)}>نسخ الرابط</button>
+          <a className="btn btn-soft btn-sm" href={base + 'install-poster.png'} download="ava-install-qr.png" target="_blank" rel="noopener noreferrer">تحميل الصورة للطباعة</a>
+          <a className="btn btn-soft btn-sm" target="_blank" rel="noopener noreferrer" href={'https://wa.me/?text=' + encodeURIComponent('ثبّت تطبيق أسرة آڤا مينا ❤️\n' + base + 'install.html')}>واتساب</a>
+        </div>
+      </div>
       {LK_GROUPS.map(([g, list]) => <div key={g} className="stack gap8"><b>{g}</b>{list.map(([l, id]) => row(l, link(id)))}</div>)}
       {secs.length > 0 && <div className="stack gap8"><b>أقسام المكتبة</b>{secs.map((x) => row('قسم: ' + x.label, base + '?go=libsec&item=' + encodeURIComponent(x.key)))}</div>}
       {items.length > 0 && <div className="stack gap8"><b>عناصر المكتبة ({items.length})</b>{items.map((x) => row(x.title, base + '?go=lib&item=' + x.id))}</div>}

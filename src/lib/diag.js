@@ -1,7 +1,7 @@
 import { supabase } from './supabase.js'
 
 // تشخيص الرفع: بنسجل كل خطوة محلياً (عشان لو الصفحة اتقفلت ما تضيعش) وبعدين نبعتها للسيرفر.
-const BUILD = 'v21'
+const BUILD = 'v22'
 const QK = 'ava_diagq'
 const readQ = () => { try { return JSON.parse(localStorage.getItem(QK) || '[]') } catch { return [] } }
 const writeQ = (q) => { try { localStorage.setItem(QK, JSON.stringify(q.slice(-40))) } catch { /* ignore */ } }

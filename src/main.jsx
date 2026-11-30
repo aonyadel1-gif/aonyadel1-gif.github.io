@@ -27,7 +27,8 @@ const queueGo = (go, item) => {
 }
 try {
   const q = new URLSearchParams(location.search)
-  if (q.get('go')) {
+  if (q.get('go') === 'install') { location.replace('/install.html') }
+  else if (q.get('go')) {
     queueGo(q.get('go'), q.get('item'))
     history.replaceState(history.state, '', location.pathname)
   }

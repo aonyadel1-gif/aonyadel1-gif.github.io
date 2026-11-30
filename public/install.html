@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#10172e" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/logo-192.png" />
+<link rel="apple-touch-icon" href="/logo-192.png" />
+<title>ثبّت تطبيق أسرة آڤا مينا</title>
+<style>
+@font-face{font-family:Plex;src:url(/fonts/IBMPlexSansArabic-Medium.ttf);font-weight:400 700}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Plex,system-ui,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#2b3a7a 0%,#10172e 60%);color:#fff;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:36px 22px 40px;text-align:center}
+.logo{width:104px;height:104px;border-radius:26px;box-shadow:0 10px 40px #0008,0 0 0 3px #d9b45a55}
+h1{font-size:24px;margin:18px 0 6px}
+p{margin:6px 0;color:#cdd3ec;line-height:1.7}
+.card{background:#ffffff12;border:1px solid #ffffff22;border-radius:20px;padding:18px;margin:18px 0;text-align:right}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:700 18px Plex,sans-serif;background:linear-gradient(135deg,#e7c66b,#c99a2e);color:#201a08;text-decoration:none;margin-top:14px}
+.btn.alt{background:#ffffff1c;color:#fff;border:1px solid #ffffff33}
+ol{margin:8px 0 0;padding-inline-start:22px;line-height:2}
+.hide{display:none}
+.ok{color:#8be9b0;font-weight:700}
+.ic{display:inline-block;border:1px solid #fff6;border-radius:6px;padding:0 6px;margin:0 2px}
+small{color:#9aa3c7}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="/logo-192.png" alt="" />
+<h1>أسرة آڤا مينا</h1>
+<p id="lead">ثبّت التطبيق على موبايلك في ثواني، ببلاش.</p>
+
+<div id="installed" class="card hide"><p class="ok">✓ التطبيق متثبّت عندك</p><p>دوس على الزرار يفتحه.</p><a class="btn" id="openApp" href="/">افتح التطبيق</a><small>لو فتح في المتصفح، افتحه من أيقونة التطبيق على الشاشة الرئيسية.</small></div>
+
+<div id="android" class="card hide"><b>أندرويد</b><button class="btn" id="installBtn" type="button">⬇ ثبّت التطبيق</button><div id="androidSteps" class="hide"><ol><li>افتح القائمة <span class="ic">⋮</span> في Chrome.</li><li>اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.</li><li>اضغط <b>تثبيت</b>.</li></ol></div></div>
+
+<div id="ios" class="card hide"><b>آيفون</b><p>آبل مش بتسمح بزرار تثبيت مباشر، فالطريقة 3 خطوات (من Safari):</p><ol><li>اضغط زرار المشاركة <span class="ic">⬆︎</span> تحت.</li><li>اختار <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen).</li><li>اضغط <b>إضافة</b>. هتلاقي الأيقونة على الشاشة.</li></ol><p><small>لو فاتح من Chrome أو من تطبيق تاني، انسخ الرابط وافتحه في Safari.</small></p></div>
+
+<div id="other" class="card hide"><p>افتح الرابط ده من موبايلك (Chrome على أندرويد أو Safari على آيفون) عشان تثبّت التطبيق.</p></div>
+
+<a class="btn alt" href="/">أو افتح التطبيق من المتصفح</a>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var ua=navigator.userAgent||'';
+var ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var android=/Android/i.test(ua);
+var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone){location.replace('/');return}
+var ev=null,installed=false;
+function show(id){$(id).classList.remove('hide')}
+function render(){
+ ['installed','android','ios','other'].forEach(function(i){$(i).classList.add('hide')});
+ if(installed){show('installed');return}
+ if(ios)show('ios');else if(android){show('android');if(!ev){$('installBtn').classList.add('hide');$('androidSteps').classList.remove('hide')}else{$('installBtn').classList.remove('hide');$('androidSteps').classList.add('hide')}}else show('other');
+}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;render()});
+window.addEventListener('appinstalled',function(){installed=true;ev=null;render()});
+$('installBtn').addEventListener('click',function(){
+ if(!ev)return;ev.prompt();ev.userChoice.then(function(c){if(c&&c.outcome==='accepted'){installed=true}ev=null;render()})});
+if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(a){if(a&&a.length){installed=true;render()}}).catch(function(){})}
+render();
+})();
+</script>
+</body>
+</html>
