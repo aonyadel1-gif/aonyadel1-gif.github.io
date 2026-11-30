@@ -221,7 +221,8 @@ const TABS = [
 // أقسام للأمناء فقط (السيرفر يرفض الخدام فيها أيضاً)
 const AMIN_ONLY = ['stf', 'sv', 'trn', 'tk', 'pm', 'cd', 'vs', 'stt', 'pnc']
 // الخادم المقبول: صفحات ممكن الأمين يفتحها له (fn بتتطبق على السيرفر كمان). الباقي للأمين بس دايماً.
-const PM_TABS = TABS.filter((x) => x[0] === 'fn' || !AMIN_ONLY.includes(x[0])).map((x) => ({ id: x[0], em: x[1], label: x[2], def: x[0] !== 'fn' }))
+const PM_WARN = { stf: ' ⚠️ يقدر يضيف أمناء', pm: ' ⚠️ يقدر يدي نفسه أي صلاحية' }
+const PM_TABS = TABS.map((x) => ({ id: x[0], em: x[1], label: x[2] + (PM_WARN[x[0]] || ''), def: x[0] !== 'fn' && !AMIN_ONLY.includes(x[0]) }))
 const PermsPage = () => <PermsTab tabs={PM_TABS} />
 
 
@@ -256,8 +257,7 @@ export function AdminPanel({ onBack }) {
   // الأمين يدخل كل حاجة. الخادم: لو الأمين حدد له صفحات يدخل اللي اتحددت بس، ولو لسه ما حددش يدخل الصفحات العادية.
   const allowed = (id) => {
     if (amin === true) return true
-    if (AMIN_ONLY.includes(id)) return false
-    if (id === 'fn') return Array.isArray(perm?.tabs) && perm.tabs.includes('fn')
+    if (id === 'fn' || AMIN_ONLY.includes(id)) return Array.isArray(perm?.tabs) && perm.tabs.includes('fn')
     return Array.isArray(perm?.tabs) ? perm.tabs.includes(id) : true
   }
   const cur = shown.find((x) => x[0] === tab && allowed(x[0]))
@@ -266,7 +266,7 @@ export function AdminPanel({ onBack }) {
 
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column' }}>
-      <Head onBack={tab ? () => window.history.back() : onBack} eyebrow={tab === 'tsk' ? 'للخدام' : AMIN_ONLY.includes(tab) ? 'للأمين بس' : t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
+      <Head onBack={tab ? () => window.history.back() : onBack} eyebrow={tab === 'tsk' ? 'للخدام' : t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
       {!tab && (
         <div className="adm-tabs">
           {amin !== null && perm !== undefined && shown.map(([id, em, label]) => (
