@@ -45,7 +45,7 @@ This private repo is refreshed every night (01:17 UTC) by the "Backup" workflow.
 - If the backup login `backup_ro` password changes, update the secret DB_URL (Settings > Secrets > Actions).
 
 ## Also restore
-- Edge function code: docs/edge-functions/ (secrets must be re-entered by hand, see the README there).
-- Cron jobs: docs/cron.sql.
+- Edge function code: docs/edge-functions/ in the private ava-backup repo (secrets must be re-entered by hand, see the README there).
+- Cron jobs: docs/cron.sql (ava-backup repo).
 - Private files are in files/<bucket>/ (member-photos, task-files, member-posters, birthday-private); re-upload to buckets of the same name.
 - See docs/RENEWALS.md for what to watch.
