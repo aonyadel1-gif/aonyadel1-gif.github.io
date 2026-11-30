@@ -13,7 +13,7 @@ import Gate from './screens/Gate.jsx'
 // الشاشات التانية بتتحمل لما الشخص يفتحها، عشان التطبيق يفتح أسرع على النت الضعيف
 const Quiz = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Quiz })))
 const Events = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Events })))
-const Library = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Library })))
+const Library = lazy(() => import('./screens/Library.jsx').then((m) => ({ default: m.Library })))
 const Archive = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Archive })))
 const Search = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Search })))
 const Attendance = lazy(() => import('./screens/Attendance.jsx'))
@@ -24,7 +24,6 @@ const Account = lazy(() => import('./screens/Account.jsx').then((m) => ({ defaul
 const Settings = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Settings })))
 const Prayers = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Prayers })))
 const Birthdays = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Birthdays })))
-const Audio = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Audio })))
 const About = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.About })))
 const First = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.First })))
 const Contact = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Contact })))
@@ -290,7 +289,6 @@ function AppInner() {
   else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />
   else if (current === 'birthdays') screen = <Birthdays onBack={back} />
   else if (current === 'library') screen = <Library onBack={back} />
-  else if (current === 'audio') screen = <Audio onBack={back} />
   else if (current === 'about') screen = <About onBack={back} />
   else if (current === 'first') screen = <First onBack={back} onJoin={() => go({ tab: 'join', stack: [] })} />
   else if (current === 'contact') screen = <Contact onBack={back} onNotify={notify} />
@@ -378,12 +376,6 @@ function AppInner() {
               <span className="more-ic"><Icon name="archive" /></span>
                 <span className="more-lb">{t('archive')}</span>
             </button>
-            {S.hide_audio !== '1' && (
-              <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'audio'] }, true)}>
-                <span className="more-ic"><Icon name="audio" /></span>
-                <span className="more-lb">{t('audio')}</span>
-              </button>
-            )}
             {S.hide_about !== '1' && (
               <button type="button" className="more-tile" onClick={() => go({ sheet: false, stack: [...navRef.current.stack, 'about'] }, true)}>
                 <span className="more-ic"><Icon name="users" /></span>

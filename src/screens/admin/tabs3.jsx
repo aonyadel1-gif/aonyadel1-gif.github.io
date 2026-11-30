@@ -35,7 +35,7 @@ export function useSettings() {
   return { S, save, error, loading }
 }
 
-const HIDE_ITEMS = [['about', 'عن الأسرة'], ['servants', 'الخدام'], ['rules', 'القواعد'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['gallery', 'الصور'], ['join', 'تسجيل عضو'], ['voice', 'صلاة واقتراحات'], ['contact', 'تواصل'], ['first', 'أول مرة؟'], ['audio', 'مكتبة الصوتيات'], ['resources', 'المكتبة'], ['bday', '🎂 بوستر أعياد الميلاد'], ['forms', '📝 النماذج'], ]
+const HIDE_ITEMS = [['about', 'عن الأسرة'], ['servants', 'الخدام'], ['rules', 'القواعد'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['gallery', 'الصور'], ['join', 'تسجيل عضو'], ['voice', 'صلاة واقتراحات'], ['contact', 'تواصل'], ['first', 'أول مرة؟'], ['resources', 'المكتبة'], ['bday', '🎂 بوستر أعياد الميلاد'], ['forms', '📝 النماذج'], ]
 
 function Section({ title, children, hint }) {
   return (
@@ -303,8 +303,6 @@ export function SiteControlTab() {
       <HideBlock S={S} save={save} />
       <Season S={S} save={save} />
       <Quotes />
-      <Audio_ />
-      <Resources />
       <Backup />
     </div>
   )
