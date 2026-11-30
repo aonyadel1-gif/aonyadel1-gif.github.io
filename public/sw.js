@@ -1,14 +1,26 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v11'
+const VERSION = 'ava-v12'
 const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
+
+// كل ملفات /assets (الشاشات الكسولة كمان) عشان التطبيق يفتح بدون نت. لو فشل ده ما بيوقفش التثبيت.
+async function precacheAssets(cache) {
+  try {
+    const res = await fetch('/assets-list.json', { cache: 'no-cache' })
+    if (!res.ok) return
+    const list = await res.json()
+    for (let i = 0; i < list.length; i += 4) {
+      await Promise.all(list.slice(i, i + 4).map((u) => cache.add(u).catch(() => {})))
+    }
+  } catch { /* ignore */ }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL).then(() => precacheAssets(cache)))
       .then(() => self.skipWaiting()),
   )
 })

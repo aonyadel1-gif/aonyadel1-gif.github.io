@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { supabase, isConfigured } from './supabase.js'
 import { withTimeout } from './net.js'
+import { clearMeCache } from './member.js'
 import { makeT } from './i18n.js'
 import { loadSettings } from './settings.js'
 
@@ -48,12 +49,17 @@ export function StoreProvider({ children }) {
   const resolveRole = useCallback(async (sess) => {
     if (!sess || !supabase) return 'guest'
     // التطبيق بيفتح كعضو فوراً، والتأكد إذا كان أمين بيحصل في الخلفية بمهلة
+    // لو مفيش نت: نستخدم آخر دور اتأكدنا منه لنفس الحساب (عشان الأمين يفتح أوفلاين)
+    const uid = sess.user?.id
+    const cached = () => { try { const c = JSON.parse(localStorage.getItem('ava.role.v1') || 'null'); return c && c.uid === uid ? c.role : 'member' } catch { return 'member' } }
     try {
       const { data, error } = await withTimeout(supabase.rpc('is_staff'), 8000)
-      if (error) return 'member'
-      return data === true ? 'admin' : 'member'
+      if (error) return cached()
+      const r = data === true ? 'admin' : 'member'
+      try { localStorage.setItem('ava.role.v1', JSON.stringify({ uid, role: r })) } catch { /* ignore */ }
+      return r
     } catch {
-      return 'member'
+      return cached()
     }
   }, [])
 
@@ -95,6 +101,8 @@ export function StoreProvider({ children }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    clearMeCache()
+    try { localStorage.removeItem('ava.role.v1') } catch { /* ignore */ }
     if (supabase) await supabase.auth.signOut()
     setDemoMember(false)
     setSession(null)

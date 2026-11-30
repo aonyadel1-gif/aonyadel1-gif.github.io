@@ -11,6 +11,7 @@ export const supabase = isConfigured
   ? createClient(url, key, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       // كل طلب ليه مهلة، عشان النت الضعيف ميعلّقش الشاشة
-      global: { fetch: (input, init) => fetchWithTimeout(input, init, 15000) },
+      // الرفع (storage) بيحتاج وقت أطول بكتير من باقي الطلبات (صور الموبايل كبيرة والنت ضعيف)
+      global: { fetch: (input, init) => fetchWithTimeout(input, init, /\/storage\/v1\/object\//.test(String(input?.url || input)) && /^(POST|PUT)$/i.test(init?.method || 'GET') ? 180000 : 15000) },
     })
   : null

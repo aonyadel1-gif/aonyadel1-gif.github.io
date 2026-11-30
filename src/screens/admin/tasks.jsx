@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { prepFile, uploadWithRetry } from '../../lib/upload.js'
 import { supabase } from '../../lib/supabase.js'
 import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
@@ -50,11 +51,11 @@ function Task({ t, uid }) {
     const up = []
     try {
       for (const f of list) {
-        const safe = f.name.replace(/[^\w.\-\u0600-\u06FF]+/g, '_').slice(-80)
+        const pf = await prepFile(f)
+        const safe = pf.name.replace(/[^\w.\-\u0600-\u06FF]+/g, '_').slice(-80)
         const path = `${uid}/${t.id}/${crypto.randomUUID()}-${safe}`
-        const r = await supabase.storage.from('task-files').upload(path, f, { contentType: f.type || 'application/octet-stream' })
-        if (r.error) throw new Error('تعذر رفع الملف ' + f.name)
-        up.push({ path, name: f.name, size: f.size, type: f.type })
+        await uploadWithRetry('task-files', path, pf.blob, pf.type)
+        up.push({ path, name: pf.name, size: pf.size, type: pf.type })
       }
     } catch (e) {
       setMsg(e.message || 'حصل خطأ')
@@ -100,7 +101,7 @@ function Task({ t, uid }) {
           <textarea className="input" rows={4} style={{ height: 'auto', padding: 12 }} placeholder="اكتب التاسك هنا" value={body} onChange={(e) => setBody(e.target.value)} />
           <textarea className="input" rows={2} dir="ltr" style={{ height: 'auto', padding: 12 }} placeholder="لينكات (لينك في كل سطر)" value={links} onChange={(e) => setLinks(e.target.value)} />
           {files.map((f, i) => <div key={i} className="row between small"><span>📎 {f.name}</span><Btn onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}>شيل</Btn></div>)}
-          <input type="file" multiple onClick={hold} onChange={(e) => { const l = Array.from(e.target.files || []); e.target.value = ''; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } pick(l) }} />
+          <input type="file" multiple onClick={hold} onChange={(e) => { const inp = e.target; const l = Array.from(inp.files || []); try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } pick(l).finally(() => { try { inp.value = '' } catch { /* ignore */ } }) }} />
           {upBusy && <p className="small muted" style={{ margin: 0 }}>بيرفع الملف...</p>}
           <p className="small muted" style={{ margin: 0 }}>ملفات وصور بأي نوع، لحد 25 ميجا للملف.</p>
           <Btn kind="p" disabled={busy || upBusy} onClick={submit}>{busy ? '...' : mine ? 'حفظ التعديل' : 'سلّم التاسك'}</Btn>

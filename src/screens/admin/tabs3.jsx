@@ -565,10 +565,30 @@ function FormEditor({ form, onClose, onSaved }) {
   )
 }
 
+function AnsFile({ f }) {
+  const [url, setUrl] = useState('')
+  const [bad, setBad] = useState(false)
+  useEffect(() => {
+    let alive = true
+    supabase.storage.from('member-photos').createSignedUrl(f.path, 3600).then((s) => { if (!alive) return; if (s.data?.signedUrl) setUrl(s.data.signedUrl); else setBad(true) }).catch(() => alive && setBad(true))
+    return () => { alive = false }
+  }, [f.path])
+  const isImg = /\.(jpe?g|png|gif|webp|heic|avif)$/i.test(f.path || '')
+  if (bad) return <span style={{ color: 'var(--danger)' }}>تعذر تحميل الملف</span>
+  if (!url) return <span className="muted">...</span>
+  return (
+    <span className="stack gap8" style={{ display: 'grid' }}>
+      {isImg && <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="" loading="lazy" style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 10 }} /></a>}
+      <a className="btn btn-d btn-sm" href={url} target="_blank" rel="noopener noreferrer" download={f.name || undefined} style={{ textDecoration: 'none', textAlign: 'center' }}>{isImg ? 'فتح الصورة' : 'فتح / تنزيل'}{f.name ? ' · ' + String(f.name).slice(-24) : ''}</a>
+    </span>
+  )
+}
+
 function Responses({ form, onClose }) {
   const { rows, loading, error, reload } = useTable('form_responses', { order: 'created_at' })
   const l = rows.filter((r) => r.form_id === form.id)
-  const val = (q, a) => { const x = a?.[q.id]; return Array.isArray(x) ? x.join('، ') : x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x) }
+  const fileOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) && x.path ? x : typeof x === 'string' && /^forms\//.test(x) ? { path: x, name: x.split('/').pop() } : null)
+  const val = (q, a) => { const x = a?.[q.id]; const f = fileOf(x); return f ? (f.name || f.path) : Array.isArray(x) ? x.join('، ') : x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x) }
   function csv() {
     const head = ['التاريخ', ...form.fields.map((q) => q.label)]
     const esc = (s) => '"' + String(s).replace(/"/g, '""') + '"'
@@ -577,11 +597,6 @@ function Responses({ form, onClose }) {
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }))
     a.download = `form-${form.title}.csv`
     a.click()
-  }
-  async function openFile(path) {
-    const s = await supabase.storage.from('member-photos').createSignedUrl(path, 600)
-    if (s.data) window.open(s.data.signedUrl, '_blank')
-    else window.alert('ماقدرتش أفتح الملف')
   }
   return (
     <Modal title={`الردود: ${form.title} (${l.length})`} onClose={onClose}>
@@ -594,7 +609,8 @@ function Responses({ form, onClose }) {
             <div className="small muted">{dt(r.created_at)}</div>
             {form.fields.map((q) => {
               const v = val(q, r.answers)
-              return <div key={q.id} className="small"><b>{q.label}:</b> {(q.type === 'image' || q.type === 'file') && v ? <button type="button" className="btn btn-d btn-sm" onClick={() => openFile(v)}>فتح الملف</button> : v || '—'}</div>
+              const fl = fileOf(r.answers?.[q.id])
+              return <div key={q.id} className="small"><b>{q.label}:</b> {fl ? <AnsFile f={fl} /> : v || '—'}</div>
             })}
             <Btn onClick={async () => { if (await ask('حذف هذا الرد؟')) { await supabase.from('form_responses').delete().eq('id', r.id); reload() } }}>حذف</Btn>
           </div>
@@ -737,7 +753,7 @@ function BpInner() {
         <label className="small">الحجم: {bpS}%<input dir="ltr" type="range" min="30" max="100" step="5" value={bpS} {...sl('bp_scale')} style={{ width: '100%' }} /></label>
         <label className="small">الموضع: {bpXv === 0 ? 'في المنتصف' : bpXv > 0 ? `يمين ${bpXv}%` : `يسار ${-bpXv}%`}<input dir="ltr" type="range" min="-40" max="40" step="5" value={bpXv} {...sl('bp_x')} style={{ width: '100%' }} /></label>
         <div className="row gap8"><Btn onClick={() => { setLc({}); ST.save([{ key: 'bp_scale', value: '70' }, { key: 'bp_x', value: '0' }]) }}>رجّعها للوضع الأصلي</Btn></div>
-        <div style={{ background: 'var(--card, #f4efe2)', borderRadius: 12, padding: 8, overflow: 'hidden' }}><div style={{ width: bpS + '%', marginInline: 'auto', transform: `translateX(${bpXv}%)`, aspectRatio: '1', background: 'var(--gold-soft, #e9dcb5)', borderRadius: 10, display: 'grid', placeItems: 'center' }} className="small muted">معاينة</div></div>
+        <div style={{ background: 'var(--surface2)', borderRadius: 12, padding: 8, overflow: 'hidden' }}><div style={{ width: bpS + '%', marginInline: 'auto', transform: `translateX(${bpXv}%)`, aspectRatio: '1', background: 'var(--gold-soft, #e9dcb5)', borderRadius: 10, display: 'grid', placeItems: 'center' }} className="small muted">معاينة</div></div>
       </section>
       {fit && <PhotoFit m={fit.m} url={fit.u} init={parseFit(ST.S['bpf_' + fit.m.id])} onClose={() => setFit(null)} onSave={async (o) => {
         const blob = await compose(fit.u, o)

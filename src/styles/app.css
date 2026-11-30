@@ -147,7 +147,15 @@ button {
   font-weight: 600;
   font-size: 16px;
   border: 1px solid transparent;
+  background: var(--navy);
+  color: var(--on-navy);
+  cursor: pointer;
   transition: transform 0.18s ease, background-color 0.25s ease, opacity 0.25s ease;
+}
+.btn-gold {
+  background: var(--navy);
+  color: var(--on-navy);
+  border-color: var(--gold);
 }
 
 .btn:active {
@@ -887,3 +895,11 @@ button {
   .cp-inner{outline:none}
   .no-print{display:none!important}
 }
+
+/* روابط عادية: لون مقروء في الوضعين (الأزرار والروابط اللي ليها كلاس بتاعها بتغلبه) */
+:where(a) { color: var(--gold-text); }
+
+/* قوائم الاختيار وزر اختيار الملف: ألوان الثيم في الوضعين */
+select, select.input, .input[type='file'], input[type='file'] { background-color: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; }
+select option { background: var(--surface); color: var(--ink); }
+input[type='file']::file-selector-button { background: var(--navy); color: var(--on-navy); border: 0; border-radius: 999px; padding: 6px 14px; margin-inline-end: 10px; font: inherit; font-weight: 600; cursor: pointer; }

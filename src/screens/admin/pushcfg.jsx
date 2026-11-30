@@ -70,10 +70,10 @@ const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
 function Preview({ title, body, image }) {
   return (
     <div style={{ background: '#e9e6df', borderRadius: 18, padding: 10 }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: 12, boxShadow: '0 1px 4px #0002', direction: 'rtl' }}>
+      <div style={{ background: '#fff', borderRadius: 16, padding: 12, boxShadow: '0 1px 4px #0002', direction: 'rtl', color: '#1c2433' }}>
         <div className="row gap8" style={{ alignItems: 'center', marginBottom: 6 }}>
           <img src="./logo-192.png" alt="" width="20" height="20" style={{ borderRadius: 10 }} />
-          <span className="small muted">أسرة آڤا مينا · الآن</span>
+          <span className="small" style={{ color: '#5e6474' }}>أسرة آڤا مينا · الآن</span>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
           <div style={{ flex: 1 }}>

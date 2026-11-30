@@ -43,7 +43,7 @@ function Reader({ s, onClose }) {
       <div className="stack gap12">
         <p className="small muted" style={{ margin: 0 }}>{<R t={s.ref} />}</p>
         {s.summary && <p style={{ margin: 0, fontWeight: 600 }}>{s.summary}</p>}
-        {s.lesson && <div className="card" style={{ padding: 12, background: 'var(--cream-2, #f3ecdc)' }}><span className="small">💡 الدرس: <b>{s.lesson}</b></span></div>}
+        {s.lesson && <div className="card" style={{ padding: 12, background: 'var(--surface2)' }}><span className="small">💡 الدرس: <b>{s.lesson}</b></span></div>}
         {vs === null && <p className="small muted">جاري التحميل…</p>}
         {vs && vs.length > 0 && (
           <div style={{ lineHeight: 2, fontSize: 17 }}>
@@ -84,7 +84,8 @@ function AllStories({ onClose, onOpen }) {
 
 export default function StoryCard() {
   const [s, setS] = useState(() => {
-    try { const c = JSON.parse(localStorage.getItem('ava_sod') || 'null'); if (c && c.day === cairoDay()) return c.s } catch { /* ignore */ }
+    // بدون نت: آخر قصة اتحمّلت (حتى لو من يوم فات) أحسن من شاشة فاضية
+    try { const c = JSON.parse(localStorage.getItem('ava_sod') || 'null'); if (c && c.s && (c.day === cairoDay() || !navigator.onLine)) return c.s } catch { /* ignore */ }
     return null
   })
   const [open, setOpen] = useState(null)
@@ -97,7 +98,9 @@ export default function StoryCard() {
       if (!on || !row) return
       setS(row)
       try { localStorage.setItem('ava_sod', JSON.stringify({ day: cairoDay(), s: row })) } catch { /* ignore */ }
-    }, () => {})
+    }, () => {
+      try { const c = JSON.parse(localStorage.getItem('ava_sod') || 'null'); if (on && c && c.s) setS((p) => p || c.s) } catch { /* ignore */ }
+    })
     return () => { on = false }
   }, [])
   if (!s && !isConfigured) return null

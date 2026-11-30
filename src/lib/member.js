@@ -21,8 +21,22 @@ export async function fetchMe() {
   const me = data?.[0] || null
   if (!me) return null
   const ok = await supabase.rpc('my_entry_ok')
-  return { ...me, entry_ok: ok.data === true }
+  if (ok.error) throw ok.error
+  const full = { ...me, entry_ok: ok.data === true }
+  saveMeCache(full)
+  return full
 }
+
+// بياناتي أنا بس على جهازي: عشان صفحتي تفتح من غير نت
+const MKEY = 'ava.me.v1'
+let curUid = null
+function saveMeCache(me) {
+  try { if (curUid) localStorage.setItem(MKEY, JSON.stringify({ uid: curUid, me, ts: Date.now() })) } catch { /* ignore */ }
+}
+export function readMeCache(uid) {
+  try { const c = JSON.parse(localStorage.getItem(MKEY) || 'null'); return c && c.uid === uid ? c : null } catch { return null }
+}
+export function clearMeCache() { try { localStorage.removeItem(MKEY) } catch { /* ignore */ } }
 
 async function signedPhoto(path) {
   if (!path || !supabase) return null
@@ -38,6 +52,7 @@ export function useMe() {
 
   useEffect(() => {
     let alive = true
+    curUid = session?.user?.id || null
     fetchMe()
       .then(async (me0) => {
         // الأمين/الخادم: نربط حسابه ببيانات عضويته (نفس الإيميل) مرة لكل جلسة، أو نكوّن له صفحة لو مفيش
@@ -58,7 +73,11 @@ export function useMe() {
         if (alive) setState({ loading: false, me, photo, error: null })
       })
       .catch((error) => {
-        if (alive) setState({ loading: false, me: null, photo: null, error })
+        if (!alive) return
+        // مفيش نت: نستخدم آخر بيانات اتحفظت لنفس الحساب
+        const c = curUid && readMeCache(curUid)
+        if (c && c.me) setState({ loading: false, me: c.me, photo: null, error: null, offline: true })
+        else setState({ loading: false, me: null, photo: null, error })
       })
     return () => {
       alive = false

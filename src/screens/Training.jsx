@@ -1,5 +1,6 @@
 import { Cd } from '../components/Countdown.jsx'
 import { useCallback, useEffect, useState } from 'react'
+import { prepFile, uploadWithRetry } from '../lib/upload.js'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
 import { pubUrl } from './admin/kit.jsx'
@@ -35,11 +36,11 @@ function Assignment({ it, sub, reload }) {
       const uid = au?.user?.id
       if (!uid) throw new Error('سجّل دخول تاني')
       for (const f of Array.from(list || [])) {
-        if (f.size > 25 * 1024 * 1024) throw new Error('الملف أكبر من 25 ميجا')
-        const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin'
+        const pf = await prepFile(f)
+        if (pf.size > 25 * 1024 * 1024) throw new Error('الملف أكبر من 25 ميجا')
+        const ext = (pf.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin'
         const path = uid + '/training/' + it.id + '/' + crypto.randomUUID() + '.' + ext
-        const u = await supabase.storage.from('task-files').upload(path, f, { contentType: f.type || 'application/octet-stream' })
-        if (u.error) throw u.error
+        await uploadWithRetry('task-files', path, pf.blob, pf.type)
         out.push(path)
       }
       setFiles((a) => [...a, ...out].slice(0, 8))
@@ -55,7 +56,7 @@ function Assignment({ it, sub, reload }) {
     setEdit(false); reload()
   }
   return (
-    <div className="card stack gap8" style={{ padding: 12, background: 'var(--surface-2, #f6f1e7)' }}>
+    <div className="card stack gap8" style={{ padding: 12, background: 'var(--surface2)' }}>
       <b className="small">📝 المطلوب</b>
       <p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{it.assignment}</p>
       {it.due_at && <p className="small" style={{ margin: 0, color: closed ? 'var(--danger)' : undefined }}>{closed ? 'معاد التسليم خلص: ' : 'آخر معاد للتسليم: '}{fmt(it.due_at)}</p>}
@@ -73,7 +74,7 @@ function Assignment({ it, sub, reload }) {
           <input className="input" dir="ltr" placeholder="لينك (اختياري)" value={link} onChange={(e) => setLink(e.target.value)} />
           <label className="btn btn-d btn-sm" style={{ textAlign: 'center', cursor: 'pointer' }}>
             📎 ضيف صور أو ملفات {files.length ? `(${files.length})` : ''}
-            <input type="file" hidden multiple onChange={(e) => { pick(e.target.files); e.target.value = '' }} />
+            <input type="file" hidden multiple onChange={(e) => { const inp = e.target; pick(Array.from(inp.files || [])).finally(() => { try { inp.value = '' } catch { /* ignore */ } }) }} />
           </label>
           {files.map((p, i) => (
             <div key={p} className="row between small"><span>ملف {i + 1}</span><button type="button" className="small" style={{ background: 'none', border: 0 }} onClick={() => setFiles((a) => a.filter((x) => x !== p))}>✕ شيل</button></div>

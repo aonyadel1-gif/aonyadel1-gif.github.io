@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
+import { prepFile, uploadWithRetry } from '../lib/upload.js'
 import { supabase } from '../lib/supabase.js'
 import { Head, List, useData } from './Main.jsx'
 
@@ -93,9 +94,8 @@ function FormCard({ f, onNotify, t }) {
       if (q.type === 'image' || q.type === 'file') {
         if (q.required && !v) { setMsg(t('ارفع: ') + q.label); return }
         if (v) {
-          if (v.size > 5 * 1024 * 1024) { setMsg(t('الملف كبير في: ') + q.label + t(' (الحد 5 ميجا)')); return }
           if (q.type === 'image' && !/^image\//.test(v.type)) { setMsg(t('ارفع صورة في: ') + q.label); return }
-          files.push({ id: q.id, file: v })
+          files.push({ id: q.id, file: v, label: q.label })
         }
         continue
       }
@@ -110,11 +110,12 @@ function FormCard({ f, onNotify, t }) {
     setMsg(t('جاري الإرسال...'))
     try {
       for (const it of files) {
-        const ext = (it.file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
+        const pf = await prepFile(it.file)
+        if (pf.size > 10 * 1024 * 1024) throw new Error(t('الملف كبير في: ') + it.label + t(' (الحد 10 ميجا)'))
+        const ext = (pf.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
         const path = 'forms/' + crypto.randomUUID() + '.' + ext
-        const { error } = await supabase.storage.from('member-photos').upload(path, it.file, { contentType: it.file.type || 'application/octet-stream' })
-        if (error) throw error
-        answers[it.id] = { path, name: it.file.name }
+        await uploadWithRetry('member-photos', path, pf.blob, pf.type)
+        answers[it.id] = { path, name: pf.name }
       }
       const { error } = await supabase.from('form_responses').insert({ form_id: f.id, answers })
       if (error) throw error
