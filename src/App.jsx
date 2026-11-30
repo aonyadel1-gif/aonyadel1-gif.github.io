@@ -189,6 +189,31 @@ function AppInner() {
   }, [apply])
 
   const push = useCallback((name) => go({ stack: [...navRef.current.stack, name] }), [go])
+  // فتح إشعار على الحاجة اللي بيتكلم عنها (التطبيق مقفول أو مفتوح)
+  const goReady = isMember && ready
+  useEffect(() => {
+    if (!goReady) return
+    const run = () => {
+      let g = null
+      try { g = JSON.parse(sessionStorage.getItem('ava_go') || 'null'); sessionStorage.removeItem('ava_go') } catch { /* ignore */ }
+      if (!g || !g.go || Date.now() - g.ts > 10 * 60 * 1000) return
+      const base = { sheet: false }
+      if (g.go === 'events') go({ ...base, tab: 'home', stack: ['events'] })
+      else if (g.go === 'birthday') go({ ...base, tab: 'home', stack: ['birthdays'] })
+      else if (g.go === 'lib') {
+        if (g.item) { try { sessionStorage.setItem('ava_go_item', g.item) } catch { /* ignore */ } }
+        go({ ...base, tab: 'library', stack: [] })
+      } else {
+        go({ ...base, tab: 'home', stack: [] })
+        const id = g.go === 'story' ? 'n-story' : 'n-verse'
+        let n = 0
+        const iv = setInterval(() => { const el = document.getElementById(id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); clearInterval(iv) } else if (++n > 20) clearInterval(iv) }, 250)
+      }
+    }
+    run()
+    window.addEventListener('ava-go', run)
+    return () => window.removeEventListener('ava-go', run)
+  }, [goReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const back = useCallback(() => window.history.back(), [])
   const pickTab = useCallback(
     (id) => {

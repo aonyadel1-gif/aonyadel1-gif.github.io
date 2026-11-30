@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v12'
+const VERSION = 'ava-v13'
 const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
 
 // كل ملفات /assets (الشاشات الكسولة كمان) عشان التطبيق يفتح بدون نت. لو فشل ده ما بيوقفش التثبيت.
@@ -115,8 +115,12 @@ self.addEventListener('notificationclick', (e) => {
   const u = new URL((e.notification.data && e.notification.data.url) || '/index.html', self.registration.scope).href
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+      const q = new URL(u).searchParams
       for (const c of cs) {
-        if ('focus' in c) return c.focus()
+        if ('focus' in c) {
+          try { c.postMessage({ type: 'ava-go', go: q.get('go') || '', item: q.get('item') || '' }) } catch { /* ignore */ }
+          return c.focus()
+        }
       }
       return self.clients.openWindow(u)
     }),

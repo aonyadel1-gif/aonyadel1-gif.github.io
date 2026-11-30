@@ -566,7 +566,7 @@ export default function Home({ onOpen, onNotify }) {
       )}
 
       <div className="stack gap16" style={{ marginTop: 16 }}>
-        {S.hide_verse !== '1' && <section className="verse reveal d1">
+        {S.hide_verse !== '1' && <section id="n-verse" className="verse reveal d1">
           <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
           <p className="disp" style={{ fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>«{verse.text}»</p>
           <p className="small" style={{ margin: '12px 0 0', opacity: 0.8 }}>{verse.ref}</p>
@@ -597,7 +597,7 @@ export default function Home({ onOpen, onNotify }) {
           </div>
         </section>}
 
-        {S.hide_stories !== '1' && <StoryCard />}
+        {S.hide_stories !== '1' && <div id="n-story"><StoryCard /></div>}
 
         <section
           className="card row between breathe reveal d2"

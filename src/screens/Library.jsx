@@ -209,6 +209,13 @@ export function Library({ onBack }) {
   const [sub, setSub] = useState('')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
+  const itemsRef = useRef([])
+  itemsRef.current = items
+  useEffect(() => {
+    const h = () => setTimeout(() => { try { const gid = sessionStorage.getItem('ava_go_item'); const hit = gid && itemsRef.current.find((r) => r.id === gid); if (hit) { sessionStorage.removeItem('ava_go_item'); setOpen(hit) } } catch { /* ignore */ } }, 300)
+    window.addEventListener('ava-go', h)
+    return () => window.removeEventListener('ava-go', h)
+  }, [])
 
   const load = useCallback(async () => {
     if (!isConfigured || !supabase) { setLoading(false); return }
@@ -224,6 +231,7 @@ export function Library({ onBack }) {
     setSubs(g.data || [])
     setSecs(a.data || [])
     setItems((b.data || []).filter((r) => !r.hidden))
+    try { const gid = sessionStorage.getItem('ava_go_item'); if (gid) { sessionStorage.removeItem('ava_go_item'); const hit = (b.data || []).find((r) => r.id === gid); if (hit) setOpen(hit) } } catch { /* ignore */ }
     setMarks(c.data || [])
     setProgs(d.data || [])
     setRatings(Object.fromEntries((e.data || []).map((x) => [x.item_id, x])))

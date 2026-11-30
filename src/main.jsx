@@ -16,6 +16,23 @@ try {
   }
 } catch {}
 
+// فتح إشعار: ?go=events|birthday|verse|story|lib&item=<id> بيودّي على الحاجة نفسها
+const queueGo = (go, item) => {
+  try {
+    if (!go) return
+    sessionStorage.setItem('ava_go', JSON.stringify({ go, item: item || '', ts: Date.now() }))
+    window.dispatchEvent(new Event('ava-go'))
+  } catch {}
+}
+try {
+  const q = new URLSearchParams(location.search)
+  if (q.get('go')) {
+    queueGo(q.get('go'), q.get('item'))
+    history.replaceState(history.state, '', location.pathname)
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'ava-go') queueGo(e.data.go, e.data.item) })
+} catch {}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <StoreProvider>

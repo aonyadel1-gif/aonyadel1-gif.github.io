@@ -130,7 +130,7 @@ export function PushCfgTab() {
   const patch = async (key, p) => { const r = await supabase.from('push_cfg').update({ ...p, updated_at: new Date().toISOString() }).eq('key', key); if (r.error) window.alert(r.error.message); load() }
   const on = (c) => (c.enabled === null || c.enabled === undefined ? c.key !== 'story' : c.enabled)
   const fields = (c) => [
-    ...(NOTIME.includes(c.key) ? [] : [{ name: 'send_time', label: 'ميعاد الإرسال كل يوم (بتوقيت القاهرة)', type: 'time', hint: 'بيتبعت في الميعاد ده (بدقة حوالي دقيقة). لو اخترت ميعاد عدّى النهارده بيتبعت بكرة.' }]),
+    ...(NOTIME.includes(c.key) ? [{ name: 'auto', label: 'الإرسال التلقائي', type: 'select', options: [['0', 'متوقف (يدوي بس)'], ['1', 'شغال في الميعاد اللي تحدده']], hint: c.key === 'birthday' ? 'بيبعت تهنئة لكل عضو عيد ميلاده النهارده (على جهازه هو). مفيش حاجة بتتبعت لوحدها غير لما تختار «شغال» وتحفظ.' : c.key === 'library' ? 'بيبعت مرة واحدة ملخص الملفات الجديدة في المكتبة في الميعاد ده، بدل ما كل ملف يتبعت لوحده. مفيش حاجة بتتبعت لوحدها غير لما تختار «شغال» وتحفظ.' : 'مفيش حاجة بتتبعت لوحدها غير لما تختار «شغال» وتحفظ.' }, ...(c.key === 'events' ? [{ name: 'period', label: 'كل قد إيه', type: 'select', options: [['daily', 'كل يوم'], ['weekly', 'مرة في الأسبوع']] }, { name: 'weekday', label: 'يوم الأسبوع (لو مرة في الأسبوع)', type: 'select', options: [['6', 'السبت'], ['0', 'الأحد'], ['1', 'الاتنين'], ['2', 'التلات'], ['3', 'الأربع'], ['4', 'الخميس'], ['5', 'الجمعة']] }] : []), { name: 'send_time', label: 'ميعاد الإرسال (بتوقيت القاهرة)', type: 'time', hint: 'بدقة حوالي دقيقة. لو اخترت ميعاد عدّى النهارده بيتبعت أول مرة بكرة.' }] : [{ name: 'send_time', label: 'ميعاد الإرسال كل يوم (بتوقيت القاهرة)', type: 'time', hint: 'بيتبعت في الميعاد ده (بدقة حوالي دقيقة). لو اخترت ميعاد عدّى النهارده بيتبعت بكرة.' }]),
     { name: 'mode', label: 'الوضع', type: 'select', options: [['auto', 'يتغير كل يوم (من القالب)'], ['fixed', 'ثابت (نفس النص كل يوم)']] },
     { name: 'title_tpl', label: 'عنوان القالب (بيتغير كل يوم)', hint: 'تقدر تكتب {ref} {story} وغيرها' },
     { name: 'body_tpl', label: 'نص القالب (بيتغير كل يوم)', type: 'textarea', hint: 'متغيرات: ' + [...VARS, ...(EXTRA[c.key] || [])].map((x) => x[0]).join(' ') },
@@ -151,7 +151,7 @@ export function PushCfgTab() {
         const t = fill(fixed ? c.fixed_title : c.title_tpl); const b = fill(fixed ? c.fixed_body : c.body_tpl)
         const ds = days.filter((d) => d.key === c.key)
         return (
-          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={(fixed ? 'ثابت' : 'بيتغير كل يوم') + (c.key === 'library' ? '' : (c.key === 'birthday' || c.key === 'events') ? ' · يدوي، انت اللي بتبعته' : ' · الساعة ' + (c.send_time || '10:00'))}
+          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={(fixed ? 'ثابت' : 'بيتغير كل يوم') + (NOTIME.includes(c.key) ? (c.auto_on ? ' · تلقائي ' + (c.key === 'events' && c.period === 'weekly' ? 'كل ' + (['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'][Number(c.weekday)] || '') : 'كل يوم') + ' الساعة ' + String(c.send_time || '10:00').slice(0, 5) : ' · يدوي، انت اللي بتبعته') : ' · الساعة ' + (c.send_time || '10:00'))}
             actions={<>
               <Btn onClick={() => patch(c.key, { enabled: !on(c) })}>{on(c) ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn onClick={() => setDlg(c)}>تعديل النص والشكل</Btn>
@@ -181,14 +181,15 @@ export function PushCfgTab() {
       })}
       {man && <ManualSend onClose={() => setMan(false)} />}
       {dlg && (
-        <FormDialog title={'تعديل: ' + dlg.label} fields={fields(dlg)} initial={dlg} onClose={() => setDlg(null)}
+        <FormDialog title={'تعديل: ' + dlg.label} fields={fields(dlg)} initial={{ ...dlg, auto: dlg.auto_on ? '1' : '0', weekday: String(dlg.weekday ?? 0), send_time: String(dlg.send_time || '10:00').slice(0, 5) }} onClose={() => setDlg(null)}
           onSave={async (v) => {
-            const p = { mode: v.mode || 'auto', title_tpl: v.title_tpl, body_tpl: v.body_tpl, fixed_title: v.fixed_title, fixed_body: v.fixed_body, ...(NOTIME.includes(dlg.key) ? {} : { send_time: /^\d{2}:\d{2}/.test(v.send_time || '') ? v.send_time.slice(0, 5) : '10:00' }), badge: Math.max(1, parseInt(v.badge, 10) || 1) }
+            const p = { mode: v.mode || 'auto', title_tpl: v.title_tpl, body_tpl: v.body_tpl, fixed_title: v.fixed_title, fixed_body: v.fixed_body, ...(NOTIME.includes(dlg.key) ? { auto_on: v.auto === '1', send_time: /^\d{2}:\d{2}/.test(v.send_time || '') ? v.send_time.slice(0, 5) : '10:00', ...(dlg.key === 'events' ? { period: v.period === 'weekly' ? 'weekly' : 'daily', weekday: parseInt(v.weekday, 10) || 0 } : {}) } : { send_time: /^\d{2}:\d{2}/.test(v.send_time || '') ? v.send_time.slice(0, 5) : '10:00' }), badge: Math.max(1, parseInt(v.badge, 10) || 1) }
             if (v.image__file) p.image_url = await upImg(v.image__file, 'push')
             await patch(dlg.key, p); setDlg(null)
-            if (p.send_time && p.send_time !== String(dlg.send_time || '').slice(0, 5)) {
+            if (NOTIME.includes(dlg.key) && !p.auto_on) { if (dlg.auto_on) window.alert('اتحفظ. الإرسال التلقائي اتوقف، الإشعار ده يدوي بس.') }
+            else if (p.send_time && (p.send_time !== String(dlg.send_time || '').slice(0, 5) || (NOTIME.includes(dlg.key) && !dlg.auto_on))) {
               const nowC = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false })
-              window.alert(p.send_time <= nowC ? `اتحفظ. الميعاد ${p.send_time} عدّى النهارده، فهيشتغل بكرة ${p.send_time}. لو عايز تجرب دلوقتي استخدم زر "جرّب عليّا" أو اختار ميعاد لسه جاي.` : `اتحفظ. الإشعار هيتبعت لكل الأعضاء النهارده الساعة ${p.send_time} بتوقيت القاهرة (بدقة حوالي دقيقة).`)
+              window.alert(p.send_time <= nowC ? `اتحفظ. الميعاد ${p.send_time} عدّى النهارده، فهيشتغل بكرة ${p.send_time}. لو عايز تجرب دلوقتي استخدم زر "جرّب عليّا" أو اختار ميعاد لسه جاي.` : `اتحفظ. ${dlg.key === 'birthday' ? 'التهنئة هتتبعت لأصحاب أعياد الميلاد' : dlg.key === 'library' ? 'ملخص الملفات الجديدة هيتبعت لكل الأعضاء' : 'الإشعار هيتبعت لكل الأعضاء'} النهارده الساعة ${p.send_time} بتوقيت القاهرة (بدقة حوالي دقيقة).`)
             }
           }} />
       )}
