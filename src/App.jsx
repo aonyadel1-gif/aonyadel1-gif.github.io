@@ -199,8 +199,15 @@ function AppInner() {
       try { g = JSON.parse(sessionStorage.getItem('ava_go') || 'null'); sessionStorage.removeItem('ava_go') } catch { /* ignore */ }
       if (!g || !g.go || Date.now() - g.ts > 10 * 60 * 1000) return
       const base = { sheet: false }
-      if (g.go === 'events') go({ ...base, tab: 'home', stack: ['events'] })
-      else if (g.go === 'birthday') go({ ...base, tab: 'home', stack: ['birthdays'] })
+      const TABS = ['home', 'quiz', 'join', 'library', 'archive']
+      const PAGES = { events: 'events', birthday: 'birthdays', birthdays: 'birthdays', prayers: 'prayers', attendance: 'attendance', about: 'about', first: 'first', contact: 'contact', forms: 'forms', poll: 'poll', comps: 'comps', search: 'search', account: 'account', assistant: 'assistant', gallery: 'gallery', exam: 'exam', terms: 'terms', privacy: 'privacy', profile: 'profile' }
+      if (g.go === 'libsec') {
+        try { sessionStorage.setItem('ava_go_sec', g.item || '') } catch { /* ignore */ }
+        go({ ...base, tab: 'library', stack: [] })
+        setTimeout(() => window.dispatchEvent(new Event('ava-go-sec')), 300)
+      } else if (PAGES[g.go]) go({ ...base, tab: 'home', stack: [PAGES[g.go]] })
+      else if (TABS.includes(g.go) && g.go !== 'home') go({ ...base, tab: g.go, stack: [] })
+      else if (g.go === 'home') go({ ...base, tab: 'home', stack: [] })
       else if (g.go === 'lib') {
         if (g.item) { try { sessionStorage.setItem('ava_go_item', g.item) } catch { /* ignore */ } }
         go({ ...base, tab: 'library', stack: [] })
@@ -347,6 +354,11 @@ function AppInner() {
       <div key={`${tab}-${current || ''}`} className="reveal" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </div>
+
+      <button type="button" className="ava-refresh" aria-label="تحديث" title="تحديث" onClick={() => {
+        try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], mtab: window.__avaTab && window.__avaTab !== 'home' ? window.__avaTab : null, tab: (window.history.state || {}).adm || null, ts: Date.now() })) } catch { /* ignore */ }
+        window.location.reload()
+      }}>⟳</button>
 
       {tab === 'home' && !current && !sheet && (
         <button type="button" className={`ai-fab${fabHide ? ' hide' : ''}`} aria-label="AI Assistant" onClick={() => push('assistant')}>

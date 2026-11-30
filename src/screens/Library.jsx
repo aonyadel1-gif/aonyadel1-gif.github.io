@@ -16,6 +16,9 @@ function fmtDur(s) {
 }
 const isNew = (r) => Date.now() - new Date(r.created_at).getTime() < WEEK
 const urlOf = (r) => r.url || (r.path ? media(r.path) : '')
+const isListen = (r) => r.kind === 'audio' || r.section_key === 'hymns' || r.section_key === 'melodies'
+const isWatch = (r) => r.kind === 'video' && !isListen(r)
+const verb = (r) => (isListen(r) ? 'اسمعه' : isWatch(r) ? 'شوفه' : 'اقرأه')
 const isPdf = (r) => /\.pdf($|\?)/i.test(r.path || r.url || '')
 
 async function offlineHas(u) {
@@ -77,7 +80,7 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
 
   useEffect(() => {
     loadReviews()
-    offlineHas(u).then(setOff)
+    offlineHas(u).then((h) => { setOff(h); if (h && (r.kind === 'audio' || r.kind === 'video') && !navigator.onLine) caches.open(CACHE).then((c) => c.match(u)).then((m) => m && m.blob()).then((b) => b && setBlobUrl(URL.createObjectURL(b))).catch(() => {}) })
     // تسجيل المشاهدة (للإحصائيات + الأكثر قراءة)
     supabase.from('lib_views').insert({ item_id: r.id, user_id: uid || null }).then(() => {})
     if (uid) saveProg(r.id, { page: prog?.page || 0, pos_sec: prog?.pos_sec || 0 })
@@ -157,7 +160,7 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
           )}
           {off && !blobUrl && r.kind !== 'audio' && r.kind !== 'video' && <button type="button" className="btn btn-soft btn-sm" onClick={openOffline}>فتح النسخة المحمّلة</button>}
           {blobUrl && <a className="btn btn-p btn-sm" href={blobUrl} target="_blank" rel="noopener noreferrer">افتح الملف</a>}
-          {canOffline && !off && <button type="button" className="btn btn-soft btn-sm" disabled={busy} onClick={download}>{busy ? '...' : '⬇ تحميل للقراءة بدون نت'}</button>}
+          {canOffline && !off && <button type="button" className="btn btn-soft btn-sm" disabled={busy} onClick={download}>{busy ? '...' : isListen(r) ? '⬇ تحميل للسماع بدون نت' : '⬇ تحميل للقراءة بدون نت'}</button>}
           {canOffline && off && <button type="button" className="btn btn-ghost btn-sm" onClick={rmOffline}>مسح من الجهاز</button>}
         </div>
 
@@ -170,7 +173,7 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
 
         <div className="row gap8" style={{ margin: '8px 0' }}>
           <button type="button" className={`chip ${isFav ? 'on' : ''}`} onClick={() => toggleMark(r.id, 'fav')}>{isFav ? '♥ في المفضلة' : '♡ مفضلة'}</button>
-          <button type="button" className={`chip ${isLater ? 'on' : ''}`} onClick={() => toggleMark(r.id, 'later')}>{isLater ? '🔖 هقراه بعدين' : '🔖 اقرأه بعدين'}</button>
+          <button type="button" className={`chip ${isLater ? 'on' : ''}`} onClick={() => toggleMark(r.id, 'later')}>{isLater ? `🔖 ${isListen(r) ? 'هسمعه' : isWatch(r) ? 'هشوفه' : 'هقراه'} بعدين` : `🔖 ${verb(r)} بعدين`}</button>
         </div>
 
         <div className="card" style={{ padding: 12, margin: '10px 0' }}>
@@ -215,6 +218,13 @@ export function Library({ onBack }) {
     const h = () => setTimeout(() => { try { const gid = sessionStorage.getItem('ava_go_item'); const hit = gid && itemsRef.current.find((r) => r.id === gid); if (hit) { sessionStorage.removeItem('ava_go_item'); setOpen(hit) } } catch { /* ignore */ } }, 300)
     window.addEventListener('ava-go', h)
     return () => window.removeEventListener('ava-go', h)
+  }, [])
+
+  useEffect(() => {
+    const h = () => { try { const k = sessionStorage.getItem('ava_go_sec'); if (k) { sessionStorage.removeItem('ava_go_sec'); setQ(''); setSub(''); setStack([{ t: 'sec', key: k }]) } } catch { /* ignore */ } }
+    h()
+    window.addEventListener('ava-go-sec', h)
+    return () => window.removeEventListener('ava-go-sec', h)
   }, [])
 
   const load = useCallback(async () => {
@@ -280,7 +290,7 @@ export function Library({ onBack }) {
   let title = 'المكتبة'
   if (cur?.t === 'teams') title = 'الفرق'
   if (cur?.t === 'sec') title = label(secBy[cur.key]) || 'المكتبة'
-  if (cur?.t === 'list') title = { fav: 'المفضلة', later: 'اقرأه بعدين', new: 'جديد هذا الأسبوع', top: 'الأكثر قراءة', cont: 'كمّل من حيث وقفت' }[cur.k]
+  if (cur?.t === 'list') title = { fav: 'المفضلة', later: 'بعدين (اقرأ / اسمع)', new: 'جديد هذا الأسبوع', top: 'الأكثر اطلاعاً', cont: 'كمّل من حيث وقفت' }[cur.k]
 
   const Tile = ({ s, n, onClick }) => (
     <button type="button" className="card" onClick={onClick} style={{ padding: 14, textAlign: 'center' }}>
@@ -300,11 +310,11 @@ export function Library({ onBack }) {
       <>
         {continueItems.length > 0 && <><H>كمّل من حيث وقفت</H><div className="stack gap8">{continueItems.map(card)}</div></>}
         {newItems.length > 0 && <><H>جديد هذا الأسبوع</H><div className="stack gap8">{newItems.map(card)}</div></>}
-        {topItems.length > 0 && <><H>الأكثر قراءة</H><div className="stack gap8">{topItems.map(card)}</div></>}
+        {topItems.length > 0 && <><H>الأكثر اطلاعاً</H><div className="stack gap8">{topItems.map(card)}</div></>}
         {uid && (
           <div className="row gap8" style={{ margin: '14px 0 0' }}>
             <button type="button" className="chip" onClick={() => go({ t: 'list', k: 'fav' })}>♥ المفضلة ({marks.filter((m) => m.kind === 'fav' && itemBy[m.item_id]).length})</button>
-            <button type="button" className="chip" onClick={() => go({ t: 'list', k: 'later' })}>🔖 اقرأه بعدين ({marks.filter((m) => m.kind === 'later' && itemBy[m.item_id]).length})</button>
+            <button type="button" className="chip" onClick={() => go({ t: 'list', k: 'later' })}>🔖 بعدين ({marks.filter((m) => m.kind === 'later' && itemBy[m.item_id]).length})</button>
           </div>
         )}
         <H>الأقسام</H>

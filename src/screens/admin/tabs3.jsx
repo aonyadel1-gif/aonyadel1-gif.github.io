@@ -367,10 +367,20 @@ export function CustomSectionsTab() {
 }
 
 /* ---------- روابط للمشاركة ---------- */
-const LK_SECS = [['home', 'الصفحة الرئيسية'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['join', 'تسجيل عضو'], ['contact', 'تواصل']]
+const LK_GROUPS = [
+  ['الصفحات الرئيسية', [['الصفحة الرئيسية', ''], ['سؤال اليوم والمسابقة (كويز)', 'quiz'], ['تسجيل عضو', 'join'], ['المكتبة', 'library'], ['الأرشيف', 'archive']]],
+  ['من قائمة المزيد', [['الفعاليات', 'events'], ['أعياد الميلاد', 'birthday'], ['الصلوات', 'prayers'], ['الحضور', 'attendance'], ['عن الخدمة', 'about'], ['أول مرة هنا', 'first'], ['تواصل معنا', 'contact'], ['النماذج', 'forms'], ['استطلاع الرأي', 'poll'], ['المسابقات', 'comps'], ['البحث', 'search'], ['حسابي', 'account'], ['المساعد', 'assistant'], ['المعرض', 'gallery'], ['الامتحان', 'exam'], ['ملفي الشخصي', 'profile'], ['الشروط والأحكام', 'terms'], ['سياسة الخصوصية', 'privacy']]],
+  ['على الصفحة الرئيسية', [['آية اليوم', 'verse'], ['قصة القديس', 'story']]],
+]
 export function LinksTab() {
   const base = new URL('./', window.location.href).href
-  const link = (id) => (id === 'home' ? base : base + '#' + id)
+  const link = (id) => (id ? base + '?go=' + id : base)
+  const [secs, setSecs] = useState([])
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    supabase.from('lib_sections').select('key,label').order('sort').then((r) => setSecs(r.data || []))
+    supabase.from('resource_items').select('id,title,hidden,section_key').order('created_at', { ascending: false }).then((r) => setItems((r.data || []).filter((x) => !x.hidden)))
+  }, [])
   const [custom, setCustom] = useState('')
   const cu = (() => { const v = custom.trim(); if (!v) return ''; return /^https?:\/\//i.test(v) ? v : base + v.replace(/^\.?\/?/, '') })()
   const copy = async (u, b) => { try { await navigator.clipboard.writeText(u); b.textContent = '✓ تم النسخ'; setTimeout(() => (b.textContent = 'نسخ'), 1500) } catch { window.prompt('انسخ هذا الرابط:', u) } }
@@ -387,7 +397,9 @@ export function LinksTab() {
   return (
     <div className="stack gap12">
       <p className="small muted" style={{ margin: 0 }}>انسخ الرابط أو ابعته مباشرة على الواتساب.</p>
-      {LK_SECS.map(([id, l]) => row(l, link(id)))}
+      {LK_GROUPS.map(([g, list]) => <div key={g} className="stack gap8"><b>{g}</b>{list.map(([l, id]) => row(l, link(id)))}</div>)}
+      {secs.length > 0 && <div className="stack gap8"><b>أقسام المكتبة</b>{secs.map((x) => row('قسم: ' + x.label, base + '?go=libsec&item=' + encodeURIComponent(x.key)))}</div>}
+      {items.length > 0 && <div className="stack gap8"><b>عناصر المكتبة ({items.length})</b>{items.map((x) => row(x.title, base + '?go=lib&item=' + x.id))}</div>}
       <b>✨ رابط مخصص</b>
       <input className="input" dir="ltr" placeholder="#competitions أو https://..." value={custom} onChange={(e) => setCustom(e.target.value)} />
       {cu && row('رابط مخصص', cu)}
