@@ -6,6 +6,7 @@ import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
 import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
 import { useMe } from '../lib/member.js'
+import StoryCard from '../components/StoryCard.jsx'
 import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
@@ -595,6 +596,8 @@ export default function Home({ onOpen, onNotify }) {
             </button>
           </div>
         </section>}
+
+        {S.hide_stories !== '1' && <StoryCard />}
 
         <section
           className="card row between breathe reveal d2"

@@ -1,9 +1,70 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
-import { FormDialog, Item, Btn, Tag, ask, cairoDay, upImg, pubUrl } from './kit.jsx'
+import { FormDialog, Modal, Item, Btn, Tag, ask, cairoDay, upImg, pubUrl } from './kit.jsx'
 
 const VARS = [['{verse}', 'نص آية اليوم'], ['{ref}', 'مرجع الآية'], ['{story}', 'عنوان قصة اليوم'], ['{story_ref}', 'مرجع القصة'], ['{summary}', 'ملخص القصة'], ['{lesson}', 'درس القصة'], ['{question}', 'تنبيه سؤال اليوم (لو فيه)'], ['{events}', 'فعاليات النهارده (لو فيه)']]
 const EXTRA = { library: [['{item}', 'اسم الملف الجديد'], ['{section}', 'اسم القسم']], birthday: [['{name}', 'الاسم الأول']] }
+const ORDER = ['verse', 'question', 'events', 'story', 'birthday', 'library']
+const NOTIME = ['library', 'birthday']
+
+function ManualSend({ onClose }) {
+  const [ms, setMs] = useState([])
+  const [dev, setDev] = useState({})
+  const [sel, setSel] = useState({})
+  const [q, setQ] = useState('')
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [res, setRes] = useState('')
+  useEffect(() => {
+    (async () => {
+      const a = await supabase.from('members').select('id,full_name,birth_date').eq('status', 'accepted').order('full_name').limit(2000)
+      const b = await supabase.from('push_subscriptions').select('member_id').limit(5000)
+      const d = {}; (b.data || []).forEach((x) => { if (x.member_id) d[x.member_id] = (d[x.member_id] || 0) + 1 })
+      setMs(a.data || []); setDev(d)
+    })()
+  }, [])
+  const md = cairoDay().slice(5)
+  const todays = ms.filter((m) => String(m.birth_date || '').slice(5, 10) === md)
+  const shown = ms.filter((m) => !q.trim() || (m.full_name || '').includes(q.trim()))
+  const ids = Object.keys(sel).filter((k) => sel[k])
+  const withDev = ids.filter((k) => dev[k]).length
+  const send = async () => {
+    if (!ids.length) return
+    if (!(await ask(`إرسال التهنئة لـ ${ids.length} شخص (${withDev} منهم عنده التطبيق ومفعّل الإشعارات)؟`))) return
+    setBusy(true); setRes('')
+    const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', member_ids: ids, title: title.trim() || undefined, body: body.trim() || undefined } })
+    setBusy(false)
+    if (r.error) setRes('ماتبعتش: ' + r.error.message)
+    else setRes(`تم الإرسال ✓ وصل لـ ${r.data?.sent ?? 0} جهاز (${r.data?.with_device ?? 0} شخص)`)
+  }
+  return (
+    <Modal title="إرسال تهنئة يدوي" onClose={onClose}>
+      <div className="stack gap8">
+        <span className="small muted">اختار الناس اللي توصلهم التهنئة وابعتها بنفسك. اللي ما عندوش التطبيق أو الإشعارات مقفولة مش هيوصله حاجة.</span>
+        <div className="row gap8">
+          <Btn onClick={() => setSel(Object.fromEntries(todays.map((m) => [m.id, true])))}>اللي عيد ميلادهم النهارده ({todays.length})</Btn>
+          <Btn onClick={() => setSel({})}>مسح الاختيار</Btn>
+        </div>
+        <input className="input" placeholder="ابحث بالاسم" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="stack gap8" style={{ maxHeight: 260, overflowY: 'auto' }}>
+          {shown.slice(0, 80).map((m) => (
+            <label key={m.id} className="row gap8 small" style={{ alignItems: 'center', fontWeight: 600 }}>
+              <input type="checkbox" checked={!!sel[m.id]} onChange={(e) => setSel((p) => ({ ...p, [m.id]: e.target.checked }))} />
+              {m.full_name} {dev[m.id] ? '📱' : ''}
+            </label>
+          ))}
+          {shown.length > 80 && <span className="small muted">ابحث لتضييق القائمة ({shown.length} اسم)</span>}
+        </div>
+        <input className="input" placeholder="عنوان (اختياري، {name} = الاسم الأول)" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <textarea className="input" rows={2} style={{ height: 'auto', padding: 12 }} placeholder="نص (اختياري، لو فاضي بياخد نص القالب)" value={body} onChange={(e) => setBody(e.target.value)} />
+        <Btn kind="p" disabled={busy || !ids.length} onClick={send}>{busy ? 'جاري الإرسال…' : `إرسال لـ ${ids.length} (${withDev} عنده التطبيق)`}</Btn>
+        {res && <span className="small">{res}</span>}
+      </div>
+    </Modal>
+  )
+}
+
 const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
 
 function Preview({ title, body, image }) {
@@ -33,24 +94,25 @@ export function PushCfgTab() {
   const [vars, setVars] = useState({})
   const [dlg, setDlg] = useState(null)
   const [ddlg, setDdlg] = useState(null)
+  const [man, setMan] = useState(false)
   const load = useCallback(async () => {
     const a = await supabase.from('push_cfg').select('*').order('key')
     const b = await supabase.from('push_days').select('*').gte('day', cairoDay()).order('day')
-    setCfgs(a.data || []); setDays(b.data || [])
+    setCfgs((a.data || []).filter((x) => x.key !== 'daily').sort((x, y) => ORDER.indexOf(x.key) - ORDER.indexOf(y.key))); setDays(b.data || [])
   }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => {
     (async () => {
       const v = await supabase.rpc('verse_of_day'); const s = await supabase.rpc('story_of_day')
       const vr = v.data && v.data[0]; const st = s.data && s.data[0]
-      setVars({ verse: String(vr?.text || '').replace(/\s*\n\s*/g, ' '), ref: vr?.ref || '', story: st?.title || '', story_ref: st?.ref || '', summary: st?.summary || '', lesson: st?.lesson || '', question: '❓ سؤال اليوم متاح، ادخل جاوب!', events: '📅 فعالية النهارده — 18:00', item: 'اسم الملف', section: 'القسم', name: 'مينا' })
+      setVars({ verse: String(vr?.text || '').replace(/\s*\n\s*/g, ' '), ref: vr?.ref || '', story: st?.title || '', story_ref: st?.ref || '', summary: st?.summary || '', lesson: st?.lesson || '', question: '❓ سؤال اليوم متاح، ادخل جاوب!', events: '📅 فعالية النهارده — 18:00 · باقي 3 ساعة', item: 'اسم الملف', section: 'القسم', name: 'مينا' })
     })()
   }, [])
   const fill = (t) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
   const patch = async (key, p) => { const r = await supabase.from('push_cfg').update({ ...p, updated_at: new Date().toISOString() }).eq('key', key); if (r.error) window.alert(r.error.message); load() }
   const on = (c) => (c.enabled === null || c.enabled === undefined ? c.key !== 'story' : c.enabled)
   const fields = (c) => [
-    ...(c.key === 'library' ? [] : [{ name: 'send_time', label: 'ميعاد الإرسال كل يوم (بتوقيت القاهرة)', type: 'time', hint: 'بيتبعت في الميعاد ده (بدقة حوالي 5 دقايق). لو اخترت ميعاد عدّى النهارده بيتبعت بكرة.' }]),
+    ...(NOTIME.includes(c.key) ? [] : [{ name: 'send_time', label: 'ميعاد الإرسال كل يوم (بتوقيت القاهرة)', type: 'time', hint: 'بيتبعت في الميعاد ده (بدقة حوالي 5 دقايق). لو اخترت ميعاد عدّى النهارده بيتبعت بكرة.' }]),
     { name: 'mode', label: 'الوضع', type: 'select', options: [['auto', 'يتغير كل يوم (من القالب)'], ['fixed', 'ثابت (نفس النص كل يوم)']] },
     { name: 'title_tpl', label: 'عنوان القالب (بيتغير كل يوم)', hint: 'تقدر تكتب {ref} {story} وغيرها' },
     { name: 'body_tpl', label: 'نص القالب (بيتغير كل يوم)', type: 'textarea', hint: 'متغيرات: ' + [...VARS, ...(EXTRA[c.key] || [])].map((x) => x[0]).join(' ') },
@@ -63,7 +125,7 @@ export function PushCfgTab() {
     <div className="stack gap12">
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>🔔 التحكم في الإشعارات</b>
-        <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. ميعاد كل إشعار يومي بتحدده انت (بتوقيت القاهرة) من «تعديل النص والشكل». إشعار المكتبة بيتبعت أول ما يتضاف ملف.</span>
+        <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. كل إشعار مستقل (آية اليوم، سؤال اليوم، الفعاليات، القصة) وله تشغيل/إيقاف ونص وميعاد بتحدده انت (بتوقيت القاهرة) من «تعديل النص والشكل». إشعار الفعاليات بيكتب الوقت المتبقي على كل فعالية. تهنئة عيد الميلاد يدوية: انت بتختار الناس وبتبعتها. إشعار المكتبة بيتبعت أول ما يتضاف ملف.</span>
         <span className="small muted">شكل الإشعار: لوجو الأسرة كأيقونة، وعلامة صليب صغيرة في شريط الحالة، وبيظهر رقم أو نقطة على أيقونة التطبيق (لو الموبايل بيدعم).</span>
       </div>
       {cfgs.map((c) => {
@@ -71,11 +133,12 @@ export function PushCfgTab() {
         const t = fill(fixed ? c.fixed_title : c.title_tpl); const b = fill(fixed ? c.fixed_body : c.body_tpl)
         const ds = days.filter((d) => d.key === c.key)
         return (
-          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={(fixed ? 'ثابت' : 'بيتغير كل يوم') + (c.key === 'library' ? '' : ' · الساعة ' + (c.send_time || '10:00'))}
+          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={(fixed ? 'ثابت' : 'بيتغير كل يوم') + (c.key === 'library' ? '' : c.key === 'birthday' ? ' · يدوي، انت اللي بتبعته' : ' · الساعة ' + (c.send_time || '10:00'))}
             actions={<>
               <Btn onClick={() => patch(c.key, { enabled: !on(c) })}>{on(c) ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn onClick={() => setDlg(c)}>تعديل النص والشكل</Btn>
-              <Btn onClick={() => setDdlg({ key: c.key, day: cairoDay() })}>نص ليوم معين</Btn>
+              {c.key === 'birthday' && <Btn kind="p" onClick={() => setMan(true)}>🎂 إرسال يدوي</Btn>}
+              {c.key !== 'birthday' && <Btn onClick={() => setDdlg({ key: c.key, day: cairoDay() })}>نص ليوم معين</Btn>}
             </>}>
             <div className="stack gap8">
               <Preview title={t} body={b} image={c.image_url ? pubUrl(c.image_url) : ''} />
@@ -90,10 +153,11 @@ export function PushCfgTab() {
           </Item>
         )
       })}
+      {man && <ManualSend onClose={() => setMan(false)} />}
       {dlg && (
         <FormDialog title={'تعديل: ' + dlg.label} fields={fields(dlg)} initial={dlg} onClose={() => setDlg(null)}
           onSave={async (v) => {
-            const p = { mode: v.mode || 'auto', title_tpl: v.title_tpl, body_tpl: v.body_tpl, fixed_title: v.fixed_title, fixed_body: v.fixed_body, ...(dlg.key === 'library' ? {} : { send_time: /^\d{2}:\d{2}/.test(v.send_time || '') ? v.send_time.slice(0, 5) : '10:00' }), badge: Math.max(1, parseInt(v.badge, 10) || 1) }
+            const p = { mode: v.mode || 'auto', title_tpl: v.title_tpl, body_tpl: v.body_tpl, fixed_title: v.fixed_title, fixed_body: v.fixed_body, ...(NOTIME.includes(dlg.key) ? {} : { send_time: /^\d{2}:\d{2}/.test(v.send_time || '') ? v.send_time.slice(0, 5) : '10:00' }), badge: Math.max(1, parseInt(v.badge, 10) || 1) }
             if (v.image__file) p.image_url = await upImg(v.image__file, 'push')
             await patch(dlg.key, p); setDlg(null)
           }} />
