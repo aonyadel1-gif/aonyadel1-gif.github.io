@@ -116,11 +116,38 @@ document.addEventListener('visibilitychange', () => {
 // تشخيص اختيار الملفات: يكتب كل خطوة ويظهر رسالة على الشاشة لو الاختيار ما رجعش بملف
 const PP = 'ava_pp'
 const ppAge = () => { try { const v = +localStorage.getItem(PP); return v ? Date.now() - v : -1 } catch { return -1 } }
-document.addEventListener('click', (e) => { if (fileInput(e)) { try { localStorage.setItem(PP, String(Date.now())) } catch { /* ignore */ } diag('pick_click', {}) } }, true)
+let lastClick = 0
+let changeSeen = 0
+document.addEventListener('click', (e) => {
+  const fi = fileInput(e)
+  if (!fi) return
+  try { localStorage.setItem(PP, String(Date.now())) } catch { /* ignore */ }
+  window.__avaFI = fi
+  changeSeen = 0
+  if (Date.now() - lastClick > 500) diag('pick_click', { acc: (fi.accept || '').slice(0, 40), mul: !!fi.multiple })
+  lastClick = Date.now()
+}, true)
+// بعض نسخ كروم على أندرويد بتحط الملف في الحقل من غير ما تطلّع حدث change: لو رجعنا من الاختيار والحقل فيه ملف، نطلّع الحدث بنفسنا
+const checkPicked = (tag) => {
+  if (changeSeen) return
+  const cands = [window.__avaFI, ...document.querySelectorAll('input[type="file"]')].filter(Boolean)
+  const withFiles = cands.find((i) => i.files && i.files.length)
+  if (withFiles) {
+    changeSeen = Date.now()
+    diag('synth_change', { tag, n: withFiles.files.length, att: !!withFiles.isConnected })
+    try { withFiles.dispatchEvent(new Event('change', { bubbles: true })) } catch { /* ignore */ }
+  }
+}
+const resumeChecks = (tag) => { if (ppAge() < 0) return; for (const ms of [150, 700, 1600, 3500]) setTimeout(() => checkPicked(tag + ms), ms) }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resumeChecks('vis') })
+window.addEventListener('focus', () => resumeChecks('foc'))
+window.addEventListener('pageshow', () => resumeChecks('ps'))
+document.addEventListener('cancel', (e) => { if (e.target && e.target.matches && e.target.matches('input[type="file"]')) diag('pick_cancel', {}) }, true)
 document.addEventListener('change', (e) => {
   const t = e.target
   if (!t || !t.matches || !t.matches('input[type="file"]')) return
   const fl = Array.from(t.files || []).slice(0, 5).map((f) => ({ ty: f.type || '?', sz: f.size, ex: ((f.name || '').split('.').pop() || '').slice(0, 5) }))
+  changeSeen = Date.now()
   try { localStorage.removeItem(PP) } catch { /* ignore */ }
   diag('pick_change', { n: (t.files || []).length, f: fl })
 }, true)
@@ -139,7 +166,7 @@ document.addEventListener('visibilitychange', () => {
   setTimeout(() => {
     const a = ppAge()
     if (a >= 0 && a < 15 * 60 * 1000) {
-      diag('returned_no_change', { age: a })
+      diag('returned_no_change', { age: a, fi: window.__avaFI ? { c: !!window.__avaFI.isConnected, n: (window.__avaFI.files || []).length } : null, all: [...document.querySelectorAll('input[type="file"]')].map((i) => (i.files || []).length) })
       try { localStorage.removeItem(PP) } catch { /* ignore */ }
       banner('رجعت من اختيار الملف بس الموبايل ما بعتش الملف للتطبيق. جرّب تختار من "الملفات" بدل المعرض، أو صوّره تاني.')
     }
