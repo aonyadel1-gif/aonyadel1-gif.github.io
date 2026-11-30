@@ -84,3 +84,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       .catch(() => {})
   })
 }
+
+// نشيل الرقم/النقطة من على أيقونة التطبيق لما العضو يفتح التطبيق
+const clearBadge = () => { try { if (navigator.clearAppBadge && document.visibilityState === 'visible') navigator.clearAppBadge() } catch { /* ignore */ } }
+clearBadge()
+document.addEventListener('visibilitychange', clearBadge)

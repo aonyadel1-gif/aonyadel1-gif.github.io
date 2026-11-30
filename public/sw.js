@@ -1,8 +1,8 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v10'
-const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/manifest.webmanifest']
+const VERSION = 'ava-v11'
+const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -75,17 +75,27 @@ self.addEventListener('push', (e) => {
   } catch {
     d = { body: e.data ? e.data.text() : '' }
   }
+  const opts = {
+    body: d.body || '',
+    icon: '/logo-192.png',
+    badge: '/badge-96.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: d.tag || 'daily',
+    renotify: true,
+    data: { url: d.url || '/index.html' },
+  }
+  if (d.image) opts.image = d.image
   e.waitUntil(
-    self.registration.showNotification(d.title || 'أسرة آڤا مينا', {
-      body: d.body || '',
-      icon: '/logo-192.png',
-      badge: '/logo-192.png',
-      dir: 'rtl',
-      lang: 'ar',
-      tag: 'daily',
-      renotify: true,
-      data: { url: d.url || '/index.html' },
-    }),
+    Promise.all([
+      self.registration.showNotification(d.title || 'أسرة آڤا مينا', opts),
+      // رقم/نقطة على أيقونة التطبيق (لو الجهاز بيدعمها)
+      (async () => {
+        try {
+          if (self.navigator && self.navigator.setAppBadge) await self.navigator.setAppBadge(Math.max(1, d.badge || 1))
+        } catch { /* مش مدعوم */ }
+      })(),
+    ]),
   )
 })
 self.addEventListener('notificationclick', (e) => {
