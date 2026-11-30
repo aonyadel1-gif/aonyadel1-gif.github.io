@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase.js'
 import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
 
-const MSG = { bad_pass: 'كلمة السر غلط', locked: 'محاولات كتير. جرّب بعد 15 دقيقة', closed: 'كلمة السر لسه متحطتش', forbidden: 'غير مسموح' }
+const MSG = { bad_pass: 'كلمة السر غلط', locked: 'محاولات كتير. جرّب بعد 15 دقيقة', closed: 'لسه مفيش كلمة سر للتاسكات. حددها من لوحة الأمين > كلمات سر الصفحات', forbidden: 'غير مسموح' }
 const fmt = (v) => new Date(v).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
 const cairoParts = (v) => {
   const d = new Date(v)

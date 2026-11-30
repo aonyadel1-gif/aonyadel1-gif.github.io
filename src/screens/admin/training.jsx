@@ -6,7 +6,7 @@ import { TrainingForm, TrainingTrack, whenAr } from './trainingx.jsx'
 const MSG = {
   bad_pass: 'كلمة السر غير صحيحة',
   locked: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
-  closed: 'لم تُحدد كلمة سر التدريب بعد. حدّدها من الأسفل.',
+  closed: 'لم تُحدد كلمة سر للتدريب بعد. الأمين يحددها من لوحة الأمين > كلمات سر الصفحات.',
   forbidden: 'هذا القسم للأمناء فقط',
   bad_title: 'اكتب عنواناً',
   bad_link: 'الرابط لازم يبدأ بـ http أو https',
@@ -20,15 +20,12 @@ export function TrainingTab() {
   const [pass, setPass] = useState(null) // الكلمة بعد التحقق، في الذاكرة فقط
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const [has, setHas] = useState(null)
-  const [newPw, setNewPw] = useState('')
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [dlg, setDlg] = useState(null)
   const [track, setTrack] = useState(null)
   const [servants, setServants] = useState([])
 
-  useEffect(() => { supabase.rpc('training_pass_status').then((r) => setHas(r.data === true)) }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -50,18 +47,6 @@ export function TrainingTab() {
     if (data !== 'ok') return setMsg(MSG[data] || 'تعذر الفتح')
     setPass(pw)
     setPw('')
-  }
-
-  async function setPassword(e) {
-    e.preventDefault()
-    if (newPw.trim().length < 6) return window.alert('الكلمة 6 أحرف على الأقل')
-    if (!(await ask('حفظ كلمة سر التدريب الجديدة؟ الكلمة القديمة ستتوقف.'))) return
-    const { data, error } = await supabase.rpc('training_set_pass', { p_pass: newPw.trim() })
-    if (error || data !== 'ok') return window.alert('تعذر الحفظ: ' + (error ? error.message : data))
-    setNewPw('')
-    setHas(true)
-    setPass(null)
-    window.alert('تم حفظ كلمة سر التدريب. اكتبها لتفتح المحرر.')
   }
 
   async function del(r) {
@@ -97,14 +82,6 @@ export function TrainingTab() {
           {track && <TrainingTrack item={track} pass={pass} onClose={() => setTrack(null)} onBadPass={() => setPass(null)} />}
         </>
       )}
-      <form onSubmit={setPassword} className="card stack gap8" style={{ padding: 14 }}>
-        <b>تغيير كلمة سر التدريب {has === null ? '' : has ? '(محفوظة)' : '(لم تُحدد)'}</b>
-        <p className="small muted" style={{ margin: 0 }}>للأمناء فقط. تُحفظ مشفرة ولا يمكن عرضها لاحقاً.</p>
-        <div className="row gap8">
-          <input className="input" type="password" dir="ltr" autoComplete="new-password" value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="الكلمة الجديدة" />
-          <button className="btn btn-p btn-sm" style={{ flex: 'none' }}>حفظ</button>
-        </div>
-      </form>
     </div>
   )
 }

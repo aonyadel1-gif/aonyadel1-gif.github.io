@@ -6,6 +6,7 @@ import { Head } from './Main.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { ADMIN_TABS } from './admin/index.jsx'
 import { PermsTab } from './admin/perms.jsx'
+import { PagePasswords, PageGate } from './admin/pagepw.jsx'
 
 // نفس أقسام admin.html الحالية (22 قسم)
 const SECTIONS = [
@@ -216,14 +217,15 @@ const TABS = [
   ['all', '👥', 'كل الأعضاء'], ['sg', '💡', 'الاقتراحات'], ['pr', '🙏', 'طلبات الصلاة'], ['ev', '📅', 'الفعاليات'],
   ['qz', '🏆', 'إنشاء مسابقة'], ['qq', '📤', 'رفع الأسئلة'], ['cp', '💌', 'تهنئة الأعضاء'], ['cert', '🏅', 'شهادات التقدير A4'], ['ar', '🗂️', 'الأرشيف'], ['pl', '🗳️', 'التصويت'], ['ph', '📸', 'الصور بالشهور'], ['gal', '🖼️', 'صور الأسرة'],
   ['stf', '🛡️', 'الأمناء'], ['sv', '🙋', 'طلبات الخدام'], ['dq', '🧠', 'سؤال اليوم'], ['lk', '🔗', 'روابط للمشاركة'], ['gr', '🎓', 'المتخرجين'],
-  ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'], ['trn', '🎓', 'التدريب (للأمناء)'], ['tk', '📋', 'تاسكات الخدام'], ['fn', '💸', 'غرامات الخدام'], ['pm', '🔐', 'صلاحيات الخدام'], ['tsk', '📥', 'تسليم تاسكات'],
+  ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'], ['trn', '🎓', 'التدريب (للأمناء)'], ['tk', '📋', 'تاسكات الخدام'], ['fn', '💸', 'غرامات الخدام'], ['pm', '🔐', 'صلاحيات الخدام'], ['tsk', '📥', 'تسليم تاسكات'], ['pw', '🔑', 'كلمات سر الصفحات'],
 ]
 // أقسام للأمناء فقط (السيرفر يرفض الخدام فيها أيضاً)
 const AMIN_ONLY = ['stf', 'sv', 'trn', 'tk', 'pm', 'cd', 'vs', 'stt', 'pnc']
 // الخادم المقبول: صفحات ممكن الأمين يفتحها له (fn بتتطبق على السيرفر كمان). الباقي للأمين بس دايماً.
 const PM_WARN = { stf: ' ⚠️ يقدر يضيف أمناء', pm: ' ⚠️ يقدر يدي نفسه أي صلاحية' }
-const PM_TABS = TABS.map((x) => ({ id: x[0], em: x[1], label: x[2] + (PM_WARN[x[0]] || ''), def: x[0] !== 'fn' && !AMIN_ONLY.includes(x[0]) }))
+const PM_TABS = TABS.filter((x) => x[0] !== 'pw').map((x) => ({ id: x[0], em: x[1], label: x[2] + (PM_WARN[x[0]] || ''), def: x[0] !== 'fn' && !AMIN_ONLY.includes(x[0]) }))
 const PermsPage = () => <PermsTab tabs={PM_TABS} />
+const PwPage = () => <PagePasswords tabs={TABS.filter((x) => x[0] !== 'pw').map((x) => ({ id: x[0], em: x[1], label: x[2] }))} />
 
 
 export function AdminPanel({ onBack }) {
@@ -257,11 +259,12 @@ export function AdminPanel({ onBack }) {
   // الأمين يدخل كل حاجة. الخادم: لو الأمين حدد له صفحات يدخل اللي اتحددت بس، ولو لسه ما حددش يدخل الصفحات العادية.
   const allowed = (id) => {
     if (amin === true) return true
+    if (id === 'pw') return false
     if (id === 'fn' || AMIN_ONLY.includes(id)) return Array.isArray(perm?.tabs) && perm.tabs.includes(id)
     return Array.isArray(perm?.tabs) ? perm.tabs.includes(id) : true
   }
   const cur = shown.find((x) => x[0] === tab && allowed(x[0]))
-  const Comp = tab && cur ? (tab === 'pm' ? PermsPage : ADMIN_TABS[tab]) : null
+  const Comp = tab && cur ? (tab === 'pm' ? PermsPage : tab === 'pw' ? PwPage : ADMIN_TABS[tab]) : null
   const url = adminPanelUrl()
 
   return (
@@ -277,7 +280,7 @@ export function AdminPanel({ onBack }) {
           ))}
         </div>
       )}
-      {tab && (Comp ? <Comp go={openTab} /> : (
+      {tab && (Comp ? (tab === 'pw' ? <Comp go={openTab} /> : <PageGate tab={tab}><Comp go={openTab} /></PageGate>) : (
         <div className="card stack gap12" style={{ padding: 16 }}>
           <p className="small muted" style={{ margin: 0 }}>هذا القسم قيد النقل إلى التطبيق. يمكنك إدارته من اللوحة القديمة حالياً.</p>
           {url && <a className="btn btn-p btn-sm" href={url} target="_blank" rel="noopener noreferrer">افتح اللوحة القديمة</a>}

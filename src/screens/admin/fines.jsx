@@ -5,7 +5,7 @@ import { Btn, Modal, Tag, ask } from './kit.jsx'
 const MSG = {
   bad_pass: 'كلمة السر غير صحيحة',
   locked: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
-  closed: 'لم تُحدد كلمة سر الغرامات بعد.',
+  closed: 'لم تُحدد كلمة سر للغرامات بعد. الأمين يحددها من لوحة الأمين > كلمات سر الصفحات.',
   forbidden: 'هذا القسم للأمناء فقط',
   bad_amount: 'المبلغ غير صحيح',
   bad_reason: 'اكتب سبب الغرامة',
@@ -88,20 +88,6 @@ export function FinesTab() {
     if (r !== 'ok') return setMsg(MSG[r] || 'تعذر الفتح')
     setPass(pw); setPw('')
   }
-  const firstSet = async (e) => {
-    e.preventDefault()
-    if (np.trim().length < 6) return setMsg('كلمة السر 6 أحرف على الأقل')
-    const { data: r } = await supabase.rpc('fines_set_pass', { p_old: '', p_new: np.trim() })
-    if (r !== 'ok') return setMsg(MSG[r] || 'تعذر الحفظ')
-    setHas(true); setNp(''); setMsg('تم حفظ كلمة سر الغرامات. اكتبها لتفتح الصفحة.')
-  }
-  const changePass = async (e) => {
-    e.preventDefault()
-    if (!(await ask('تغيير كلمة سر الغرامات؟'))) return
-    const { data: r } = await supabase.rpc('fines_set_pass', { p_old: pass, p_new: np.trim() })
-    if (r !== 'ok') { lock(r); return window.alert(MSG[r] || 'تعذر الحفظ') }
-    setNp(''); setPass(null); window.alert('تم تغيير كلمة السر. اكتب الجديدة لتفتح الصفحة.')
-  }
   const act = async (fn, args, okMsg) => {
     const { data: r, error } = await supabase.rpc(fn, { p_pass: pass, ...args })
     if (error || r !== 'ok') { lock(r); return window.alert(MSG[r] || 'تعذر التنفيذ') }
@@ -123,13 +109,10 @@ export function FinesTab() {
   if (has === null) return <p className="small muted">بيحمّل...</p>
   if (!has) {
     return (
-      <form onSubmit={firstSet} className="card stack gap8" style={{ padding: 14 }}>
-        <b>حدد كلمة سر الغرامات</b>
-        <p className="small muted" style={{ margin: 0 }}>كلمة سر مستقلة عن التدريب وطلبات الخدام. تُحفظ مشفرة ولا تُعرض بعد كده.</p>
-        <input className="input" type="password" dir="ltr" autoComplete="new-password" value={np} onChange={(e) => setNp(e.target.value)} placeholder="كلمة السر (6 أحرف على الأقل)" />
-        {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-        <button className="btn btn-p btn-sm" type="submit">حفظ</button>
-      </form>
+      <div className="card stack gap8" style={{ padding: 14 }}>
+        <b>الغرامات مقفولة لحد تحديد كلمة سر</b>
+        <p className="small muted" style={{ margin: 0 }}>حدد كلمة سر الغرامات من لوحة الأمين &gt; كلمات سر الصفحات.</p>
+      </div>
     )
   }
   if (pass === null) {
@@ -181,13 +164,6 @@ export function FinesTab() {
         </div>
       ))}
       {dlg && <FineForm fine={dlg.id ? dlg : null} servants={data?.servants || []} pass={pass} onDone={() => load(pass)} onClose={() => setDlg(null)} bad={() => setPass(null)} />}
-      <form onSubmit={changePass} className="card stack gap8" style={{ padding: 14 }}>
-        <b>تغيير كلمة سر الغرامات</b>
-        <div className="row gap8">
-          <input className="input" type="password" dir="ltr" autoComplete="new-password" value={np} onChange={(e) => setNp(e.target.value)} placeholder="الكلمة الجديدة" />
-          <button className="btn btn-p btn-sm" style={{ flex: 'none' }} disabled={np.trim().length < 6}>حفظ</button>
-        </div>
-      </form>
     </div>
   )
 }
