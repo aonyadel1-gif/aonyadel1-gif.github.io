@@ -257,7 +257,7 @@ export function AdminPanel({ onBack }) {
   // الأمين يدخل كل حاجة. الخادم: لو الأمين حدد له صفحات يدخل اللي اتحددت بس، ولو لسه ما حددش يدخل الصفحات العادية.
   const allowed = (id) => {
     if (amin === true) return true
-    if (id === 'fn' || AMIN_ONLY.includes(id)) return Array.isArray(perm?.tabs) && perm.tabs.includes('fn')
+    if (id === 'fn' || AMIN_ONLY.includes(id)) return Array.isArray(perm?.tabs) && perm.tabs.includes(id)
     return Array.isArray(perm?.tabs) ? perm.tabs.includes(id) : true
   }
   const cur = shown.find((x) => x[0] === tab && allowed(x[0]))
