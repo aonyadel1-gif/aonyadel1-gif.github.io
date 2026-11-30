@@ -138,7 +138,7 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
   return (
     <>
       <div className="sheet-back" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-label={r.title} style={{ maxHeight: '88%', overflowY: 'auto' }}>
+      <div className="sheet" role="dialog" aria-label={r.title} style={{ maxHeight: '88%', overflowY: 'auto', paddingBottom: 110 }}>
         <div className="sheet-grip" />
         <p className="eyebrow" style={{ margin: 0 }}>{[secLabel, r.sub === 'qbank' ? 'بنك أسئلة' : r.sub === 'summary' ? 'ملخص' : ''].filter(Boolean).join(' · ')}</p>
         <h2 className="h3" style={{ margin: '4px 0 6px', fontSize: 19 }}>{r.title}</h2>
