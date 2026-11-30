@@ -925,3 +925,5 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 /* زرار تحديث صغير في كل صفحة */
 .ava-refresh{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));inset-inline-end:8px;z-index:40;width:28px;height:28px;border-radius:50%;border:1px solid var(--line,#e7dfcf);background:var(--card,#fff);color:var(--ink,#444);font-size:16px;line-height:1;opacity:.5;padding:0;display:flex;align-items:center;justify-content:center}
 .ava-refresh:active{opacity:1;transform:rotate(180deg)}
+.ava-refresh.on-home{inset-inline-end:auto;inset-inline-start:10px;top:calc(10px + env(safe-area-inset-top,0px));width:32px;height:32px;opacity:.85;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:17px}
+.ava-refresh.on-home:active{opacity:1;transform:rotate(180deg) scale(.95)}

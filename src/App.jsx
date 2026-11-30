@@ -355,7 +355,7 @@ function AppInner() {
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </div>
 
-      <button type="button" className="ava-refresh" aria-label="تحديث" title="تحديث" onClick={() => {
+      <button type="button" className={`ava-refresh${tab === 'home' && !current && !sheet ? ' on-home' : ''}`} aria-label="تحديث" title="تحديث" onClick={() => {
         try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], mtab: window.__avaTab && window.__avaTab !== 'home' ? window.__avaTab : null, tab: (window.history.state || {}).adm || null, ts: Date.now() })) } catch { /* ignore */ }
         window.location.reload()
       }}>⟳</button>
