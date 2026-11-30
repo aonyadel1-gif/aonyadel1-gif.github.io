@@ -186,18 +186,22 @@ function MemberQuotes() {
   )
 }
 
-export function BirthdayPosters({ onNotify }) {
-  const { t, S } = useStore()
+// بوسترات اليوم: بتاعة اللي الأمين سمح لهم + بوستر العضو نفسه (بس بتاعه)
+export function useBdPosters() {
+  const { S } = useStore()
   const [rows, setRows] = useState([])
   useEffect(() => {
     if (S.hide_bday === '1' || !isConfigured) return
     let alive = true
     ;(async () => {
       try {
-        const { data, error } = await supabase.rpc('my_birthday_posters')
-        if (error || !data?.length || !alive) return
+        const all = []
+        for (const fn of ['my_birthday_posters', 'my_own_birthday_poster']) {
+          const { data, error } = await supabase.rpc(fn)
+          if (!error && data?.length) for (const x of data) if (x.photo_path && !all.some((y) => y.photo_path === x.photo_path)) all.push(x)
+        }
         const withUrls = []
-        for (const rw of data.filter((x) => x.photo_path)) {
+        for (const rw of all) {
           const { data: s, error: se } = await supabase.storage.from('birthday-private').createSignedUrl(rw.photo_path, 300)
           if (!se && s?.signedUrl) withUrls.push({ ...rw, url: s.signedUrl })
         }
@@ -210,48 +214,81 @@ export function BirthdayPosters({ onNotify }) {
       alive = false
     }
   }, [S.hide_bday])
-  if (!rows.length) return null
-  const bpW = Math.min(100, Math.max(30, Number(S.bp_scale) || 70))
-  const bpX = Math.min(40, Math.max(-40, Number(S.bp_x) || 0))
-  const share = async (rw) => {
-    const msg = bdMsg(rw.gender, t)
-    const name = (rw.full_name || '').trim()
-    try {
-      const blob = await (await fetch(rw.url)).blob()
-      const file = new File([blob], 'birthday-' + name + '.png', { type: 'image/png' })
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: '🎂 ' + t('كل سنة') + ' ' + name, text: msg })
-        return
-      }
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = 'birthday-' + name + '.png'
-      a.click()
-      try {
-        await navigator.clipboard.writeText(msg)
-        onNotify?.(t('posterSavedCopied'))
-      } catch {
-        onNotify?.(t('posterSaved'))
-      }
-    } catch {
-      /* المستخدم لغى المشاركة */
+  return rows
+}
+
+function BdImg({ rw, t, style }) {
+  return (
+    <div style={{ position: 'relative' }}>
+      <img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', ...style }} />
+      <span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,.55)', textShadow: '0 1px 4px rgba(0,0,0,.6)', fontWeight: 800, fontSize: 22, transform: 'rotate(-24deg)', letterSpacing: 1 }}>أسرة آڤا مينا</span>
+    </div>
+  )
+}
+
+async function shareBdPoster(rw, t, onNotify) {
+  const msg = bdMsg(rw.gender, t)
+  const name = (rw.full_name || '').trim()
+  try {
+    const blob = await (await fetch(rw.url)).blob()
+    const file = new File([blob], 'birthday-' + name + '.png', { type: 'image/png' })
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: '🎂 ' + t('كل سنة') + ' ' + name, text: msg })
+      return
     }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'birthday-' + name + '.png'
+    a.click()
+    try {
+      await navigator.clipboard.writeText(msg)
+      onNotify?.(t('posterSavedCopied'))
+    } catch {
+      onNotify?.(t('posterSaved'))
+    }
+  } catch {
+    /* المستخدم لغى المشاركة */
   }
+}
+
+// تفاصيل بوستر واحد (الصورة + الرسالة + مشاركة)
+export function BdPosterDetail({ rw, onNotify, width = 100 }) {
+  const { t } = useStore()
+  return (
+    <div style={{ width: width + '%', marginInline: 'auto' }}>
+      <BdImg rw={rw} t={t} />
+      <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
+      <button type="button" className="btn btn-gold btn-sm" onClick={() => shareBdPoster(rw, t, onNotify)}>
+        📤 {t('posterShare')}
+      </button>
+    </div>
+  )
+}
+
+// الرئيسية: مصغّرات جنب بعض، والضغط على واحد بيفتحه كبير
+export function BirthdayPosters({ onNotify }) {
+  const { t } = useStore()
+  const rows = useBdPosters()
+  const [open, setOpen] = useState(null)
+  if (!rows.length) return null
   return (
     <section style={{ marginTop: 18 }}>
       <p className="eyebrow" style={{ margin: '0 0 8px' }}>{t('posterTitle')}</p>
-      <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))' }}>
         {rows.map((rw, i) => (
-          <div key={i} className="card" style={{ padding: 10, width: bpW + '%', marginInline: 'auto', transform: `translateX(${bpX}%)` }}>
-            <div style={{ position: 'relative' }}><img src={rw.url} alt={t('بوستر عيد ميلاد') + ' ' + rw.full_name} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} /><span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,.55)', textShadow: '0 1px 4px rgba(0,0,0,.6)', fontWeight: 800, fontSize: 22, transform: 'rotate(-24deg)', letterSpacing: 1 }}>أسرة آڤا مينا</span></div>
-            <b style={{ display: 'block', marginTop: 8 }}>🎂 {rw.full_name}</b>
-            <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
-            <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
-              📤 {t('posterShare')}
-            </button>
-          </div>
+          <button type="button" key={i} className="card" onClick={() => setOpen(open === i ? null : i)} style={{ padding: 4, textAlign: 'center', border: open === i ? '1px solid var(--gold)' : undefined }} aria-label={t('بوستر عيد ميلاد') + ' ' + rw.full_name}>
+            <img src={rw.url} alt="" loading="lazy" draggable={false} style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: 8, display: 'block' }} />
+            <span className="small" style={{ display: 'block', marginTop: 4, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(rw.full_name || '').split(' ')[0]}</span>
+          </button>
         ))}
       </div>
+      {open != null && rows[open] && (
+        <div className="card" style={{ padding: 10, marginTop: 10 }}>
+          <b style={{ display: 'block', marginBottom: 8 }}>🎂 {rows[open].full_name}</b>
+          <BdPosterDetail rw={rows[open]} onNotify={onNotify} width={80} />
+          <button type="button" className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => setOpen(null)}>{t('إغلاق')}</button>
+        </div>
+      )}
     </section>
   )
 }
