@@ -399,7 +399,7 @@ export function LinksTab() {
       <p className="small muted" style={{ margin: 0 }}>انسخ الرابط أو ابعته مباشرة على الواتساب.</p>
       <div className="card stack gap8" style={{ padding: 12, textAlign: 'center' }}>
         <b>📲 باركود ورابط تثبيت التطبيق</b>
-        <p className="small muted" style={{ margin: 0 }}>للأندرويد والآيفون. بعد التثبيت نفس الرابط يفتح التطبيق.</p>
+        <p className="small muted" style={{ margin: 0 }}>للأندرويد والآيفون. الصفحة فيها كمان دليل كامل خطوة بخطوة: التثبيت، التسجيل، الاستخدام، وحل المشاكل.</p>
         <img src={base + 'install-poster.png'} alt="باركود التثبيت" style={{ width: '100%', maxWidth: 320, margin: '0 auto', borderRadius: 14 }} />
         <div dir="ltr" className="small muted" style={{ overflowWrap: 'anywhere' }}>{base + 'install.html'}</div>
         <div className="row gap8" style={{ justifyContent: 'center' }}>

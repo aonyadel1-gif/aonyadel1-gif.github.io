@@ -24,6 +24,16 @@ ol{margin:8px 0 0;padding-inline-start:22px;line-height:2}
 .ok{color:#8be9b0;font-weight:700}
 .ic{display:inline-block;border:1px solid #fff6;border-radius:6px;padding:0 6px;margin:0 2px}
 small{color:#9aa3c7}
+
+.step{display:flex;gap:12px;align-items:flex-start;text-align:right}
+.num{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#e7c66b,#c99a2e);color:#201a08;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:17px}
+.step h3{margin:2px 0 6px;font-size:18px}
+.step ul,.step ol{margin:6px 0 0;padding-inline-start:20px;line-height:1.95;color:#dfe3f5}
+.step li b{color:#fff}
+h2.sec{font-size:20px;margin:30px 0 4px;color:#e7c66b}
+.tip{background:#e7c66b1a;border:1px solid #e7c66b44;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:14px;color:#f1e3b4;line-height:1.8}
+.toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 0}
+.toc a{color:#fff;text-decoration:none;font-size:13px;background:#ffffff14;border:1px solid #ffffff2a;border-radius:20px;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -31,6 +41,8 @@ small{color:#9aa3c7}
 <img class="logo" src="/logo-192.png" alt="" />
 <h1>أسرة آڤا مينا</h1>
 <p id="lead">ثبّت التطبيق على موبايلك في ثواني، ببلاش.</p>
+<div class="toc"><a href="#s1">١ التثبيت</a><a href="#s2">٢ فتح التطبيق</a><a href="#s3">٣ التسجيل</a><a href="#s4">٤ الاستخدام</a><a href="#s5">٥ مشاكل وحلولها</a></div>
+<h2 class="sec" id="s1">١ ثبّت التطبيق</h2>
 
 <div id="installed" class="card hide"><p class="ok">✓ التطبيق متثبّت عندك</p><p>دوس على الزرار يفتحه.</p><a class="btn" id="openApp" href="/">افتح التطبيق</a><small>لو فتح في المتصفح، افتحه من أيقونة التطبيق على الشاشة الرئيسية.</small></div>
 
@@ -41,6 +53,28 @@ small{color:#9aa3c7}
 <div id="other" class="card hide"><p>افتح الرابط ده من موبايلك (Chrome على أندرويد أو Safari على آيفون) عشان تثبّت التطبيق.</p></div>
 
 <a class="btn alt" href="/">أو افتح التطبيق من المتصفح</a>
+<h2 class="sec" id="s2">٢ افتح التطبيق</h2>
+<div class="card step"><div class="num">٢</div><div><h3>من أيقونة آڤا مينا</h3><ul><li>بعد التثبيت هتلاقي أيقونة <b>آڤا مينا</b> على الشاشة الرئيسية لموبايلك.</li><li>افتحها كأي تطبيق. مش محتاج تفتح المتصفح ولا الرابط تاني.</li><li>أول ما تفتحه افتحه <b>مرتين</b> لو لسه نازل له تحديث جديد.</li></ul></div></div>
+
+<h2 class="sec" id="s3">٣ سجّل دخولك</h2>
+<div class="card step"><div class="num">٣</div><div><h3>أول مرة؟</h3><ol><li>دوس <b>لم تسجل بعد؟ سجّل الآن</b>.</li><li>اكتب <b>اسمك بالكامل</b> و<b>رقم موبايلك</b> وكمّل باقي البيانات.</li><li>اقرأ القواعد لآخرها ووافق عليها.</li><li>ابعت الطلب، وبعدين <b>استنى موافقة أمين الأسرة</b>. هتلاقي "طلبك قيد المراجعة".</li><li>أول ما يوافق، افتح التطبيق وادخل بنفس الاسم والرقم.</li></ol></div></div>
+<div class="card step"><div class="num">✓</div><div><h3>مسجّل قبل كده؟</h3><ul><li>اكتب اسمك ورقم موبايلك زي ما سجّلتهم، ودوس <b>دخول</b>.</li></ul><div class="tip">لازم نفس الاسم ونفس الرقم اللي سجّلت بيهم.</div></div></div>
+
+<h2 class="sec" id="s4">٤ إزاي تستخدم التطبيق</h2>
+<div class="card step"><div class="num">🏠</div><div><h3>الرئيسية</h3><ul><li><b>آية اليوم</b> و<b>قصة القديس</b> و<b>الفعاليات</b> القادمة.</li></ul></div></div>
+<div class="card step"><div class="num">🏆</div><div><h3>سؤال اليوم</h3><ul><li>تحت في الشريط، دوس <b>سؤال اليوم</b> وجاوب. كل إجابة صح بتجيب نقط.</li></ul></div></div>
+<div class="card step"><div class="num">📚</div><div><h3>المكتبة</h3><ul><li>كتب وملخصات وترانيم وفيديوهات، مقسّمة أقسام.</li><li>دوس على أي حاجة تفتحها. الترنيمة <b>تسمعها</b> والملف <b>تقراه</b>.</li><li>♡ للمفضلة، و"بعدين" عشان تكمّل في وقت تاني.</li><li>"تحميل بدون نت" بيخليك تفتحه من غير إنترنت.</li></ul></div></div>
+<div class="card step"><div class="num">⋯</div><div><h3>المزيد</h3><ul><li>الفعاليات، أعياد الميلاد، الصلوات، النماذج، المسابقات، البحث، حسابي، وتواصل معنا.</li></ul></div></div>
+<div class="card step"><div class="num">📝</div><div><h3>للخدام: التاسكات والتدريب</h3><ul><li>من <b>المزيد</b> ← <b>لوحة الأمين</b> ← <b>التاسكات</b> (أو التدريب).</li><li>اختار التاسك، دوس <b>اختيار الملفات</b>، واختار ملفك.</li><li><b>استنى</b> لحد ما النسبة توصل 100% ويظهر "تم رفع الملف ✓".</li><li>دوس <b>سلّم التاسك</b>. هيظهر لك "سلّمت" ووقت التسليم.</li></ul><div class="tip">لو عدّل التاسك قبل الميعاد، دوس "تعديل التسليم".</div></div></div>
+<div class="card step"><div class="num">🔔</div><div><h3>فعّل الإشعارات</h3><ul><li>افتح <b>حسابي</b> (من المزيد) ودوس <b>فعّل الإشعارات اليومية</b>.</li><li>اضغط <b>سماح</b> لما الموبايل يسأل.</li><li>هتوصلك آية اليوم وسؤال اليوم.</li></ul><div class="tip">على الآيفون الإشعارات بتشتغل بس لو فتحت التطبيق من <b>أيقونته على الشاشة الرئيسية</b>، مش من Safari.</div></div></div>
+
+<h2 class="sec" id="s5">٥ لو حصلت مشكلة</h2>
+<div class="card step"><div class="num">⟳</div><div><h3>الصفحة مش بتتحدّث أو شكلها قديم</h3><ul><li>دوس زرار <b>⟳</b> الصغير في الركن فوق على الشمال. بيحدّث الصفحة ويرجّعك لنفس المكان.</li><li>لسه؟ اقفل التطبيق خالص وافتحه مرتين.</li></ul></div></div>
+<div class="card step"><div class="num">⬆</div><div><h3>رفع الملف مش بيكمل</h3><ul><li>استنى النسبة توصل 100% قبل ما تسلّم.</li><li>الملف الأصغر من 5 ميجا أسرع وأضمن.</li><li>لو الصفحة رجعتك للقائمة بعد اختيار الملف، افتح الصفحة تاني وجرّب. التطبيق بيحاول يرجّعلك الملف لوحده.</li><li>تأكد إن النت شغال.</li></ul></div></div>
+<div class="card step"><div class="num">🔕</div><div><h3>الإشعارات مش بتوصل</h3><ul><li>تأكد إنك فعّلتها من <b>حسابي</b>.</li><li>افتح إعدادات الموبايل ← الإشعارات ← آڤا مينا، واسمح بيها.</li><li>على الآيفون: لازم يكون التطبيق متثبّت على الشاشة الرئيسية.</li></ul></div></div>
+<div class="card step"><div class="num">❓</div><div><h3>محتاج مساعدة؟</h3><ul><li>من <b>المزيد</b> ← <b>تواصل معنا</b> وابعت رسالتك لأمين الأسرة.</li></ul></div></div>
+<p style="margin-top:22px"><small>أسرة آڤا مينا · علوم مالية وإدارية · سوهاج</small></p>
+
 </main>
 <script>
 (function(){
