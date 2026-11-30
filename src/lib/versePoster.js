@@ -52,9 +52,12 @@ function loadImg(src) {
 async function paintMina(x, text, ref, logo, bgImg) {
   const W = 1080
   const H = 1350
-  // الخلفية: صورة القديس مينا كاملة من غير تعتيم
+  x.direction = 'rtl'
+  x.textAlign = 'center'
   if (bgImg) {
-    x.drawImage(bgImg, 0, 0, W, H)
+    // صورة القديس بنسبتها الصح (من غير تمطيط)، ومثبتة من فوق علشان الوش يفضل ظاهر
+    const sc = Math.max(W / bgImg.width, H / bgImg.height)
+    x.drawImage(bgImg, (W - bgImg.width * sc) / 2, 0, bgImg.width * sc, bgImg.height * sc)
   } else {
     const g = x.createLinearGradient(0, 0, W, H)
     g.addColorStop(0, '#0e1120')
@@ -62,94 +65,98 @@ async function paintMina(x, text, ref, logo, bgImg) {
     x.fillStyle = g
     x.fillRect(0, 0, W, H)
   }
-  // صلبان خفيفة حوالين التصميم
-  x.fillStyle = 'rgba(200,169,106,0.10)'
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) cross(x, 90 + i * 180, 84 + j * 180, 24)
+  // تدرج غامق خفيف من تحت يربط الصورة بالصندوق
+  const fade = x.createLinearGradient(0, H * 0.45, 0, H)
+  fade.addColorStop(0, 'rgba(8,12,28,0)')
+  fade.addColorStop(1, 'rgba(8,12,28,0.55)')
+  x.fillStyle = fade
+  x.fillRect(0, H * 0.45, W, H * 0.55)
   // إطار دهبي مزدوج
-  x.strokeStyle = 'rgba(200,169,106,0.95)'
+  x.strokeStyle = 'rgba(212,176,106,0.95)'
   x.lineWidth = 3
   rr(x, 30, 30, W - 60, H - 60, 28)
   x.stroke()
-  x.strokeStyle = 'rgba(200,169,106,0.45)'
+  x.strokeStyle = 'rgba(212,176,106,0.45)'
   x.lineWidth = 1.5
-  rr(x, 52, 52, W - 104, H - 104, 22)
+  rr(x, 50, 50, W - 100, H - 100, 22)
   x.stroke()
-  // اللوجو: دايرة في الركن الشمال فوق بحلقة دهبية
+  // اللوجو: أعلى ومتحرك ناحية اليمين شوية
   if (logo) {
-    const cx = 158
-    const cy = 178
-    const r = 80
+    const cx = 212
+    const cy = 150
+    const r = 82
+    x.save()
+    x.shadowColor = 'rgba(0,0,0,0.45)'
+    x.shadowBlur = 18
+    x.beginPath()
+    x.arc(cx, cy, r + 4, 0, Math.PI * 2)
+    x.fillStyle = '#0d1226'
+    x.fill()
+    x.restore()
     x.save()
     x.beginPath()
     x.arc(cx, cy, r, 0, Math.PI * 2)
     x.clip()
     x.drawImage(logo, cx - r, cy - r, r * 2, r * 2)
     x.restore()
-    x.strokeStyle = '#c8a96a'
+    x.strokeStyle = '#d4b06a'
     x.lineWidth = 5
     x.beginPath()
-    x.arc(cx, cy, r, 0, Math.PI * 2)
-    x.stroke()
-    x.strokeStyle = 'rgba(200,169,106,0.5)'
-    x.lineWidth = 1.5
-    x.beginPath()
-    x.arc(cx, cy, r + 8, 0, Math.PI * 2)
+    x.arc(cx, cy, r + 2, 0, Math.PI * 2)
     x.stroke()
   }
-  // كارت الآية: مستطيل غامق شفاف في النص
-  const cardX = 90
-  const cardW = W - 180
-  const cardTop = Math.round(H * 0.32)
-  const cardBot = Math.round(H * 0.72)
-  x.fillStyle = 'rgba(13,18,38,0.88)'
-  rr(x, cardX, cardTop, cardW, cardBot - cardTop, 26)
+  // الصندوق الغامق: كل حاجة جواه (الآية والمرجع والاسم)
+  const bx = 80
+  const bw = W - 160
+  const bt = 735
+  const bb = 1272
+  const bg = x.createLinearGradient(0, bt, 0, bb)
+  bg.addColorStop(0, 'rgba(14,20,44,0.93)')
+  bg.addColorStop(1, 'rgba(8,12,30,0.96)')
+  x.fillStyle = bg
+  rr(x, bx, bt, bw, bb - bt, 30)
   x.fill()
-  x.strokeStyle = 'rgba(200,169,106,0.35)'
-  x.lineWidth = 1.5
-  rr(x, cardX, cardTop, cardW, cardBot - cardTop, 26)
+  x.strokeStyle = 'rgba(212,176,106,0.6)'
+  x.lineWidth = 2
+  rr(x, bx, bt, bw, bb - bt, 30)
   x.stroke()
-  x.textAlign = 'center'
-  // العنوان
-  let y = cardTop + 64
-  x.fillStyle = '#c8a96a'
-  x.font = '700 46px Amiri, serif'
-  x.fillText('آية اليوم', W / 2, y)
-  // خط تحت العنوان وصليب صغير في نصه
-  y += 34
-  x.fillRect(W / 2 - 195, y - 1, 160, 2)
-  x.fillRect(W / 2 + 35, y - 1, 160, 2)
-  x.font = '700 30px Amiri, serif'
-  x.fillText('†', W / 2, y + 8)
-  // الآية والمرجع بلوك واحد بيتوسّط رأسياً جوه الكارت
-  x.fillStyle = '#f5f3ee'
-  x.font = '700 60px Amiri, serif'
-  const lines = wrap(x, text, cardW - 110)
-  const lh = 96
-  const blockH = lines.length * lh + 96 // الآية + فراغ + سطر المرجع
-  let ty = y + 46 + Math.max(0, (cardBot - (y + 46) - blockH) / 2) + lh * 0.78
-  const refY = ty + lines.length * lh + 20
-  for (const ln of lines) {
-    x.fillText(ln, W / 2, ty)
-    ty += lh
+  // عنوان
+  x.fillStyle = '#d4b06a'
+  x.font = '700 38px Amiri, serif'
+  x.fillText('آية اليوم', W / 2, bt + 58)
+  divider(x, W / 2, bt + 84, 130, 'rgba(212,176,106,0.8)')
+  // الآية: بتتظبط تلقائيا بين العنوان والمرجع
+  const areaTop = bt + 104
+  const areaBot = bb - 162
+  const f = fit(x, text, bw - 110, areaBot - areaTop, 62, 32)
+  const blockH = f.lines.length * f.lh
+  let y = areaTop + Math.max(0, (areaBot - areaTop - blockH) / 2) + f.lh * 0.74
+  x.font = `700 ${f.fs}px Amiri, serif`
+  x.fillStyle = '#f7f3ea'
+  for (const ln of f.lines) {
+    x.fillText(ln, W / 2, y)
+    y += f.lh
   }
-  // المرجع دهبي تحت الآية على طول
-  x.fillStyle = '#c8a96a'
-  x.font = '700 44px Amiri, serif'
-  x.fillText(ref, W / 2, refY)
-  // صليب صغير تحت الكارت
-  x.font = '700 42px Amiri, serif'
-  x.fillText('†', W / 2, cardBot + 78)
-  // الفوتر: الاسم إنجليزي أبيض وتحته عربي دهبي
-  x.fillStyle = '#f5f3ee'
-  x.font = '600 62px "Cormorant Garamond", serif'
+  // المرجع في كبسولة جوا الصندوق
+  const ry = bb - 112
+  x.font = '700 38px Amiri, serif'
+  const rw = x.measureText(ref).width + 70
+  x.fillStyle = 'rgba(212,176,106,0.14)'
+  rr(x, W / 2 - rw / 2, ry - 40, rw, 62, 31)
+  x.fill()
+  x.strokeStyle = '#d4b06a'
+  x.lineWidth = 1.5
+  rr(x, W / 2 - rw / 2, ry - 40, rw, 62, 31)
+  x.stroke()
+  x.fillStyle = '#d4b06a'
+  x.fillText(ref, W / 2, ry + 3)
+  // الاسم في آخر الصندوق
+  x.fillStyle = '#f7f3ea'
   x.direction = 'ltr'
-  x.fillText('Ava Mina Family', W / 2, H - 168)
-  x.font = '700 40px Amiri, serif'
-  x.fillStyle = '#c8a96a'
+  x.font = '600 34px "Cormorant Garamond", Amiri, serif'
+  x.fillText('Ava Mina Family', W / 2 + 0, bb - 42)
   x.direction = 'rtl'
-  x.fillText('أسرة آڤا مينا • سوهاج', W / 2, H - 106)
 }
-
 export const POSTER_STYLES = [
   ['night', 'ليل'],
   ['gold', 'ذهب'],
@@ -226,15 +233,15 @@ function corner(x, px, py, sx, sy, color) {
 }
 
 // بيحسب أكبر حجم خط يخلّي الآية كلها تدخل في الارتفاع المتاح (للآيات الطويلة)
-function fit(x, text, maxW, maxH) {
-  for (let fs = 76; fs >= 34; fs -= 2) {
+function fit(x, text, maxW, maxH, max = 76, min = 34) {
+  for (let fs = max; fs >= min; fs -= 2) {
     x.font = `700 ${fs}px Amiri, serif`
     const lh = Math.round(fs * 1.62)
     const lines = wrap(x, text, maxW)
     if (lines.length * lh <= maxH) return { fs, lh, lines }
   }
-  x.font = '700 34px Amiri, serif'
-  return { fs: 34, lh: 55, lines: wrap(x, text, maxW) }
+  x.font = `700 ${min}px Amiri, serif`
+  return { fs: min, lh: Math.round(min * 1.62), lines: wrap(x, text, maxW) }
 }
 
 function paintModern(x, text, ref, logo, st) {

@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
-import { FormDialog, Item, Btn, Tag, ask, rmImg, dt } from './kit.jsx'
+import { FormDialog, Item, Btn, Tag, ask, rmImg, dt, Modal } from './kit.jsx'
 
 const KINDS = [['file', 'ملف (PDF / مستند)'], ['link', 'رابط'], ['video', 'فيديو'], ['audio', 'صوت']]
-const SUBS = [['', 'بدون'], ['summary', 'ملخص'], ['qbank', 'بنك أسئلة']]
 const AUD = [['all', 'للكل'], ['members', 'للأعضاء فقط'], ['servants', 'للخدام فقط']]
 const KLAB = Object.fromEntries(KINDS)
-const SLAB = Object.fromEntries(SUBS)
 
 function audioDur(file) {
   return new Promise((res) => {
@@ -20,7 +18,58 @@ function audioDur(file) {
   })
 }
 
-function Items({ secs }) {
+
+async function move(list, table, keyCol, i, d, reload) {
+  const a = [...list]
+  const j = i + d
+  if (j < 0 || j >= a.length) return
+  ;[a[i], a[j]] = [a[j], a[i]]
+  await Promise.all(a.map((x, n) => supabase.from(table).update({ sort: (n + 1) * 10 }).eq(keyCol, x[keyCol])))
+  reload()
+}
+
+function SubsModal({ sec, subs, reload, onClose }) {
+  const mine = subs.filter((x) => x.section_key === sec.key)
+  const [dlg, setDlg] = useState(null)
+  const [counts, setCounts] = useState({})
+  useEffect(() => {
+    supabase.from('resource_items').select('sub').eq('section_key', sec.key).limit(5000).then((r) => {
+      const c = {}; (r.data || []).forEach((x) => { c[x.sub] = (c[x.sub] || 0) + 1 }); setCounts(c)
+    })
+  }, [sec.key, subs])
+  const fields = [{ name: 'label', label: 'اسم القسم الفرعي', required: true }, { name: 'label_en', label: 'الاسم بالإنجليزي (اختياري)' }, { name: 'hidden', label: 'إخفاء', type: 'checkbox', hint: 'مخفي عن الأعضاء' }]
+  return (
+    <Modal title={`أقسام ${sec.label}`} onClose={onClose}>
+      <div className="stack gap12">
+        <p className="small muted" style={{ margin: 0 }}>الأقسام الفرعية بتظهر كتبويبات جوا القسم (زي ملخصات وبنوك أسئلة). تقدر تضيف وتسمي وترتب وتخفي.</p>
+        <Btn kind="p" onClick={() => setDlg({})}>＋ قسم فرعي جديد</Btn>
+        {mine.length === 0 && <p className="small muted">مفيش أقسام فرعية. المحتوى بيظهر مباشرة.</p>}
+        {mine.map((x, i) => (
+          <Item key={x.id} title={x.label} tag={x.hidden ? <Tag>مخفي</Tag> : null} sub={`${counts[x.key] || 0} عنصر`}
+            actions={<>
+              <Btn onClick={() => move(mine, 'lib_subs', 'id', i, -1, reload)} disabled={i === 0}>↑</Btn>
+              <Btn onClick={() => move(mine, 'lib_subs', 'id', i, 1, reload)} disabled={i === mine.length - 1}>↓</Btn>
+              <Btn onClick={() => setDlg(x)}>تسمية</Btn>
+              <Btn onClick={async () => { await supabase.from('lib_subs').update({ hidden: !x.hidden }).eq('id', x.id); reload() }}>{x.hidden ? 'إظهار' : 'إخفاء'}</Btn>
+              {!counts[x.key] && <Btn onClick={async () => { if (!(await ask('حذف القسم الفرعي؟'))) return; await supabase.from('lib_subs').delete().eq('id', x.id); reload() }}>حذف</Btn>}
+            </>} />
+        ))}
+      </div>
+      {dlg && (
+        <FormDialog title={dlg.id ? 'تعديل قسم فرعي' : 'قسم فرعي جديد'} fields={fields} initial={dlg.id ? dlg : {}} onClose={() => setDlg(null)}
+          onSave={async (v) => {
+            const row = { label: v.label.trim(), label_en: (v.label_en || '').trim() || null, hidden: !!v.hidden }
+            const r = dlg.id ? await supabase.from('lib_subs').update(row).eq('id', dlg.id)
+              : await supabase.from('lib_subs').insert({ ...row, section_key: sec.key, key: 'u' + Date.now().toString(36), sort: (mine.length + 1) * 10 })
+            if (r.error) throw r.error
+            reload()
+          }} />
+      )}
+    </Modal>
+  )
+}
+
+function Items({ secs, subs }) {
   const [rows, setRows] = useState([])
   const [sec, setSec] = useState('')
   const [q, setQ] = useState('')
@@ -36,7 +85,7 @@ function Items({ secs }) {
 
   const fields = [
     { name: 'section_key', label: 'القسم', type: 'select', options: secs.map((s) => [s.key, s.label]), def: secs[0]?.key, required: true },
-    { name: 'sub', label: 'النوع (للفرق: ملخص أو بنك أسئلة)', type: 'select', options: SUBS },
+    { name: 'sub', label: 'القسم الفرعي (اختياري)', type: 'select', options: (v) => [['', 'بدون'], ...subs.filter((x) => x.section_key === v.section_key).map((x) => [x.key, x.label])] },
     { name: 'kind', label: 'نوع المحتوى', type: 'select', options: KINDS, def: 'file' },
     { name: 'title', label: 'العنوان', required: true },
     { name: 'title_en', label: 'العنوان بالإنجليزي (اختياري)' },
@@ -93,7 +142,7 @@ function Items({ secs }) {
       {shown.map((r) => (
         <Item key={r.id} title={r.title}
           tag={<>{r.hidden && <Tag>مخفي</Tag>} {r.audience !== 'all' && <Tag>{r.audience === 'servants' ? 'خدام' : 'أعضاء'}</Tag>}</>}
-          sub={[secBy[r.section_key]?.label, SLAB[r.sub], KLAB[r.kind], dt(r.created_at)].filter(Boolean).join(' · ')}
+          sub={[secBy[r.section_key]?.label, subs.find((x) => x.section_key === r.section_key && x.key === r.sub)?.label, KLAB[r.kind], dt(r.created_at)].filter(Boolean).join(' · ')}
           actions={<>
             <Btn onClick={() => setDlg(r)}>تعديل</Btn>
             <Btn onClick={async () => { const x = await supabase.from('resource_items').update({ hidden: !r.hidden }).eq('id', r.id); if (x.error) return setMsg(x.error.message); load() }}>{r.hidden ? 'إظهار' : 'إخفاء'}</Btn>
@@ -105,8 +154,9 @@ function Items({ secs }) {
   )
 }
 
-function Sections({ secs, reload }) {
+function Sections({ secs, subs, reload, reloadSubs }) {
   const [dlg, setDlg] = useState(null)
+  const [subDlg, setSubDlg] = useState(null)
   const [counts, setCounts] = useState({})
   useEffect(() => {
     supabase.from('resource_items').select('section_key').limit(5000).then((r) => {
@@ -117,31 +167,34 @@ function Sections({ secs, reload }) {
     { name: 'label', label: 'اسم القسم', required: true },
     { name: 'label_en', label: 'الاسم بالإنجليزي (اختياري)' },
     { name: 'icon', label: 'أيقونة (إيموجي أو رقم)' },
-    { name: 'grp', label: 'يتبع', type: 'select', options: [['', 'قسم رئيسي'], ['teams', 'الفرق (ملخصات وبنوك أسئلة)']] },
-    { name: 'sort', label: 'الترتيب (رقم أصغر = أول)', type: 'number', dir: 'ltr' },
+    { name: 'grp', label: 'مكانه', type: 'select', options: [['', 'قسم رئيسي في المكتبة'], ['teams', 'جوا الفرق']] },
     { name: 'hidden', label: 'إخفاء', type: 'checkbox', hint: 'مخفي عن الأعضاء' },
   ]
   return (
     <div className="stack gap12">
       <Btn kind="p" onClick={() => setDlg({})}>＋ قسم جديد</Btn>
-      {secs.map((s) => (
+      {secs.map((s) => { const gl = secs.filter((x) => (x.grp || '') === (s.grp || '')); const i = gl.indexOf(s); return (
         <Item key={s.key} title={`${s.icon || ''} ${s.label}`} tag={s.hidden ? <Tag>مخفي</Tag> : null}
-          sub={`${s.grp === 'teams' ? 'فرق · ' : ''}${counts[s.key] || 0} عنصر`}
+          sub={`${s.grp === 'teams' ? 'داخل الفرق · ' : 'قسم رئيسي · '}${counts[s.key] || 0} عنصر · ${subs.filter((x) => x.section_key === s.key).length} فرعي`}
           actions={<>
+            <Btn onClick={() => move(gl, 'lib_sections', 'key', i, -1, reload)} disabled={i === 0}>↑</Btn>
+            <Btn onClick={() => move(gl, 'lib_sections', 'key', i, 1, reload)} disabled={i === gl.length - 1}>↓</Btn>
+            <Btn onClick={() => setSubDlg(s)}>أقسام فرعية</Btn>
             <Btn onClick={() => setDlg(s)}>تعديل</Btn>
             <Btn onClick={async () => { await supabase.from('lib_sections').update({ hidden: !s.hidden }).eq('key', s.key); reload() }}>{s.hidden ? 'إظهار' : 'إخفاء'}</Btn>
             {!counts[s.key] && <Btn onClick={async () => { if (!(await ask('حذف القسم؟'))) return; await supabase.from('lib_sections').delete().eq('key', s.key); reload() }}>حذف</Btn>}
           </>} />
-      ))}
+      ) })}
       {dlg && (
-        <FormDialog title={dlg.key ? 'تعديل قسم' : 'قسم جديد'} fields={fields} initial={dlg.key ? { ...dlg, grp: dlg.grp || '', sort: dlg.sort ?? 100 } : { sort: 100 }} onClose={() => setDlg(null)}
+        <FormDialog title={dlg.key ? 'تعديل قسم' : 'قسم جديد'} fields={fields} initial={dlg.key ? { ...dlg, grp: dlg.grp || '' } : {}} onClose={() => setDlg(null)}
           onSave={async (v) => {
-            const row = { label: v.label.trim(), label_en: (v.label_en || '').trim() || null, icon: (v.icon || '').trim() || null, grp: v.grp || null, sort: +v.sort || 100, hidden: !!v.hidden }
-            const r = dlg.key ? await supabase.from('lib_sections').update(row).eq('key', dlg.key) : await supabase.from('lib_sections').insert({ ...row, key: 's' + Date.now().toString(36) })
+            const row = { label: v.label.trim(), label_en: (v.label_en || '').trim() || null, icon: (v.icon || '').trim() || null, grp: v.grp || null, hidden: !!v.hidden }
+            const r = dlg.key ? await supabase.from('lib_sections').update(row).eq('key', dlg.key) : await supabase.from('lib_sections').insert({ ...row, key: 's' + Date.now().toString(36), sort: (secs.length + 1) * 10 + 1000 })
             if (r.error) throw r.error
             reload()
           }} />
       )}
+      {subDlg && <SubsModal sec={subDlg} subs={subs} reload={reloadSubs} onClose={() => setSubDlg(null)} />}
     </div>
   )
 }
@@ -185,9 +238,11 @@ function Stats() {
 
 export function LibraryTab() {
   const [secs, setSecs] = useState([])
+  const [subs, setSubs] = useState([])
   const [v, setV] = useState('items')
   const reload = useCallback(async () => { const r = await supabase.from('lib_sections').select('*').order('sort'); setSecs(r.data || []) }, [])
-  useEffect(() => { reload() }, [reload])
+  const reloadSubs = useCallback(async () => { const r = await supabase.from('lib_subs').select('*').order('sort'); setSubs(r.data || []) }, [])
+  useEffect(() => { reload(); reloadSubs() }, [reload, reloadSubs])
   return (
     <div className="stack gap12">
       <div className="row gap8">
@@ -195,8 +250,8 @@ export function LibraryTab() {
           <button key={k} type="button" className={`chip ${v === k ? 'on' : ''}`} onClick={() => setV(k)}>{l}</button>
         ))}
       </div>
-      {v === 'items' && <Items secs={secs} />}
-      {v === 'secs' && <Sections secs={secs} reload={reload} />}
+      {v === 'items' && <Items secs={secs} subs={subs} />}
+      {v === 'secs' && <Sections secs={secs} subs={subs} reload={reload} reloadSubs={reloadSubs} />}
       {v === 'stats' && <Stats />}
     </div>
   )

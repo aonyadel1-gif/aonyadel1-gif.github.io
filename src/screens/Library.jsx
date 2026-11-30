@@ -6,7 +6,6 @@ import { useMe } from '../lib/member.js'
 import { Icon, Skeleton, EmptyState } from '../components/ui.jsx'
 
 const KIND_ICO = { file: '📄', link: '🔗', video: '🎬', audio: '🎧' }
-const SUBS = [['summary', 'ملخصات'], ['qbank', 'بنوك الأسئلة']]
 const WEEK = 7 * 864e5
 const CACHE = 'ava-lib-offline'
 
@@ -54,7 +53,7 @@ function ItemCard({ r, onOpen, rating, secLabel, prog }) {
   )
 }
 
-function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, secLabel }) {
+function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, secLabel, subLabel }) {
   const { isAdmin } = useStore()
   const [reviews, setReviews] = useState([])
   const [stars, setStars] = useState(0)
@@ -140,7 +139,7 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
       <div className="sheet-back" onClick={onClose} />
       <div className="sheet" role="dialog" aria-label={r.title} style={{ maxHeight: '88%', overflowY: 'auto', paddingBottom: 110 }}>
         <div className="sheet-grip" />
-        <p className="eyebrow" style={{ margin: 0 }}>{[secLabel, r.sub === 'qbank' ? 'بنك أسئلة' : r.sub === 'summary' ? 'ملخص' : ''].filter(Boolean).join(' · ')}</p>
+        <p className="eyebrow" style={{ margin: 0 }}>{[secLabel, subLabel].filter(Boolean).join(' · ')}</p>
         <h2 className="h3" style={{ margin: '4px 0 6px', fontSize: 19 }}>{r.title}</h2>
         {r.description && <p className="small muted" style={{ margin: '0 0 10px' }}>{r.description}</p>}
         {r.audience !== 'all' && <p className="small" style={{ margin: '0 0 8px' }}><span className="tag">{r.audience === 'servants' ? 'للخدام فقط' : 'للأعضاء فقط'}</span></p>}
@@ -200,26 +199,29 @@ export function Library({ onBack }) {
   const uid = session?.user?.id || null
   const [loading, setLoading] = useState(true)
   const [secs, setSecs] = useState([])
+  const [subs, setSubs] = useState([])
   const [items, setItems] = useState([])
   const [marks, setMarks] = useState([])
   const [progs, setProgs] = useState([])
   const [ratings, setRatings] = useState({})
   const [top, setTop] = useState([])
   const [stack, setStack] = useState([]) // {t:'teams'} | {t:'sec',key} | {t:'list',k}
-  const [sub, setSub] = useState('summary')
+  const [sub, setSub] = useState('')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
 
   const load = useCallback(async () => {
     if (!isConfigured || !supabase) { setLoading(false); return }
-    const [a, b, c, d, e, f] = await Promise.all([
+    const [a, b, c, d, e, f, g] = await Promise.all([
       supabase.from('lib_sections').select('*').order('sort'),
       supabase.from('resource_items').select('*').order('created_at', { ascending: false }),
       uid ? supabase.from('lib_marks').select('item_id,kind') : { data: [] },
       uid ? supabase.from('lib_progress').select('item_id,page,pos_sec,updated_at').order('updated_at', { ascending: false }) : { data: [] },
       supabase.rpc('lib_ratings'),
       supabase.rpc('lib_top', { p_days: 30 }),
+      supabase.from('lib_subs').select('*').order('sort'),
     ])
+    setSubs(g.data || [])
     setSecs(a.data || [])
     setItems((b.data || []).filter((r) => !r.hidden))
     setMarks(c.data || [])
@@ -252,7 +254,7 @@ export function Library({ onBack }) {
 
   const cur = stack[stack.length - 1]
   const back = () => (stack.length ? setStack((s) => s.slice(0, -1)) : onBack())
-  const go = (n) => { setQ(''); setSub('summary'); setStack((s) => [...s, n]) }
+  const go = (n) => { setQ(''); setSub(''); setStack((s) => [...s, n]) }
   const card = (r) => <ItemCard key={r.id} r={r} onOpen={setOpen} rating={ratings[r.id]} secLabel={secLabel(r)} prog={progBy[r.id]} />
   const count = (k) => items.filter((r) => r.section_key === k).length
   const teams = secs.filter((s) => s.grp === 'teams')
@@ -312,14 +314,20 @@ export function Library({ onBack }) {
       </>
     )
   } else if (cur.t === 'sec') {
-    const s = secBy[cur.key]
-    const isTeam = s?.grp === 'teams'
-    const list = items.filter((r) => r.section_key === cur.key && (!isTeam || (r.sub || 'summary') === sub))
+    const mine = subs.filter((x) => x.section_key === cur.key)
+    const inSec = items.filter((r) => r.section_key === cur.key)
+    const known = new Set(mine.map((x) => x.key))
+    const loose = inSec.filter((r) => !r.sub || !known.has(r.sub))
+    const tabs = mine.map((x) => [x.key, lang === 'en' && x.label_en ? x.label_en : x.label])
+    if (loose.length && tabs.length) tabs.push(['__other', 'أخرى'])
+    const act = tabs.length ? (tabs.some((t) => t[0] === sub) ? sub : tabs[0][0]) : ''
+    const list = !tabs.length ? inSec : act === '__other' ? loose : inSec.filter((r) => r.sub === act)
+    const cnt = (k) => (k === '__other' ? loose.length : inSec.filter((r) => r.sub === k).length)
     body = (
       <>
-        {isTeam && (
-          <div className="row gap8" style={{ marginBottom: 12 }}>
-            {SUBS.map(([k, l]) => <button key={k} type="button" className={`chip ${sub === k ? 'on' : ''}`} onClick={() => setSub(k)}>{l} ({items.filter((r) => r.section_key === cur.key && (r.sub || 'summary') === k).length})</button>)}
+        {tabs.length > 0 && (
+          <div className="row gap8" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+            {tabs.map(([k, l]) => <button key={k} type="button" className={`chip ${act === k ? 'on' : ''}`} onClick={() => setSub(k)}>{l} ({cnt(k)})</button>)}
           </div>
         )}
         {list.length ? <div className="stack gap12">{list.map(card)}</div> : <EmptyState icon="library" text="لسه مفيش محتوى هنا" />}
@@ -346,7 +354,7 @@ export function Library({ onBack }) {
       </header>
       <input className="input" type="search" placeholder="ابحث في المكتبة..." value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 8 }} />
       {body}
-      {open && <ItemSheet r={open} onClose={() => setOpen(null)} uid={uid} me={me} marks={marks} toggleMark={toggleMark} prog={progBy[open.id]} saveProg={saveProg} secLabel={secLabel(open)} />}
+      {open && <ItemSheet r={open} onClose={() => setOpen(null)} uid={uid} me={me} marks={marks} toggleMark={toggleMark} prog={progBy[open.id]} saveProg={saveProg} secLabel={secLabel(open)} subLabel={subs.find((x) => x.section_key === open.section_key && x.key === open.sub)?.label || ''} />}
     </div>
   )
 }
