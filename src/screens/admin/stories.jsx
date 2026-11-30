@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
+import { PauseBar } from './pausebar.jsx'
 import { FormDialog, Item, Btn, Tag, ask } from './kit.jsx'
 
 const T = (s) => String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا')
@@ -36,6 +37,7 @@ export function StoriesTab() {
   ]
   return (
     <div className="stack gap12">
+      <PauseBar what="stories" label="نشر القصص" />
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>📜 قصص الكتاب المقدس</b>
         <div className="small">إجمالي القصص: <b>{rows.length.toLocaleString('ar-EG')}</b> · في الدوران اليومي: <b>{pool.toLocaleString('ar-EG')}</b> (قصة جديدة كل يوم، وبترجع من الأول بعد ما تخلص)</div>

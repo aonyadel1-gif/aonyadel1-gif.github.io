@@ -35,7 +35,7 @@ export function useSettings() {
   return { S, save, error, loading }
 }
 
-const HIDE_ITEMS = [['about', 'عن الأسرة'], ['servants', 'الخدام'], ['rules', 'القواعد'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['gallery', 'الصور'], ['join', 'تسجيل عضو'], ['voice', 'صلاة واقتراحات'], ['contact', 'تواصل'], ['first', 'أول مرة؟'], ['resources', 'المكتبة'], ['bday', '🎂 بوستر أعياد الميلاد'], ['forms', '📝 النماذج'], ]
+const HIDE_ITEMS = [['about', 'عن الأسرة'], ['servants', 'الخدام'], ['rules', 'القواعد'], ['events', 'الفعاليات'], ['competitions', 'المسابقات'], ['daily', 'سؤال اليوم'], ['archive', 'الأرشيف'], ['gallery', 'الصور'], ['join', 'تسجيل عضو'], ['voice', 'صلاة واقتراحات'], ['contact', 'تواصل'], ['first', 'أول مرة؟'], ['resources', 'المكتبة'], ['bday', '🎂 بوستر أعياد الميلاد'], ['forms', '📝 النماذج'], ['verse', '📖 آية اليوم'], ['stories', '📜 قصص الكتاب المقدس (إشعارات)'], ]
 
 function Section({ title, children, hint }) {
   return (

@@ -8,7 +8,6 @@ import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } fr
 import { useMe } from '../lib/member.js'
 import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
-import StoryCard from '../components/StoryCard.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { makeVersePoster, POSTER_STYLES } from '../lib/versePoster.js'
 
@@ -468,7 +467,7 @@ export default function Home({ onOpen, onNotify }) {
   const { t, S, session, lang, isAdmin } = useStore()
   const { me, photo } = useMe()
   const online = useOnline()
-  const verse = useVerseOfDay()
+  const verse = useVerseOfDay(S.hide_verse === '1')
   const [events, setEvents] = useState(() => {
     const saved = readCache('events')
     return saved ? { state: 'ok', data: saved } : { state: 'loading', data: [] }
@@ -566,7 +565,7 @@ export default function Home({ onOpen, onNotify }) {
       )}
 
       <div className="stack gap16" style={{ marginTop: 16 }}>
-        <section className="verse reveal d1">
+        {S.hide_verse !== '1' && <section className="verse reveal d1">
           <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
           <p className="disp" style={{ fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>«{verse.text}»</p>
           <p className="small" style={{ margin: '12px 0 0', opacity: 0.8 }}>{verse.ref}</p>
@@ -595,9 +594,7 @@ export default function Home({ onOpen, onNotify }) {
               {t('copy')}
             </button>
           </div>
-        </section>
-
-        <StoryCard />
+        </section>}
 
         <section
           className="card row between breathe reveal d2"

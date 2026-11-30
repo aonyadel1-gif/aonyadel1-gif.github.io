@@ -43,7 +43,7 @@ export function verseOfDay() {
 import { useEffect, useState } from 'react'
 import { supabase, isConfigured } from './supabase.js'
 const cairoDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
-export function useVerseOfDay() {
+export function useVerseOfDay(paused) {
   const [v, setV] = useState(() => {
     try {
       const c = JSON.parse(localStorage.getItem('ava_vod') || 'null')
@@ -52,7 +52,7 @@ export function useVerseOfDay() {
     return verseOfDay()
   })
   useEffect(() => {
-    if (!isConfigured || !supabase) return
+    if (!isConfigured || !supabase || paused) return
     let alive = true
     supabase.rpc('verse_of_day').then((r) => {
       const row = r.data && r.data[0]
@@ -62,6 +62,6 @@ export function useVerseOfDay() {
       try { localStorage.setItem('ava_vod', JSON.stringify({ day: cairoDay(), ...nv })) } catch { /* ignore */ }
     }, () => {})
     return () => { alive = false }
-  }, [])
+  }, [paused])
   return v
 }

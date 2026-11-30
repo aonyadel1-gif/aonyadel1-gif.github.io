@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
+import { PauseBar } from './pausebar.jsx'
 import { FormDialog, Item, Btn, Tag, ask, cairoDay } from './kit.jsx'
 
 const PAGE = 25
@@ -105,6 +106,7 @@ export function VersesTab() {
   }
   return (
     <div className="stack gap12">
+      <PauseBar what="verse" label="نشر الآيات" />
       <Stats cats={cats} tick={tick} />
       <div className="row gap8" style={{ flexWrap: 'wrap' }}>
         <Btn kind="p" onClick={() => setDlg({})}>＋ آية جديدة</Btn>
