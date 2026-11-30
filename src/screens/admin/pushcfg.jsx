@@ -4,8 +4,8 @@ import { FormDialog, Modal, Item, Btn, Tag, ask, cairoDay, upImg, pubUrl } from 
 
 const VARS = [['{verse}', 'نص آية اليوم'], ['{ref}', 'مرجع الآية'], ['{story}', 'عنوان قصة اليوم'], ['{story_ref}', 'مرجع القصة'], ['{summary}', 'ملخص القصة'], ['{lesson}', 'درس القصة'], ['{question}', 'تنبيه سؤال اليوم (لو فيه)'], ['{events}', 'فعاليات النهارده (لو فيه)']]
 const EXTRA = { library: [['{item}', 'اسم الملف الجديد'], ['{section}', 'اسم القسم']], birthday: [['{name}', 'الاسم الأول']] }
-const ORDER = ['verse', 'question', 'events', 'story', 'birthday', 'library']
-const NOTIME = ['library', 'birthday']
+const ORDER = ['daily', 'events', 'birthday', 'library']
+const NOTIME = ['library', 'birthday', 'events']
 
 function ManualSend({ onClose }) {
   const [ms, setMs] = useState([])
@@ -98,14 +98,14 @@ export function PushCfgTab() {
   const load = useCallback(async () => {
     const a = await supabase.from('push_cfg').select('*').order('key')
     const b = await supabase.from('push_days').select('*').gte('day', cairoDay()).order('day')
-    setCfgs((a.data || []).filter((x) => x.key !== 'daily').sort((x, y) => ORDER.indexOf(x.key) - ORDER.indexOf(y.key))); setDays(b.data || [])
+    setCfgs((a.data || []).filter((x) => ORDER.includes(x.key)).sort((x, y) => ORDER.indexOf(x.key) - ORDER.indexOf(y.key))); setDays(b.data || [])
   }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => {
     (async () => {
       const v = await supabase.rpc('verse_of_day'); const s = await supabase.rpc('story_of_day')
       const vr = v.data && v.data[0]; const st = s.data && s.data[0]
-      setVars({ verse: String(vr?.text || '').replace(/\s*\n\s*/g, ' '), ref: vr?.ref || '', story: st?.title || '', story_ref: st?.ref || '', summary: st?.summary || '', lesson: st?.lesson || '', question: '❓ سؤال اليوم متاح، ادخل جاوب!', events: '📅 فعالية النهارده — 18:00 · باقي 3 ساعة', item: 'اسم الملف', section: 'القسم', name: 'مينا' })
+      setVars({ verse: String(vr?.text || '').replace(/\s*\n\s*/g, ' '), ref: vr?.ref || '', story: st?.title || '', story_ref: st?.ref || '', summary: st?.summary || '', lesson: st?.lesson || '', question: '❓ سؤال اليوم متاح، ادخل جاوب!', events: '⏳ اجتماع الأسرة (17/12 18:00) — باقي 16 يوم و4 ساعة', item: 'اسم الملف', section: 'القسم', name: 'مينا' })
     })()
   }, [])
   const fill = (t) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
@@ -125,7 +125,7 @@ export function PushCfgTab() {
     <div className="stack gap12">
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>🔔 التحكم في الإشعارات</b>
-        <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. كل إشعار مستقل (آية اليوم، سؤال اليوم، الفعاليات، القصة) وله تشغيل/إيقاف ونص وميعاد بتحدده انت (بتوقيت القاهرة) من «تعديل النص والشكل». إشعار الفعاليات بيكتب الوقت المتبقي على كل فعالية. تهنئة عيد الميلاد يدوية: انت بتختار الناس وبتبعتها. إشعار المكتبة بيتبعت أول ما يتضاف ملف.</span>
+        <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. الإشعار اليومي واحد بيجمع آية اليوم + قصة اليوم + سؤال اليوم، وله تشغيل/إيقاف ونص وميعاد من «تعديل النص والشكل». إشعار الفعاليات بالعدّاد (الوقت المتبقي) يدوي: انت اللي بتبعته لكل الأعضاء بالزرار في الوقت اللي تختاره. تهنئة عيد الميلاد يدوية: بتختار الناس وبتبعتها. إشعار المكتبة بيتبعت أول ما يتضاف ملف.</span>
         <span className="small muted">شكل الإشعار: لوجو الأسرة كأيقونة، وعلامة صليب صغيرة في شريط الحالة، وبيظهر رقم أو نقطة على أيقونة التطبيق (لو الموبايل بيدعم).</span>
       </div>
       {cfgs.map((c) => {
@@ -133,12 +133,19 @@ export function PushCfgTab() {
         const t = fill(fixed ? c.fixed_title : c.title_tpl); const b = fill(fixed ? c.fixed_body : c.body_tpl)
         const ds = days.filter((d) => d.key === c.key)
         return (
-          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={(fixed ? 'ثابت' : 'بيتغير كل يوم') + (c.key === 'library' ? '' : c.key === 'birthday' ? ' · يدوي، انت اللي بتبعته' : ' · الساعة ' + (c.send_time || '10:00'))}
+          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={(fixed ? 'ثابت' : 'بيتغير كل يوم') + (c.key === 'library' ? '' : (c.key === 'birthday' || c.key === 'events') ? ' · يدوي، انت اللي بتبعته' : ' · الساعة ' + (c.send_time || '10:00'))}
             actions={<>
               <Btn onClick={() => patch(c.key, { enabled: !on(c) })}>{on(c) ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn onClick={() => setDlg(c)}>تعديل النص والشكل</Btn>
               {c.key === 'birthday' && <Btn kind="p" onClick={() => setMan(true)}>🎂 إرسال يدوي</Btn>}
-              {c.key !== 'birthday' && <Btn onClick={() => setDdlg({ key: c.key, day: cairoDay() })}>نص ليوم معين</Btn>}
+              {c.key === 'events' && <Btn kind="p" onClick={async () => {
+                const n = (await supabase.from('push_subscriptions').select('endpoint', { count: 'exact', head: true })).count ?? 0
+                if (!(await ask(`إرسال إشعار الفعاليات الآن لكل الأعضاء (${n} جهاز مفعّل)؟`))) return
+                const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', key: 'events' } })
+                let m = r.data?.error ? 'مفيش فعاليات جاية تتبعت' : r.error ? 'ماتبعتش: ' + r.error.message : `تم الإرسال ✓ وصل لـ ${r.data?.sent ?? 0} جهاز`
+                window.alert(m)
+              }}>📅 إرسال الفعاليات الآن</Btn>}
+              {c.key === 'daily' && <Btn onClick={() => setDdlg({ key: c.key, day: cairoDay() })}>نص ليوم معين</Btn>}
             </>}>
             <div className="stack gap8">
               <Preview title={t} body={b} image={c.image_url ? pubUrl(c.image_url) : ''} />
