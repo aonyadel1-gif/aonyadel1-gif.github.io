@@ -55,11 +55,46 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 // اختيار ملف على الموبايل بيخلي الصفحة في الخلفية: نمنع إعادة التحميل التلقائي (تحديث النسخة) ونحفظ مكانه عشان يرجع له لو الصفحة اتحمّلت تاني
 const fileInput = (e) => { const t = e.target; if (!t || !t.closest) return null; return t.matches('input[type="file"]') ? t : (t.closest('label') || {}).querySelector?.('input[type="file"]') || null }
+// لقطة من الحقول المكتوبة قبل فتح اختيار الملف: لو أندرويد قفل الصفحة وهو بيختار، نرجّع الكلام المكتوب بعد التحميل
+const fieldKey = (el, nth) => [el.tagName, el.type || '', el.name || el.id || el.placeholder || el.getAttribute('aria-label') || '', nth].join('|')
+const scanFields = () => {
+  const seen = {}
+  return [...document.querySelectorAll('input,textarea,select')].filter((el) => !['file', 'password', 'hidden', 'checkbox', 'radio', 'button', 'submit'].includes(el.type)).map((el) => {
+    const base = fieldKey(el, '')
+    seen[base] = (seen[base] || 0) + 1
+    return { el, key: fieldKey(el, seen[base]) }
+  })
+}
+function snapDraft() {
+  try {
+    const f = {}
+    for (const { el, key } of scanFields()) if (el.value) f[key] = el.value
+    if (Object.keys(f).length) localStorage.setItem('ava_draft', JSON.stringify({ f, ts: Date.now() }))
+  } catch { /* ignore */ }
+}
+function restoreDraft() {
+  let d = null
+  try { d = JSON.parse(localStorage.getItem('ava_draft') || 'null') } catch { /* ignore */ }
+  if (!d || Date.now() - d.ts > 5 * 60 * 1000) { try { localStorage.removeItem('ava_draft') } catch { /* ignore */ } return }
+  const done = new Set()
+  let n = 0
+  const iv = setInterval(() => {
+    for (const { el, key } of scanFields()) {
+      if (done.has(key) || d.f[key] === undefined || el.value || document.activeElement === el) continue
+      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+      const set = Object.getOwnPropertyDescriptor(proto, 'value').set
+      set.call(el, d.f[key]); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); done.add(key)
+    }
+    if (++n > 24 || done.size === Object.keys(d.f).length) { clearInterval(iv); try { localStorage.removeItem('ava_draft') } catch { /* ignore */ } }
+  }, 400)
+}
+window.addEventListener('load', () => setTimeout(restoreDraft, 1200))
 document.addEventListener('click', (e) => {
   if (!fileInput(e)) return
   window.__avaHold = Date.now() + 10 * 60 * 1000
   window.__avaPick = Date.now()
-  try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], tab: (window.history.state || {}).adm || null, ts: Date.now() })) } catch { /* ignore */ }
+  try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], mtab: window.__avaTab && window.__avaTab !== 'home' ? window.__avaTab : null, tab: (window.history.state || {}).adm || null, ts: Date.now() })) } catch { /* ignore */ }
+  snapDraft()
 }, true)
 // بعض موبايلات الأندرويد بتبعت "رجوع" للصفحة لما شاشة اختيار الملفات تتقفل: نتجاهله لو كان لسه فاتح اختيار ملف
 window.addEventListener('popstate', (e) => {
@@ -71,7 +106,7 @@ window.addEventListener('popstate', (e) => {
   setTimeout(() => { window.__avaSwallow = 0 }, 800)
   window.history.go(1)
 }, true)
-document.addEventListener('change', (e) => { if (e.target && e.target.matches && e.target.matches('input[type="file"]')) { window.__avaPick = Date.now() - 87000; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } } }, true)
+document.addEventListener('change', (e) => { if (e.target && e.target.matches && e.target.matches('input[type="file"]')) { window.__avaPick = Date.now() - 87000; try { localStorage.removeItem('ava_resume'); localStorage.removeItem('ava_draft') } catch { /* ignore */ } } }, true)
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && window.__avaPick) setTimeout(() => { window.__avaPick = 0; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } }, 4000)
 })

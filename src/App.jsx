@@ -128,8 +128,8 @@ function AppInner() {
     if (resumed.current || !ready) return
     try {
       const r = JSON.parse(localStorage.getItem('ava_resume') || 'null')
-      if (!(r && (r.tab || r.stack) && Date.now() - r.ts < 5 * 60 * 1000)) { resumed.current = true; localStorage.removeItem('ava_resume'); return }
-      if (r.stack && r.stack.length) { resumed.current = true; go({ stack: r.stack }, true) } else if (isAdmin) { resumed.current = true; go({ stack: ['adminPanel'] }, true) }
+      if (!(r && (r.tab || r.stack || r.mtab) && Date.now() - r.ts < 5 * 60 * 1000)) { resumed.current = true; localStorage.removeItem('ava_resume'); return }
+      if ((r.stack && r.stack.length) || r.mtab) { resumed.current = true; go({ stack: r.stack || [], ...(r.mtab ? { tab: r.mtab } : {}) }, true) } else if (isAdmin) { resumed.current = true; go({ stack: ['adminPanel'] }, true) }
     } catch { resumed.current = true }
   }, [ready, isAdmin]) // eslint-disable-line react-hooks/exhaustive-deps
   const libraryVisible = S.hide_resources !== '1' // بيتحكم فيه الأمين من إعدادات الموقع
@@ -138,6 +138,7 @@ function AppInner() {
   const navRef = useRef({ tab: 'home', stack: [], sheet: false, authStep: 'welcome' })
   navRef.current = { tab, stack, sheet, authStep }
   window.__avaStack = stack
+  window.__avaTab = tab
   const [fabHide, setFabHide] = useState(false)
   useEffect(() => {
     let tm
