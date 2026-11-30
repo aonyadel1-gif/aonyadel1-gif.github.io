@@ -3,8 +3,9 @@ import { useStore } from '../lib/store.jsx'
 import { Icon, BackBtn } from '../components/ui.jsx'
 import { useBackClose } from '../lib/backnav.js'
 import { Head } from './Main.jsx'
+import { supabase, isConfigured } from '../lib/supabase.js'
 import {
-  RULES, SERVANTS, GALLERY, COVER, FATHER, MARINA, SECRETARY,
+  RULES, SERVANTS as SERVANTS0, GALLERY, COVER, FATHER, MARINA, SECRETARY,
   oldMedia, GROUP_MAIN, FAMILY_PHONE, PRIEST_PHONE, FACEBOOK,
 } from '../lib/sections.js'
 import { customSections } from '../lib/settings.js'
@@ -54,14 +55,22 @@ const FACTS = [
   ['رؤيتنا', 'أسرة جامعية مترابطة، كل فرد فيها له دور، وحضوره له أثر'],
 ]
 
-const LEADERS = [
+const LEADERS0 = [
   { role: 'أب الأسرة والراعي', name: 'Father : David William', sub: 'كاهن كنيسة مارمينا بالحواويش، الكوثر', img: FATHER },
   { role: 'أمين الأسرة', name: 'Aony Adel', sub: '', img: SECRETARY },
   { role: 'أمينة الأسرة', name: 'Marina Safwat', sub: '', img: MARINA },
 ]
 
+const personImg = (r) => (r.image_path ? supabase.storage.from('site-media').getPublicUrl(r.image_path).data.publicUrl : r.legacy_img || '')
 export function About({ onBack }) {
   const { t } = useStore()
+  const [people, setPeople] = useState(null)
+  useEffect(() => {
+    if (!isConfigured) return
+    supabase.from('family_people').select('*').order('sort').order('created_at').then((r) => { if (!r.error && r.data) setPeople(r.data) })
+  }, [])
+  const LEADERS = people ? people.filter((p) => p.kind === 'leader').map((p) => ({ role: p.role || '', name: p.name, sub: p.sub || '', img: personImg(p) })) : LEADERS0
+  const SERVANTS = people ? people.filter((p) => p.kind !== 'leader').map((p) => ({ name: p.name, img: personImg(p) })) : SERVANTS0
   const [openRule, setOpenRule] = useState(null)
   const [photo, setPhoto] = useState(null)
   return (

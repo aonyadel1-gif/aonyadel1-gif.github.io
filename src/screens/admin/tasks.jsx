@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { GateCard } from './pagepw.jsx'
 import { prepFile, uploadWithRetry } from '../../lib/upload.js'
+import { diag } from '../../lib/diag.js'
 import { supabase } from '../../lib/supabase.js'
 import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
@@ -69,7 +70,9 @@ function Task({ t, uid }) {
     setMsg('')
     try {
       const all = files
+      diag('sub_click', { k: 'task', n: all.length })
       const { data, error } = await supabase.rpc('task_submit', { p_task: t.id, p_body: body, p_links: links, p_files: all })
+      diag(error || data !== 'ok' ? 'sub_err' : 'sub_ok', { k: 'task', r: String(data || (error && error.message) || '').slice(0, 60) })
       if (error) throw error
       if (data === 'closed') throw new Error('اتقفل التسليم، المعاد عدّى')
       if (data === 'empty') throw new Error('اكتب حاجة أو ارفع ملف أو حط لينك')

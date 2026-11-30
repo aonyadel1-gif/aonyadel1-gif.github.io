@@ -240,3 +240,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 const clearBadge = () => { try { if (navigator.clearAppBadge && document.visibilityState === 'visible') navigator.clearAppBadge() } catch { /* ignore */ } }
 clearBadge()
 document.addEventListener('visibilitychange', clearBadge)
+
+// بعد كل تحديث: لو ملف شاشة قديم اتمسح من السيرفر، نعمل تحميل واحد جديد بدل ما الصفحة تفضل فاضية
+window.addEventListener('vite:preloadError', (e) => {
+  try { if (Date.now() - Number(sessionStorage.getItem('ava_pl') || 0) < 60000) return; sessionStorage.setItem('ava_pl', String(Date.now())) } catch { /* ignore */ }
+  e.preventDefault(); diag('preload_error_reload', {}); window.location.reload()
+})

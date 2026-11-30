@@ -1,3 +1,4 @@
+import { FamilyTab } from './family.jsx'
 import { FinesTab } from './fines.jsx'
 import { GreetingsTab } from './greetings.jsx'
 import { PosterAdmin } from '../Admin.jsx'
@@ -50,6 +51,7 @@ export const ADMIN_TABS = {
   pl: PollsTab,
   ph: withM(PhotosTab),
   gal: GalleryTab,
+  fam: FamilyTab,
   stf: StaffTab,
   sv: ServantsTab, ServantsTab,
   dq: DailyTab,

@@ -1,6 +1,7 @@
 import { Cd } from '../components/Countdown.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { prepFile, uploadWithRetry } from '../lib/upload.js'
+import { diag } from '../lib/diag.js'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
 import { pubUrl } from './admin/kit.jsx'
@@ -29,7 +30,7 @@ function Assignment({ it, sub, reload }) {
   useEffect(() => { if (text || link || files.length) try { localStorage.setItem(dk, JSON.stringify({ text, link, files })) } catch { /* ignore */ } }, [text, link, files, dk])
   const closed = it.due_at && new Date(it.due_at) < new Date()
   const pick = async (list) => {
-    setBusy(true); setMsg('')
+    setBusy(true); setMsg('جاري رفع الملف... استنى')
     try {
       const out = []
       const { data: au } = await supabase.auth.getUser()
@@ -44,13 +45,15 @@ function Assignment({ it, sub, reload }) {
         out.push(path)
       }
       setFiles((a) => [...a, ...out].slice(0, 8))
+      try { const dr = JSON.parse(localStorage.getItem(dk) || '{}'); localStorage.setItem(dk, JSON.stringify({ ...dr, files: [...(dr.files || []), ...out].slice(0, 8) })) } catch { /* ignore */ }
+      setMsg('تم رفع الملف ✓ دوس تسليم لما تخلص')
     } catch (e) { setMsg(e.message || 'تعذر رفع الملف') }
     setBusy(false)
   }
   const submit = async () => {
-    setBusy(true); setMsg('')
+    setBusy(true); setMsg(''); diag('sub_click', { k: 'training', n: files.length })
     const { data, error } = await supabase.rpc('training_submit', { p_item: it.id, p_body: text, p_link: link, p_files: files })
-    setBusy(false)
+    setBusy(false); diag(error || data !== 'ok' ? 'sub_err' : 'sub_ok', { k: 'training', r: String(data || (error && error.message) || '').slice(0, 60) })
     if (error || data !== 'ok') return setMsg(MSG[data] || 'تعذر التسليم، حاول تاني')
     try { localStorage.removeItem(dk) } catch { /* ignore */ }
     setEdit(false); reload()

@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { prepFile, uploadWithRetry } from '../lib/upload.js'
 import { supabase } from '../lib/supabase.js'
 import { Head, List, useData } from './Main.jsx'
+import { diag } from '../lib/diag.js'
 
 // نماذج الأسرة: فورمات بيعملها الأدمن (forms/fields)، الردود بتتحفظ في form_responses.
 // منقولة من التطبيق القديم: نفس أنواع الحقول والتحقق ورفع الملفات على member-photos.
@@ -106,7 +107,7 @@ function FormCard({ f, onNotify, t }) {
       if (q.type === 'number' && vals.length && isNaN(+vals[0])) { setMsg(t('الرقم غير صحيح في: ') + q.label); return }
       answers[q.id] = q.type === 'multi' ? vals : vals[0] || ''
     }
-    setBusy(true)
+    setBusy(true); diag('sub_click', { k: 'form', n: files.length })
     setMsg(t('جاري الإرسال...'))
     try {
       for (const it of files) {
@@ -118,6 +119,7 @@ function FormCard({ f, onNotify, t }) {
         answers[it.id] = { path, name: pf.name }
       }
       const { error } = await supabase.from('form_responses').insert({ form_id: f.id, answers })
+      diag(error ? 'sub_err' : 'sub_ok', { k: 'form', r: String((error && error.message) || '').slice(0, 60) })
       if (error) throw error
       setValues({})
       setMsg(t('تم إرسال ردك، شكراً ✓'))
