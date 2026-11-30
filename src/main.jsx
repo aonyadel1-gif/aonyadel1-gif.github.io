@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
 import './styles/app.css'
 import App from './App.jsx'
+import { diag, banner, flushDiag } from './lib/diag.js'
 import { StoreProvider } from './lib/store.jsx'
 
 
@@ -110,6 +111,42 @@ document.addEventListener('change', (e) => { if (e.target && e.target.matches &&
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && window.__avaPick) setTimeout(() => { window.__avaPick = 0; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } }, 4000)
 })
+
+
+// تشخيص اختيار الملفات: يكتب كل خطوة ويظهر رسالة على الشاشة لو الاختيار ما رجعش بملف
+const PP = 'ava_pp'
+const ppAge = () => { try { const v = +localStorage.getItem(PP); return v ? Date.now() - v : -1 } catch { return -1 } }
+document.addEventListener('click', (e) => { if (fileInput(e)) { try { localStorage.setItem(PP, String(Date.now())) } catch { /* ignore */ } diag('pick_click', {}) } }, true)
+document.addEventListener('change', (e) => {
+  const t = e.target
+  if (!t || !t.matches || !t.matches('input[type="file"]')) return
+  const fl = Array.from(t.files || []).slice(0, 5).map((f) => ({ ty: f.type || '?', sz: f.size, ex: ((f.name || '').split('.').pop() || '').slice(0, 5) }))
+  try { localStorage.removeItem(PP) } catch { /* ignore */ }
+  diag('pick_change', { n: (t.files || []).length, f: fl })
+}, true)
+window.addEventListener('pagehide', () => { if (ppAge() >= 0) diag('pagehide_in_pick', { age: ppAge() }) })
+window.addEventListener('load', () => {
+  flushDiag()
+  const a = ppAge()
+  if (a >= 0 && a < 15 * 60 * 1000) {
+    diag('reload_after_pick', { age: a })
+    try { localStorage.removeItem(PP) } catch { /* ignore */ }
+    banner('الصفحة اتحمّلت من جديد وإنت بتختار الملف، فالملف ما وصلش. جرّب تاني.')
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return
+  setTimeout(() => {
+    const a = ppAge()
+    if (a >= 0 && a < 15 * 60 * 1000) {
+      diag('returned_no_change', { age: a })
+      try { localStorage.removeItem(PP) } catch { /* ignore */ }
+      banner('رجعت من اختيار الملف بس الموبايل ما بعتش الملف للتطبيق. جرّب تختار من "الملفات" بدل المعرض، أو صوّره تاني.')
+    }
+  }, 2500)
+})
+window.addEventListener('error', (e) => { diag('js_error', { m: String(e.message || '').slice(0, 200) }); if (ppAge() >= 0 || (window.__avaPick && Date.now() - window.__avaPick < 120000)) banner('حصل خطأ: ' + String(e.message || '').slice(0, 120)) })
+window.addEventListener('unhandledrejection', (e) => { diag('js_reject', { m: String((e.reason && e.reason.message) || e.reason || '').slice(0, 200) }) })
 
 // الكاش بيشتغل في الإنتاج بس، ومش بيأثر على التطوير
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
