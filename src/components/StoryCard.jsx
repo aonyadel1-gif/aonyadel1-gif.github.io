@@ -7,6 +7,8 @@ import { scripture } from '../lib/verses.js'
 const cairoDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
 const T = (s) => String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا')
 
+const R = ({ t }) => { const m = /^(.*?)\s+(\d[\d:\-]*)$/.exec(t || ''); return m ? <>{m[1]} <bdi dir="ltr">{m[2]}</bdi></> : t }
+
 function Shell({ title, onClose, children }) {
   useBackClose(onClose)
   return createPortal(
@@ -39,7 +41,7 @@ function Reader({ s, onClose }) {
   return (
     <Shell title={s.title} onClose={onClose}>
       <div className="stack gap12">
-        <p className="small muted" style={{ margin: 0 }}>{s.ref}</p>
+        <p className="small muted" style={{ margin: 0 }}>{<R t={s.ref} />}</p>
         {s.summary && <p style={{ margin: 0, fontWeight: 600 }}>{s.summary}</p>}
         {s.lesson && <div className="card" style={{ padding: 12, background: 'var(--cream-2, #f3ecdc)' }}><span className="small">💡 الدرس: <b>{s.lesson}</b></span></div>}
         {vs === null && <p className="small muted">جاري التحميل…</p>}
@@ -71,7 +73,7 @@ function AllStories({ onClose, onOpen }) {
         {f.map((r) => (
           <button key={r.id} type="button" className="card" onClick={() => onOpen(r)} style={{ textAlign: 'start', padding: 12, border: 0, width: '100%' }}>
             <b>{r.title}</b>
-            <div className="small muted">{r.ref}</div>
+            <div className="small muted"><R t={r.ref} /></div>
           </button>
         ))}
         {rows && !f.length && <p className="small muted">مفيش نتائج</p>}
@@ -105,7 +107,7 @@ export default function StoryCard() {
       {s ? (
         <>
           <h3 style={{ margin: '0 0 4px', fontFamily: 'var(--f-disp)' }}>{s.title}</h3>
-          <p className="small muted" style={{ margin: '0 0 8px' }}>{s.ref}</p>
+          <p className="small muted" style={{ margin: '0 0 8px' }}>{<R t={s.ref} />}</p>
           <p style={{ margin: '0 0 12px' }}>{s.summary}</p>
           <div className="row gap8">
             <button type="button" className="btn btn-sm" onClick={() => setOpen(s)}>اقرأ القصة</button>
