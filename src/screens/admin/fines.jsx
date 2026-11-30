@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { GateCard } from './pagepw.jsx'
+import { GateCard, useSrvPass } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { Btn, Modal, Tag, ask } from './kit.jsx'
 
@@ -62,7 +62,7 @@ function FineForm({ fine, servants, pass, onDone, onClose, bad }) {
 export function FinesTab() {
   const [has, setHas] = useState(null)
   const [pw, setPw] = useState('')
-  const [pass, setPass] = useState(null)
+  const [pass, setPass] = useSrvPass('fn')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [data, setData] = useState(null)

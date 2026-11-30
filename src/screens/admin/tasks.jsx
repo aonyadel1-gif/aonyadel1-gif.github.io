@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { GateCard } from './pagepw.jsx'
+import { GateCard, useSrvPass } from './pagepw.jsx'
 import { prepFile, uploadWithRetry } from '../../lib/upload.js'
 import { diag } from '../../lib/diag.js'
 import { supabase } from '../../lib/supabase.js'
@@ -174,7 +174,7 @@ function Subs({ task, pass, onClose, onLock }) {
 
 export function TaskAdminTab() {
   const [pw, setPw] = useState('')
-  const [pass, setPass] = useState(null)
+  const [pass, setPass] = useSrvPass('tk')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState([])

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { GateCard } from './pagepw.jsx'
+import { GateCard, useSrvPass } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { CrudTab, FormDialog, Modal, Item, Btn, Tag, Loading, useTable, ask, upImg, rmImg, pubUrl, cairoDay, dt } from './kit.jsx'
 import { useMembers, bdi, YEARS } from './members.jsx'
@@ -834,7 +834,7 @@ const SV_MSG = {
   forbidden: 'هذا القسم للأمناء فقط',
 }
 export function ServantsTab() {
-  const [pass, setPass] = useState(null) // الكلمة بعد التحقق، في الذاكرة فقط
+  const [pass, setPass] = useSrvPass('sv') // الكلمة بعد التحقق، في الذاكرة فقط
   const [pw, setPw] = useState('')
   const [msg, setMsg] = useState('')
   const [unlocking, setUnlocking] = useState(false)

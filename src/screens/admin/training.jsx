@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { GateCard } from './pagepw.jsx'
+import { GateCard, useSrvPass } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { Item, Btn, Loading, ask, rmImg } from './kit.jsx'
 import { TrainingForm, TrainingTrack, whenAr } from './trainingx.jsx'
@@ -18,7 +18,7 @@ const MSG = {
 // محرر التدريب: للأمناء فقط، وكل تعديل يحتاج كلمة سر التدريب (السيرفر بيتحقق منها مع كل حفظ/حذف).
 export function TrainingTab() {
   const [pw, setPw] = useState('') // الكلمة المكتوبة
-  const [pass, setPass] = useState(null) // الكلمة بعد التحقق، في الذاكرة فقط
+  const [pass, setPass] = useSrvPass('trn') // الكلمة بعد التحقق، في الذاكرة فقط
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState([])

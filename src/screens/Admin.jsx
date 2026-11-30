@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { adminPasswordLogin, adminPanelUrl } from '../lib/data.js'
 import { EmptyState, Icon } from '../components/ui.jsx'
@@ -246,8 +246,29 @@ export function AdminPanel({ onBack }) {
     window.history.pushState({ ...(window.history.state || {}), adm: id }, '')
     setTab(id)
   }
+  const tabRef = useRef(tab)
+  tabRef.current = tab
+  const lastBack = useRef(0)
+  const [hint, setHint] = useState(false)
   useEffect(() => {
-    const onPop = (e) => setTab((e.state && e.state.adm) || null)
+    const onPop = (e) => {
+      const next = (e.state && e.state.adm) || null
+      const curT = tabRef.current
+      // زرار الرجوع في الموبايل وهو فاتح صفحة: أول مرة بتنبّه بس، ولازم مرتين خلال ثانيتين عشان يطلع
+      if (curT && !next && !window.__avaBackBtn) {
+        const now = Date.now()
+        if (now - lastBack.current > 2000) {
+          lastBack.current = now
+          window.history.pushState({ ...(e.state || {}), adm: curT }, '')
+          setHint(true)
+          setTimeout(() => setHint(false), 2000)
+          return
+        }
+      }
+      window.__avaBackBtn = false
+      setHint(false)
+      setTab(next)
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -269,7 +290,7 @@ export function AdminPanel({ onBack }) {
 
   return (
     <div className="scroll" style={{ display: 'flex', flexDirection: 'column' }}>
-      <Head onBack={tab ? () => window.history.back() : onBack} eyebrow={tab === 'tsk' ? 'للخدام' : t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
+      <Head onBack={tab ? () => { window.__avaBackBtn = true; window.history.back() } : onBack} eyebrow={tab === 'tsk' ? 'للخدام' : t('adminOnly')} title={cur ? cur[2] : t('adminPanelTitle')} />
       {!tab && (
         <div className="adm-tabs">
           {amin !== null && perm !== undefined && shown.map(([id, em, label]) => (
@@ -280,6 +301,7 @@ export function AdminPanel({ onBack }) {
           ))}
         </div>
       )}
+      {hint && <div role="status" style={{ position: 'fixed', bottom: 96, left: '50%', transform: 'translateX(-50%)', background: '#10172e', color: '#fff', padding: '10px 16px', borderRadius: 14, fontSize: 14, zIndex: 60, boxShadow: '0 6px 24px #0006' }}>اضغط رجوع مرة تانية للخروج</div>}
       {tab && (Comp ? (tab === 'pw' ? <Comp go={openTab} /> : <PageGate tab={tab}><Comp go={openTab} /></PageGate>) : (
         <div className="card stack gap12" style={{ padding: 16 }}>
           <p className="small muted" style={{ margin: 0 }}>هذا القسم قيد النقل إلى التطبيق. يمكنك إدارته من اللوحة القديمة حالياً.</p>

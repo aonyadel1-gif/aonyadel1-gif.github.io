@@ -5,6 +5,35 @@ import { Btn, Tag, ask } from './kit.jsx'
 // الصفحات اللي السيرفر نفسه بيرفض بياناتها من غير كلمة السر. باقي الصفحات الكلمة بتقفل الشاشة بس.
 export const SERVER_GATED = ['sv', 'tk', 'trn', 'fn']
 
+// الكلمة في الذاكرة بس. لو الأمين/الخادم خرج من الصفحة ورجع خلال دقيقة مش بيتسأل تاني، وبعد دقيقة بره بتتقفل.
+export const RELOCK_MS = 60 * 1000
+const srvStore = () => (window.__avaSrv = window.__avaSrv || {})
+export function useSrvPass(tab) {
+  const [pass, setP] = useState(() => {
+    const e = srvStore()[tab]
+    if (!e) return null
+    if (e.left && Date.now() - e.left > RELOCK_MS) { delete srvStore()[tab]; return null }
+    return e.pass
+  })
+  const set = useCallback((v) => {
+    if (v) srvStore()[tab] = { pass: v, left: 0 }
+    else delete srvStore()[tab]
+    setP(v)
+  }, [tab])
+  useEffect(() => {
+    const e = srvStore()[tab]
+    if (e) e.left = 0
+    let hid = 0
+    const vis = () => {
+      if (document.visibilityState === 'hidden') hid = Date.now()
+      else { if (hid && Date.now() - hid > RELOCK_MS) set(null); hid = 0 }
+    }
+    document.addEventListener('visibilitychange', vis)
+    return () => { document.removeEventListener('visibilitychange', vis); const x = srvStore()[tab]; if (x) x.left = Date.now() }
+  }, [tab, set])
+  return [pass, set]
+}
+
 const MSG = {
   bad_pass: 'الكلمة الحالية غلط',
   locked: 'محاولات كتير. جرّب بعد 15 دقيقة',
@@ -101,10 +130,23 @@ export function PageGate({ tab, children }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let alive = true
+    const un = (window.__avaUnlocked || {})[tab]
+    if (un && un.left && Date.now() - un.left > RELOCK_MS) { window.__avaUnlocked = { ...window.__avaUnlocked, [tab]: false } }
     if (SERVER_GATED.includes(tab) || (window.__avaUnlocked || {})[tab]) { setSt('open'); return undefined }
     setSt('check')
     supabase.rpc('page_pass_has', { p_tab: tab }).then((r) => { if (alive) setSt(r.data === true ? 'locked' : 'open') })
     return () => { alive = false }
+  }, [tab])
+  useEffect(() => {
+    const u = window.__avaUnlocked
+    if (u && u[tab] && u[tab].left) u[tab] = { left: 0 }
+    let hid = 0
+    const vis = () => {
+      if (document.visibilityState === 'hidden') hid = Date.now()
+      else { if (hid && Date.now() - hid > RELOCK_MS && (window.__avaUnlocked || {})[tab]) { window.__avaUnlocked = { ...window.__avaUnlocked, [tab]: false }; setSt('locked') } hid = 0 }
+    }
+    document.addEventListener('visibilitychange', vis)
+    return () => { document.removeEventListener('visibilitychange', vis); const x = (window.__avaUnlocked || {})[tab]; if (x) window.__avaUnlocked = { ...window.__avaUnlocked, [tab]: { left: Date.now() } } }
   }, [tab])
   async function unlock(e) {
     e.preventDefault()
@@ -113,7 +155,7 @@ export function PageGate({ tab, children }) {
     const { data } = await supabase.rpc('page_pw_verify', { p_tab: tab, p_pass: pw })
     setBusy(false)
     if (data !== 'ok') return setMsg(data === 'bad_pass' ? 'كلمة السر غلط' : MSG[data] || 'تعذر الفتح')
-    window.__avaUnlocked = { ...(window.__avaUnlocked || {}), [tab]: true }
+    window.__avaUnlocked = { ...(window.__avaUnlocked || {}), [tab]: { left: 0 } }
     setPw(''); setSt('open')
   }
   if (st === 'check') return <p className="small muted">بيحمّل...</p>
