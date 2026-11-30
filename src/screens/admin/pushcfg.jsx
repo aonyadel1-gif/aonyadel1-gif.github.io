@@ -50,6 +50,7 @@ export function PushCfgTab() {
   const patch = async (key, p) => { const r = await supabase.from('push_cfg').update({ ...p, updated_at: new Date().toISOString() }).eq('key', key); if (r.error) window.alert(r.error.message); load() }
   const on = (c) => (c.enabled === null || c.enabled === undefined ? c.key !== 'story' : c.enabled)
   const fields = (c) => [
+    ...(c.key === 'library' ? [] : [{ name: 'send_time', label: 'ميعاد الإرسال كل يوم (بتوقيت القاهرة)', type: 'time', hint: 'بيتبعت في الميعاد ده (بدقة حوالي 5 دقايق). لو اخترت ميعاد عدّى النهارده بيتبعت بكرة.' }]),
     { name: 'mode', label: 'الوضع', type: 'select', options: [['auto', 'يتغير كل يوم (من القالب)'], ['fixed', 'ثابت (نفس النص كل يوم)']] },
     { name: 'title_tpl', label: 'عنوان القالب (بيتغير كل يوم)', hint: 'تقدر تكتب {ref} {story} وغيرها' },
     { name: 'body_tpl', label: 'نص القالب (بيتغير كل يوم)', type: 'textarea', hint: 'متغيرات: ' + [...VARS, ...(EXTRA[c.key] || [])].map((x) => x[0]).join(' ') },
@@ -62,7 +63,7 @@ export function PushCfgTab() {
     <div className="stack gap12">
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>🔔 التحكم في الإشعارات</b>
-        <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. الإشعار اليومي بيتبعت 10 الصبح بتوقيت القاهرة.</span>
+        <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. ميعاد كل إشعار يومي بتحدده انت (بتوقيت القاهرة) من «تعديل النص والشكل». إشعار المكتبة بيتبعت أول ما يتضاف ملف.</span>
         <span className="small muted">شكل الإشعار: لوجو الأسرة كأيقونة، وعلامة صليب صغيرة في شريط الحالة، وبيظهر رقم أو نقطة على أيقونة التطبيق (لو الموبايل بيدعم).</span>
       </div>
       {cfgs.map((c) => {
@@ -70,7 +71,7 @@ export function PushCfgTab() {
         const t = fill(fixed ? c.fixed_title : c.title_tpl); const b = fill(fixed ? c.fixed_body : c.body_tpl)
         const ds = days.filter((d) => d.key === c.key)
         return (
-          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={fixed ? 'ثابت' : 'بيتغير كل يوم'}
+          <Item key={c.key} title={c.label} tag={<Tag>{on(c) ? 'شغال' : 'متوقف'}</Tag>} sub={(fixed ? 'ثابت' : 'بيتغير كل يوم') + (c.key === 'library' ? '' : ' · الساعة ' + (c.send_time || '10:00'))}
             actions={<>
               <Btn onClick={() => patch(c.key, { enabled: !on(c) })}>{on(c) ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn onClick={() => setDlg(c)}>تعديل النص والشكل</Btn>
@@ -92,7 +93,7 @@ export function PushCfgTab() {
       {dlg && (
         <FormDialog title={'تعديل: ' + dlg.label} fields={fields(dlg)} initial={dlg} onClose={() => setDlg(null)}
           onSave={async (v) => {
-            const p = { mode: v.mode || 'auto', title_tpl: v.title_tpl, body_tpl: v.body_tpl, fixed_title: v.fixed_title, fixed_body: v.fixed_body, badge: Math.max(1, parseInt(v.badge, 10) || 1) }
+            const p = { mode: v.mode || 'auto', title_tpl: v.title_tpl, body_tpl: v.body_tpl, fixed_title: v.fixed_title, fixed_body: v.fixed_body, ...(dlg.key === 'library' ? {} : { send_time: /^\d{2}:\d{2}/.test(v.send_time || '') ? v.send_time.slice(0, 5) : '10:00' }), badge: Math.max(1, parseInt(v.badge, 10) || 1) }
             if (v.image__file) p.image_url = await upImg(v.image__file, 'push')
             await patch(dlg.key, p); setDlg(null)
           }} />
