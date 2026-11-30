@@ -8,6 +8,7 @@ import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } fr
 import { useMe } from '../lib/member.js'
 import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
+import StoryCard from '../components/StoryCard.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { makeVersePoster, POSTER_STYLES } from '../lib/versePoster.js'
 
@@ -595,6 +596,8 @@ export default function Home({ onOpen, onNotify }) {
             </button>
           </div>
         </section>
+
+        <StoryCard />
 
         <section
           className="card row between breathe reveal d2"
