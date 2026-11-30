@@ -9,7 +9,7 @@ import { useMe } from '../lib/member.js'
 import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
-import { makeVersePoster } from '../lib/versePoster.js'
+import { makeVersePoster, POSTER_STYLES } from '../lib/versePoster.js'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -17,11 +17,11 @@ function greetingKey() {
 }
 
 // مشاركة أو نسخ الآية. لو الجهاز مش بيدعم المشاركة، بننسخ.
-async function shareVerse(verse, onNotify, copiedText, t) {
+async function shareVerse(verse, onNotify, copiedText, t, style) {
   const text = `${verse.text}\n— ${verse.ref}`
   // الأول نحاول صورة البوستر (زي النسخة القديمة)، ولو فشلت نرجع للنص.
   try {
-    const blob = await makeVersePoster(verse.text, verse.ref)
+    const blob = await makeVersePoster(verse.text, verse.ref, style)
     if (blob) {
       const file = new File([blob], 'aya.jpg', { type: 'image/jpeg' })
       if (navigator.canShare?.({ files: [file] })) {
@@ -53,6 +53,50 @@ async function shareVerse(verse, onNotify, copiedText, t) {
   } catch {
     /* المستخدم لغى المشاركة أو الصلاحية مرفوضة: مفيش داعي لرسالة */
   }
+}
+
+
+// شاشة اختيار شكل صورة الآية قبل المشاركة
+function PosterSheet({ verse, onClose, onNotify, t }) {
+  const [style, setStyle] = useState(() => {
+    try { return localStorage.getItem('ava_poster_style') || 'night' } catch { return 'night' }
+  })
+  const [img, setImg] = useState('')
+  useEffect(() => {
+    let alive = true
+    let url = ''
+    setImg('')
+    makeVersePoster(verse.text, verse.ref, style).then((b) => {
+      if (!alive || !b) return
+      url = URL.createObjectURL(b)
+      setImg(url)
+    })
+    try { localStorage.setItem('ava_poster_style', style) } catch { /* */ }
+    return () => { alive = false; if (url) URL.revokeObjectURL(url) }
+  }, [style, verse.text, verse.ref])
+  return (
+    <>
+      <div className="sheet-back" onClick={onClose} />
+      <div className="sheet" role="dialog" aria-label="مشاركة الآية" style={{ maxHeight: '92%', overflowY: 'auto', paddingBottom: 110 }}>
+        <div className="sheet-grip" />
+        <p className="h3" style={{ margin: '0 0 8px' }}>اختار شكل الصورة</p>
+        <div className="row gap8" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
+          {POSTER_STYLES.map(([k, l]) => (
+            <button key={k} type="button" className={`chip ${style === k ? 'on' : ''}`} onClick={() => setStyle(k)}>{l}</button>
+          ))}
+        </div>
+        <div style={{ borderRadius: 14, overflow: 'hidden', background: '#0b1226', aspectRatio: '1080 / 1350', maxWidth: 300, margin: '0 auto' }}>
+          {img ? <img src={img} alt="" style={{ width: '100%', display: 'block' }} /> : <p className="small" style={{ color: '#fff', textAlign: 'center', paddingTop: '45%' }}>جاري التجهيز…</p>}
+        </div>
+        <div className="row gap8" style={{ marginTop: 12 }}>
+          <button type="button" className="btn btn-p" style={{ flex: 1 }} onClick={async () => { await shareVerse(verse, onNotify, t('copied'), t, style); onClose() }}>
+            <Icon name="share" size="sm" /> {t('share')}
+          </button>
+          <button type="button" className="btn btn-soft" onClick={onClose}>إغلاق</button>
+        </div>
+      </div>
+    </>
+  )
 }
 
 // شريط إعلان من لوحة الأدمن. بيتقفل لحد ما النص يتغير (زي القديم ava_ann).
@@ -419,6 +463,7 @@ function AttBanner({ onOpen }) {
 }
 
 export default function Home({ onOpen, onNotify }) {
+  const [poster, setPoster] = useState(false)
   const { t, S, session, lang, isAdmin } = useStore()
   const { me, photo } = useMe()
   const online = useOnline()
@@ -528,7 +573,7 @@ export default function Home({ onOpen, onNotify }) {
             <button
               type="button"
               className="btn btn-sm btn-soft"
-              onClick={() => shareVerse(verse, onNotify, t('copied'), t)}
+              onClick={() => setPoster(true)}
             >
               <Icon name="share" size="sm" />
               {t('share')}
@@ -638,6 +683,7 @@ export default function Home({ onOpen, onNotify }) {
         <MemberPosters onNotify={onNotify} />
 
       </div>
+      {poster && <PosterSheet verse={verse} onClose={() => setPoster(false)} onNotify={onNotify} t={t} />}
     </div>
   )
 }
