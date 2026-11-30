@@ -65,6 +65,24 @@ function ManualSend({ onClose }) {
   )
 }
 
+// تجربة الإشعار على الجهاز اللي فاتح منه بس (مش بتتبعت لحد تاني)، والنتيجة بتتقال بالتفصيل
+async function testOnMe(key) {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return window.alert('الجهاز أو المتصفح ده مش بيدعم الإشعارات. افتح التطبيق من الموبايل بعد تثبيته.')
+    if (Notification.permission === 'denied') return window.alert('إذن الإشعارات مقفول لهذا التطبيق من إعدادات الموبايل. افتح إعدادات الموقع/التطبيق واسمح بالإشعارات.')
+    if (Notification.permission !== 'granted') return window.alert('الإشعارات لسه مش مفعّلة على الجهاز ده. افتح حسابي واضغط "فعّل الإشعارات اليومية" وبعدين جرّب.')
+    const reg = await navigator.serviceWorker.ready
+    const sub = await reg.pushManager.getSubscription()
+    if (!sub) return window.alert('الجهاز ده مش مشترك في الإشعارات. افتح حسابي واضغط "فعّل الإشعارات اليومية" وبعدين جرّب.')
+    const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', key: 'test', cfg: key, endpoint: sub.endpoint } })
+    if (r.error) return window.alert('التجربة ماتبعتش: ' + r.error.message)
+    const d = r.data || {}
+    if (d.delivered) return window.alert('✓ السيرفر بعت الإشعار لجهازك وخدمة جوجل استلمته (كود ' + (d.status || 201) + '). لو ما ظهرش على الموبايل خلال ثواني، المشكلة في إعدادات الموبايل (توفير الطاقة، أو إشعارات التطبيق مقفولة، أو وضع عدم الإزعاج).')
+    const why = { device_not_registered: 'الجهاز ده مش مسجّل في السيرفر. اقفل الإشعارات وافتحها من حسابي عشان يتسجّل من جديد.', subscription_expired: 'اشتراك الجهاز انتهى (جوجل رفضته) واتمسح. افتح حسابي واضغط "فعّل الإشعارات اليومية" تاني.', no_endpoint: 'مش لاقي اشتراك الجهاز.', empty_payload: 'نص الإشعار فاضي، اكتب له نص.', push_error: 'جوجل رفضت الإرسال (كود ' + (d.code || '؟') + '): ' + (d.detail || '') }
+    window.alert('✗ ماوصلش: ' + (why[d.reason] || d.reason || 'سبب غير معروف'))
+  } catch (e) { window.alert('تعذرت التجربة: ' + (e?.message || e)) }
+}
+
 const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
 
 function Preview({ title, body, image }) {
@@ -112,7 +130,7 @@ export function PushCfgTab() {
   const patch = async (key, p) => { const r = await supabase.from('push_cfg').update({ ...p, updated_at: new Date().toISOString() }).eq('key', key); if (r.error) window.alert(r.error.message); load() }
   const on = (c) => (c.enabled === null || c.enabled === undefined ? c.key !== 'story' : c.enabled)
   const fields = (c) => [
-    ...(NOTIME.includes(c.key) ? [] : [{ name: 'send_time', label: 'ميعاد الإرسال كل يوم (بتوقيت القاهرة)', type: 'time', hint: 'بيتبعت في الميعاد ده (بدقة حوالي 5 دقايق). لو اخترت ميعاد عدّى النهارده بيتبعت بكرة.' }]),
+    ...(NOTIME.includes(c.key) ? [] : [{ name: 'send_time', label: 'ميعاد الإرسال كل يوم (بتوقيت القاهرة)', type: 'time', hint: 'بيتبعت في الميعاد ده (بدقة حوالي دقيقة). لو اخترت ميعاد عدّى النهارده بيتبعت بكرة.' }]),
     { name: 'mode', label: 'الوضع', type: 'select', options: [['auto', 'يتغير كل يوم (من القالب)'], ['fixed', 'ثابت (نفس النص كل يوم)']] },
     { name: 'title_tpl', label: 'عنوان القالب (بيتغير كل يوم)', hint: 'تقدر تكتب {ref} {story} وغيرها' },
     { name: 'body_tpl', label: 'نص القالب (بيتغير كل يوم)', type: 'textarea', hint: 'متغيرات: ' + [...VARS, ...(EXTRA[c.key] || [])].map((x) => x[0]).join(' ') },
@@ -137,6 +155,7 @@ export function PushCfgTab() {
             actions={<>
               <Btn onClick={() => patch(c.key, { enabled: !on(c) })}>{on(c) ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn onClick={() => setDlg(c)}>تعديل النص والشكل</Btn>
+              <Btn onClick={() => testOnMe(c.key)}>🧪 جرّب عليّا</Btn>
               {c.key === 'birthday' && <Btn kind="p" onClick={() => setMan(true)}>🎂 إرسال يدوي</Btn>}
               {c.key === 'events' && <Btn kind="p" onClick={async () => {
                 const n = (await supabase.from('push_subscriptions').select('endpoint', { count: 'exact', head: true })).count ?? 0
@@ -167,6 +186,10 @@ export function PushCfgTab() {
             const p = { mode: v.mode || 'auto', title_tpl: v.title_tpl, body_tpl: v.body_tpl, fixed_title: v.fixed_title, fixed_body: v.fixed_body, ...(NOTIME.includes(dlg.key) ? {} : { send_time: /^\d{2}:\d{2}/.test(v.send_time || '') ? v.send_time.slice(0, 5) : '10:00' }), badge: Math.max(1, parseInt(v.badge, 10) || 1) }
             if (v.image__file) p.image_url = await upImg(v.image__file, 'push')
             await patch(dlg.key, p); setDlg(null)
+            if (p.send_time && p.send_time !== String(dlg.send_time || '').slice(0, 5)) {
+              const nowC = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false })
+              window.alert(p.send_time <= nowC ? `اتحفظ. الميعاد ${p.send_time} عدّى النهارده، فهيشتغل بكرة ${p.send_time}. لو عايز تجرب دلوقتي استخدم زر "جرّب عليّا" أو اختار ميعاد لسه جاي.` : `اتحفظ. الإشعار هيتبعت لكل الأعضاء النهارده الساعة ${p.send_time} بتوقيت القاهرة (بدقة حوالي دقيقة).`)
+            }
           }} />
       )}
       {ddlg && (

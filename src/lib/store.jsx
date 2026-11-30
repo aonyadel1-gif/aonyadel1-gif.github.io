@@ -26,7 +26,7 @@ function writePref(key, value) {
 // الأدوار: guest (مش مسجل) · member (عضو) · admin (أمين / مسؤول)
 export function StoreProvider({ children }) {
   const [lang, setLangState] = useState(() => readPref('ava.lang', 'ar'))
-  const [theme, setThemeState] = useState(() => readPref('ava.theme', 'auto'))
+  const [theme, setThemeState] = useState(() => readPref('ava.theme', 'light'))
   const [session, setSession] = useState(null)
   const [role, setRole] = useState('guest')
   const [demoMember, setDemoMember] = useState(false)
