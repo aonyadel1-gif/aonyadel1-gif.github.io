@@ -99,6 +99,7 @@ document.addEventListener('click', (e) => {
 }, true)
 // بعض موبايلات الأندرويد بتبعت "رجوع" للصفحة لما شاشة اختيار الملفات تتقفل: نتجاهله لو كان لسه فاتح اختيار ملف
 window.addEventListener('popstate', (e) => {
+  if (ppAge() >= 0 || window.__avaPick) diag('popstate_in_pick', { st: JSON.stringify(e.state || {}).slice(0, 120) })
   const picking = window.__avaPick && Date.now() - window.__avaPick < 90 * 1000
   if (window.__avaSwallow > 0) { window.__avaSwallow -= 1; e.stopImmediatePropagation(); return }
   if (!picking) return
@@ -116,29 +117,63 @@ document.addEventListener('visibilitychange', () => {
 // تشخيص اختيار الملفات: يكتب كل خطوة ويظهر رسالة على الشاشة لو الاختيار ما رجعش بملف
 const PP = 'ava_pp'
 const ppAge = () => { try { const v = +localStorage.getItem(PP); return v ? Date.now() - v : -1 } catch { return -1 } }
-let lastClick = 0
 let changeSeen = 0
+// الاختيار بيتم من حقل ملف ثابت برا شجرة React: لو الشاشة اتعمل لها إعادة بناء والموبايل مشغول بالاختيار، الملف مايضيعش.
+// بعد الاختيار نسلّم الملف للحقل اللي ظاهر دلوقتي (نفس النوع) ونطلّع حدث change عليه.
+let pxEl = null
+const sameKind = (i, sig) => (i.accept || '') === sig.accept && !!i.multiple === sig.multiple
+const findTarget = (sig, orig) => {
+  if (orig && orig.isConnected) return orig
+  const l = [...document.querySelectorAll('input[type="file"]')].filter((i) => !i.dataset.avaProxy && sameKind(i, sig))
+  return l.find((i) => (i.closest('label') || {}).textContent === sig.text) || l[0] || null
+}
+const deliver = (px, sig, orig) => {
+  if (px.dataset.done || !px.files || !px.files.length) return
+  px.dataset.done = '1'
+  const dt = new DataTransfer()
+  Array.from(px.files).forEach((f) => dt.items.add(f))
+  let tries = 0
+  const go = () => {
+    const t = findTarget(sig, orig)
+    if (t) {
+      try { t.files = dt.files; t.dispatchEvent(new Event('change', { bubbles: true })); diag('proxy_delivered', { n: dt.files.length, tries, same: t === orig }) } catch (er) { diag('proxy_fail', { m: String(er && er.message).slice(0, 100) }) }
+      return
+    }
+    if (++tries < 20) return void setTimeout(go, 300)
+    diag('proxy_no_target', { n: dt.files.length })
+    banner('الملف اتاخد بس الصفحة اللي كنت فيها اتقفلت. افتح الصفحة وجرّب تاني.')
+  }
+  go()
+}
+let lastClick = 0
 document.addEventListener('click', (e) => {
   const fi = fileInput(e)
-  if (!fi) return
+  if (!fi || fi.dataset.avaProxy) return
   try { localStorage.setItem(PP, String(Date.now())) } catch { /* ignore */ }
   window.__avaFI = fi
   changeSeen = 0
-  if (Date.now() - lastClick > 500) diag('pick_click', { acc: (fi.accept || '').slice(0, 40), mul: !!fi.multiple })
+  if (Date.now() - lastClick > 500) diag('pick_click', { acc: (fi.accept || '').slice(0, 40), mul: !!fi.multiple, proxy: 1 })
   lastClick = Date.now()
+  try {
+    e.preventDefault()
+    if (pxEl) pxEl.remove()
+    const sig = { accept: fi.accept || '', multiple: !!fi.multiple, text: (fi.closest('label') || {}).textContent }
+    const px = document.createElement('input')
+    px.type = 'file'
+    px.accept = sig.accept
+    px.multiple = sig.multiple
+    px.dataset.avaProxy = '1'
+    px.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'
+    px.addEventListener('change', () => deliver(px, sig, fi))
+    document.body.appendChild(px)
+    pxEl = px
+    window.__avaPXdeliver = () => deliver(px, sig, fi)
+    px.click()
+  } catch (er) { diag('proxy_error', { m: String(er && er.message).slice(0, 100) }) }
 }, true)
-// بعض نسخ كروم على أندرويد بتحط الملف في الحقل من غير ما تطلّع حدث change: لو رجعنا من الاختيار والحقل فيه ملف، نطلّع الحدث بنفسنا
-const checkPicked = (tag) => {
-  if (changeSeen) return
-  const cands = [window.__avaFI, ...document.querySelectorAll('input[type="file"]')].filter(Boolean)
-  const withFiles = cands.find((i) => i.files && i.files.length)
-  if (withFiles) {
-    changeSeen = Date.now()
-    diag('synth_change', { tag, n: withFiles.files.length, att: !!withFiles.isConnected })
-    try { withFiles.dispatchEvent(new Event('change', { bubbles: true })) } catch { /* ignore */ }
-  }
-}
-const resumeChecks = (tag) => { if (ppAge() < 0) return; for (const ms of [150, 700, 1600, 3500]) setTimeout(() => checkPicked(tag + ms), ms) }
+// بعض نسخ كروم على أندرويد بتحط الملف في الحقل من غير ما تطلّع حدث change: نتأكد بعد الرجوع
+const checkPicked = () => { if (window.__avaPXdeliver) window.__avaPXdeliver() }
+const resumeChecks = (tag) => { if (ppAge() < 0) return; for (const ms of [150, 700, 1600, 3500]) setTimeout(() => { try { checkPicked(tag + ms) } catch { /* ignore */ } }, ms) }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resumeChecks('vis') })
 window.addEventListener('focus', () => resumeChecks('foc'))
 window.addEventListener('pageshow', () => resumeChecks('ps'))
@@ -166,7 +201,7 @@ document.addEventListener('visibilitychange', () => {
   setTimeout(() => {
     const a = ppAge()
     if (a >= 0 && a < 15 * 60 * 1000) {
-      diag('returned_no_change', { age: a, fi: window.__avaFI ? { c: !!window.__avaFI.isConnected, n: (window.__avaFI.files || []).length } : null, all: [...document.querySelectorAll('input[type="file"]')].map((i) => (i.files || []).length) })
+      diag('returned_no_change', { age: a, fi: window.__avaFI ? { c: !!window.__avaFI.isConnected } : null, all: [...document.querySelectorAll('input[type="file"]')].map((i) => (i.files || []).length) })
       try { localStorage.removeItem(PP) } catch { /* ignore */ }
       banner('رجعت من اختيار الملف بس الموبايل ما بعتش الملف للتطبيق. جرّب تختار من "الملفات" بدل المعرض، أو صوّره تاني.')
     }
