@@ -108,9 +108,9 @@ window.addEventListener('popstate', (e) => {
   setTimeout(() => { window.__avaSwallow = 0 }, 800)
   window.history.go(1)
 }, true)
-document.addEventListener('change', (e) => { if (e.target && e.target.matches && e.target.matches('input[type="file"]')) { window.__avaPick = Date.now() - 87000; try { localStorage.removeItem('ava_resume'); localStorage.removeItem('ava_draft') } catch { /* ignore */ } } }, true)
+document.addEventListener('change', (e) => { if (e.target && e.target.matches && e.target.matches('input[type="file"]')) { if (e.target.dataset.avaProxy) return; window.__avaPick = Date.now() - 55000; try { localStorage.removeItem('ava_resume'); localStorage.removeItem('ava_draft') } catch { /* ignore */ } } }, true)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && window.__avaPick) setTimeout(() => { window.__avaPick = 0; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } }, 4000)
+  if (document.visibilityState === 'visible' && window.__avaPick) setTimeout(() => { window.__avaPick = 0; try { localStorage.removeItem('ava_resume') } catch { /* ignore */ } }, 36000)
 })
 
 
@@ -127,16 +127,52 @@ const findTarget = (sig, orig) => {
   const l = [...document.querySelectorAll('input[type="file"]')].filter((i) => !i.dataset.avaProxy && sameKind(i, sig))
   return l.find((i) => (i.closest('label') || {}).textContent === sig.text) || l[0] || null
 }
+
+// نخزّن الملف المختار في IndexedDB عشان لو الصفحة اتقفلت أو الموبايل قتل التطبيق نرجّعه ونسلّمه للشاشة أول ما تفتح
+const idb = (mode, fn) => new Promise((res) => {
+  try {
+    const r = indexedDB.open('ava_pick', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('p')
+    r.onsuccess = () => { try { const tx = r.result.transaction('p', mode); const rq = fn(tx.objectStore('p')); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => res(null) } catch { res(null) } }
+    r.onerror = () => res(null)
+  } catch { res(null) }
+})
+const lateDeliver = (dt, sig, why) => {
+  const t0 = Date.now()
+  let iv = 0
+  const stop = () => { mo.disconnect(); clearInterval(iv) }
+  const tryIt = () => {
+    if (Date.now() - t0 > 5 * 60 * 1000) { stop(); return }
+    const t = findTarget(sig, null)
+    if (!t) return
+    stop()
+    try { t.files = dt.files; t.dispatchEvent(new Event('change', { bubbles: true })); diag('proxy_late_delivered', { n: dt.files.length, s: Math.round((Date.now() - t0) / 1000), why }); idb('readwrite', (st) => st.delete('cur')) } catch (er) { diag('proxy_fail', { m: String(er && er.message).slice(0, 100) }) }
+  }
+  const mo = new MutationObserver(tryIt)
+  mo.observe(document.body, { childList: true, subtree: true })
+  iv = setInterval(tryIt, 1000)
+}
+window.addEventListener('load', () => {
+  idb('readonly', (st) => st.get('cur')).then((d) => {
+    if (!d || !d.files || !d.files.length || Date.now() - d.ts > 10 * 60 * 1000) return
+    diag('pick_restore', { n: d.files.length, age: Date.now() - d.ts })
+    const dt = new DataTransfer()
+    d.files.forEach((f) => dt.items.add(f))
+    banner('الصفحة اتقفلت وإنت بتختار الملف. رجّعنا الملف: افتح صفحة الرفع وهيتحط لوحده.')
+    lateDeliver(dt, d.sig, 'boot')
+  })
+})
 const deliver = (px, sig, orig) => {
   if (px.dataset.done || !px.files || !px.files.length) return
   px.dataset.done = '1'
   const dt = new DataTransfer()
   Array.from(px.files).forEach((f) => dt.items.add(f))
+  idb('readwrite', (st) => st.put({ files: Array.from(px.files), sig, ts: Date.now() }, 'cur'))
   let tries = 0
   const go = () => {
     const t = findTarget(sig, orig)
     if (t) {
-      try { t.files = dt.files; t.dispatchEvent(new Event('change', { bubbles: true })); diag('proxy_delivered', { n: dt.files.length, tries, same: t === orig }) } catch (er) { diag('proxy_fail', { m: String(er && er.message).slice(0, 100) }) }
+      try { t.files = dt.files; t.dispatchEvent(new Event('change', { bubbles: true })); diag('proxy_delivered', { n: dt.files.length, tries, same: t === orig }); idb('readwrite', (st) => st.delete('cur')) } catch (er) { diag('proxy_fail', { m: String(er && er.message).slice(0, 100) }) }
       return
     }
     if (++tries < 20) return void setTimeout(go, 300)
@@ -144,16 +180,7 @@ const deliver = (px, sig, orig) => {
     try { scr = ((document.querySelector('h1,h2,h3') || {}).textContent || '').slice(0, 40) + ' | ' + (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 80) + ' | stack=' + JSON.stringify(window.__avaStack || []).slice(0, 60) } catch { /* ignore */ }
     diag('proxy_no_target', { n: dt.files.length, scr })
     banner('الملف محفوظ. افتح صفحة التدريب (أو المهمة) تاني وهيتحط لوحده خلال 5 دقايق.')
-    // نستنى ظهور حقل الملف ونسلّم له الملف أول ما يظهر
-    const t0 = Date.now()
-    const mo = new MutationObserver(() => {
-      if (Date.now() - t0 > 5 * 60 * 1000) { mo.disconnect(); return }
-      const t = findTarget(sig, null)
-      if (!t) return
-      mo.disconnect()
-      try { t.files = dt.files; t.dispatchEvent(new Event('change', { bubbles: true })); diag('proxy_late_delivered', { n: dt.files.length, s: Math.round((Date.now() - t0) / 1000) }) } catch (er) { diag('proxy_fail', { m: String(er && er.message).slice(0, 100) }) }
-    })
-    mo.observe(document.body, { childList: true, subtree: true })
+    lateDeliver(dt, sig, 'live')
     return
   }
   go()
