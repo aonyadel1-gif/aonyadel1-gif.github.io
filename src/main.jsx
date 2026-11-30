@@ -140,8 +140,21 @@ const deliver = (px, sig, orig) => {
       return
     }
     if (++tries < 20) return void setTimeout(go, 300)
-    diag('proxy_no_target', { n: dt.files.length })
-    banner('الملف اتاخد بس الصفحة اللي كنت فيها اتقفلت. افتح الصفحة وجرّب تاني.')
+    let scr = ''
+    try { scr = ((document.querySelector('h1,h2,h3') || {}).textContent || '').slice(0, 40) + ' | ' + (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 80) + ' | stack=' + JSON.stringify(window.__avaStack || []).slice(0, 60) } catch { /* ignore */ }
+    diag('proxy_no_target', { n: dt.files.length, scr })
+    banner('الملف محفوظ. افتح صفحة التدريب (أو المهمة) تاني وهيتحط لوحده خلال 5 دقايق.')
+    // نستنى ظهور حقل الملف ونسلّم له الملف أول ما يظهر
+    const t0 = Date.now()
+    const mo = new MutationObserver(() => {
+      if (Date.now() - t0 > 5 * 60 * 1000) { mo.disconnect(); return }
+      const t = findTarget(sig, null)
+      if (!t) return
+      mo.disconnect()
+      try { t.files = dt.files; t.dispatchEvent(new Event('change', { bubbles: true })); diag('proxy_late_delivered', { n: dt.files.length, s: Math.round((Date.now() - t0) / 1000) }) } catch (er) { diag('proxy_fail', { m: String(er && er.message).slice(0, 100) }) }
+    })
+    mo.observe(document.body, { childList: true, subtree: true })
+    return
   }
   go()
 }
