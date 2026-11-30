@@ -43,15 +43,52 @@ export async function prepFile(file) {
   return { blob, name, type: blob.type || type, size: blob.size }
 }
 
+function xhrUpload(bucket, path, blob, contentType, upsert, token, onPct) {
+  return new Promise((resolve) => {
+    const x = new XMLHttpRequest()
+    const enc = path.split('/').map(encodeURIComponent).join('/')
+    x.open('POST', `${supabase.supabaseUrl}/storage/v1/object/${bucket}/${enc}`)
+    x.setRequestHeader('apikey', supabase.supabaseKey)
+    x.setRequestHeader('Authorization', 'Bearer ' + token)
+    x.setRequestHeader('Content-Type', contentType || 'application/octet-stream')
+    x.setRequestHeader('x-upsert', upsert ? 'true' : 'false')
+    x.setRequestHeader('cache-control', 'max-age=3600')
+    x.timeout = 180000
+    x.upload.onprogress = (e) => { if (e.lengthComputable && onPct) onPct(Math.round((e.loaded / e.total) * 100)) }
+    x.onload = () => {
+      if (x.status >= 200 && x.status < 300) return resolve(null)
+      let m = ''
+      try { m = JSON.parse(x.responseText).message || '' } catch { m = x.responseText || '' }
+      resolve({ message: (m || 'http ' + x.status) + ' [' + x.status + ']' })
+    }
+    x.onerror = () => resolve({ message: 'network error' })
+    x.ontimeout = () => resolve({ message: 'timeout' })
+    x.onabort = () => resolve({ message: 'abort' })
+    x.send(blob)
+  })
+}
+
+export const MAX_MB = 25
 export async function uploadWithRetry(bucket, path, blob, contentType, tries = 3) {
   let last
+  const pct = (n) => { try { window.dispatchEvent(new CustomEvent('ava-up', { detail: { pct: n } })) } catch { /* ignore */ } }
   for (let i = 0; i < tries; i++) {
     diag('up_start', { bk: bucket, sz: blob.size, i })
-    const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType, upsert: i > 0 })
-    if (!error) { diag('up_ok', { bk: bucket }); return }
+    pct(0)
+    let error = null
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data?.session?.access_token
+      if (!token) throw new Error('no session')
+      error = await xhrUpload(bucket, path, blob, contentType, i > 0, token, pct)
+    } catch (e) { error = { message: String((e && e.message) || e) } }
+    if (!error) { pct(100); diag('up_ok', { bk: bucket }); return }
+    // محاولة تانية بالطريقة العادية لو XHR فشل بسبب الشبكة
     diag('up_err', { bk: bucket, m: String(error.message || error).slice(0, 150) })
     last = error
-    if (/exceed|too large|payload|mime|not allowed|policy|row-level|unauthor/i.test(error.message || '')) break
+    if (/exceed|too large|payload|mime|not allowed|policy|row-level|unauthor|\[4\d\d\]/i.test(error.message || '') && !/\[(408|429)\]/.test(error.message || '')) {
+      if (!/Duplicate|already exists/i.test(error.message || '')) break
+    }
     await new Promise((r) => setTimeout(r, 800 * (i + 1)))
   }
   const m = String(last?.message || last || '')

@@ -1,5 +1,5 @@
 import { Cd } from '../components/Countdown.jsx'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { prepFile, uploadWithRetry } from '../lib/upload.js'
 import { diag } from '../lib/diag.js'
 import { supabase } from '../lib/supabase.js'
@@ -21,7 +21,11 @@ function Assignment({ it, sub, reload }) {
   const [link, setLink] = useState(sub?.link || '')
   const [files, setFiles] = useState(sub?.files || [])
   const [busy, setBusy] = useState(false)
+  const [upN, setUpN] = useState(0)
+  const [pct, setPct] = useState(0)
+  const seen = useRef({})
   const [msg, setMsg] = useState('')
+  useEffect(() => { const h = (e) => setPct(e.detail?.pct || 0); window.addEventListener('ava-up', h); return () => window.removeEventListener('ava-up', h) }, [])
   const [edit, setEdit] = useState(!sub?.submitted_at)
   const dk = 'ava_tdraft_' + it.id
   useEffect(() => { // مسودة محفوظة لو الصفحة اتحمّلت تاني وهو بيختار ملف
@@ -30,7 +34,10 @@ function Assignment({ it, sub, reload }) {
   useEffect(() => { if (text || link || files.length) try { localStorage.setItem(dk, JSON.stringify({ text, link, files })) } catch { /* ignore */ } }, [text, link, files, dk])
   const closed = it.due_at && new Date(it.due_at) < new Date()
   const pick = async (list) => {
-    setBusy(true); setMsg('جاري رفع الملف... استنى')
+    // الموبايل أحياناً يبعت نفس الملف مرتين: نتجاهل التكرار
+    list = Array.from(list || []).filter((f) => { const k = f.name + '|' + f.size; const t = seen.current[k]; seen.current[k] = Date.now(); return !(t && Date.now() - t < 6000) })
+    if (!list.length) return
+    setUpN((n) => n + 1); setMsg('جاري رفع الملف... استنى ومتقفلش الصفحة')
     try {
       const out = []
       const { data: au } = await supabase.auth.getUser()
@@ -39,6 +46,7 @@ function Assignment({ it, sub, reload }) {
       for (const f of Array.from(list || [])) {
         const pf = await prepFile(f)
         if (pf.size > 25 * 1024 * 1024) throw new Error('الملف أكبر من 25 ميجا')
+        if (pf.size > 5 * 1024 * 1024) setMsg('الملف كبير (' + (pf.size / 1048576).toFixed(1) + ' ميجا) والرفع ممكن ياخد دقيقة. استنى ومتقفلش الصفحة. الأفضل ملف أصغر من 5 ميجا.')
         const ext = (pf.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin'
         const path = uid + '/training/' + it.id + '/' + crypto.randomUUID() + '.' + ext
         await uploadWithRetry('task-files', path, pf.blob, pf.type)
@@ -48,13 +56,18 @@ function Assignment({ it, sub, reload }) {
       try { const dr = JSON.parse(localStorage.getItem(dk) || '{}'); localStorage.setItem(dk, JSON.stringify({ ...dr, files: [...(dr.files || []), ...out].slice(0, 8) })) } catch { /* ignore */ }
       setMsg('تم رفع الملف ✓ دوس تسليم لما تخلص')
     } catch (e) { setMsg(e.message || 'تعذر رفع الملف') }
-    setBusy(false)
+    setUpN((n) => Math.max(0, n - 1))
   }
   const submit = async () => {
+    if (upN > 0) return setMsg('استنى لما الملف يخلص رفع')
     setBusy(true); setMsg(''); diag('sub_click', { k: 'training', n: files.length })
     const { data, error } = await supabase.rpc('training_submit', { p_item: it.id, p_body: text, p_link: link, p_files: files })
     setBusy(false); diag(error || data !== 'ok' ? 'sub_err' : 'sub_ok', { k: 'training', r: String(data || (error && error.message) || '').slice(0, 60) })
     if (error || data !== 'ok') return setMsg(MSG[data] || 'تعذر التسليم، حاول تاني')
+    // نتأكد إن التسليم اتسجل فعلاً قبل ما نقول تم
+    const chk = await supabase.from('training_submissions').select('submitted_at,files').eq('item_id', it.id).maybeSingle()
+    if (!chk.data?.submitted_at) { diag('sub_verify_fail', { k: 'training' }); return setMsg('التسليم مش ظاهر في السيرفر، دوس تسليم تاني') }
+    if ((chk.data.files || []).length !== files.length) { diag('sub_verify_files', { a: (chk.data.files || []).length, b: files.length }); return setMsg('الملفات ما اتسجلتش كلها، دوس تسليم تاني') }
     try { localStorage.removeItem(dk) } catch { /* ignore */ }
     setEdit(false); reload()
   }
@@ -83,7 +96,7 @@ function Assignment({ it, sub, reload }) {
             <div key={p} className="row between small"><span>ملف {i + 1}</span><button type="button" className="small" style={{ background: 'none', border: 0 }} onClick={() => setFiles((a) => a.filter((x) => x !== p))}>✕ شيل</button></div>
           ))}
           {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <button type="button" className="btn btn-gold btn-sm" disabled={busy} onClick={submit}>{busy ? '...' : 'تسليم'}</button>
+          <button type="button" className="btn btn-gold btn-sm" disabled={busy || upN > 0} onClick={submit}>{upN > 0 ? 'جاري رفع الملف ' + pct + '%' : busy ? '...' : 'تسليم'}</button>
         </div>
       )}
       {closed && !sub?.submitted_at && <p className="small" style={{ margin: 0, color: 'var(--danger)' }}>مسلّمتش في المعاد.</p>}
