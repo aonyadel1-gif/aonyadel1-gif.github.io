@@ -200,6 +200,17 @@ function AppInner() {
     return () => stopPresence()
   }, [isPlainMember])
   const navDone = useRef(false)
+  // لقطة الصفحة الحالية: بتتكتب باستمرار (مش بس وقت الخروج) عشان لو النظام قتل التطبيق فجأة نلاقي آخر صفحة
+  const writeSnap = useCallback(() => {
+    if (!canNav) return
+    try {
+      const n = navRef.current
+      const inAdmin = (n.stack || []).includes('adminPanel')
+      let prevAdm = null
+      try { prevAdm = (JSON.parse(localStorage.getItem('ava_nav') || 'null') || {}).adm || null } catch { /* ignore */ }
+      localStorage.setItem('ava_nav', JSON.stringify({ tab: n.tab, stack: n.stack, sc: (document.querySelector('.scroll') || {}).scrollTop || 0, adm: inAdmin ? ((window.history.state || {}).adm || prevAdm || null) : null, ts: Date.now(), left: Date.now() }))
+    } catch { /* ignore */ }
+  }, [canNav])
   useEffect(() => {
     if (!canNav || navDone.current) return
     try {
@@ -207,22 +218,23 @@ function AppInner() {
       // صفحة أمين: نستنى لحد ما نتأكد إنه أمين (الدور بيتأكد في الخلفية)
       if (r && r.adm && !isAdmin) { if (!window.__avaNavWait) window.__avaNavWait = setTimeout(() => { navDone.current = true; try { localStorage.removeItem('ava_nav') } catch { /* ignore */ } }, 12000); return }
       navDone.current = true
-      localStorage.removeItem('ava_nav')
-      if (!(r && r.left && Date.now() - r.left < 60 * 1000)) return
+      // آخر مرة كان في التطبيق = أحدث وقت اتكتبت فيه اللقطة (ts) أو وقت الخروج (left)
+      const away = r ? Date.now() - Math.max(r.ts || 0, r.left || 0) : Infinity
+      if (!(r && away < 60 * 1000)) { try { localStorage.removeItem('ava_nav') } catch { /* ignore */ } return }
       if (r.adm) localStorage.setItem('ava_resume', JSON.stringify({ tab: r.adm, stack: ['adminPanel'], ts: Date.now() }))
       if ((r.stack && r.stack.length) || (r.tab && r.tab !== 'home')) go({ tab: r.tab || 'home', stack: r.stack || [], sheet: false }, true)
+      else if (r.adm) go({ stack: ['adminPanel'] }, true)
       if (r.sc > 0) for (const ms of [150, 500, 1100, 2000]) setTimeout(() => { const el = document.querySelector('.scroll'); if (el) el.scrollTop = r.sc }, ms)
     } catch { navDone.current = true }
   }, [canNav, isAdmin]) // eslint-disable-line react-hooks/exhaustive-deps
+  // أي تنقل بيحدّث اللقطة (بعد ما الاستئناف يخلص عشان ما نكتبش فوق اللقطة القديمة)
+  useEffect(() => {
+    if (!canNav || !navDone.current) return
+    writeSnap()
+  }, [canNav, tab, stack, sheet, writeSnap])
   useEffect(() => {
     if (!canNav) return
     let hiddenAt = 0
-    const snap = () => {
-      try {
-        const n = navRef.current
-        localStorage.setItem('ava_nav', JSON.stringify({ tab: n.tab, stack: n.stack, sc: (document.querySelector('.scroll') || {}).scrollTop || 0, adm: (window.history.state || {}).adm || null, left: Date.now() }))
-      } catch { /* ignore */ }
-    }
     const busy = () => {
       try {
         if (window.__avaPick || (window.__avaHold && window.__avaHold > Date.now())) return true
@@ -233,15 +245,17 @@ function AppInner() {
       return false
     }
     const onVis = () => {
-      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); snap(); return }
-      try { localStorage.removeItem('ava_nav') } catch { /* ignore */ }
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); writeSnap(); return }
+      // رجع في أقل من دقيقة: اللقطة بتفضل مكانها (ومحدّثة أصلاً) عشان لو الصفحة اتحمّلت تاني نرجع لنفس المكان
       if (hiddenAt && Date.now() - hiddenAt > 60 * 1000 && !busy()) { hiddenAt = 0; window.location.reload(); return }
       hiddenAt = 0
     }
     document.addEventListener('visibilitychange', onVis)
-    window.addEventListener('pagehide', snap)
-    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', snap) }
-  }, [canNav])
+    window.addEventListener('pagehide', writeSnap)
+    // نبضة كل 20 ثانية وهو فاتح التطبيق: لو النظام قتل التطبيق من غير أي إشارة، آخر لقطة تبقى حديثة
+    const beat = setInterval(() => { if (document.visibilityState === 'visible') writeSnap() }, 20000)
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', writeSnap); clearInterval(beat) }
+  }, [canNav, writeSnap])
   // فتح إشعار على الحاجة اللي بيتكلم عنها (التطبيق مقفول أو مفتوح)
   const goReady = isMember && ready
   useEffect(() => {

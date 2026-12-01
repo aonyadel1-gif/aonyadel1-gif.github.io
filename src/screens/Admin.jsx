@@ -246,6 +246,13 @@ export function AdminPanel({ onBack }) {
     window.history.pushState({ ...(window.history.state || {}), adm: id }, '')
     setTab(id)
   }
+  useEffect(() => { // نحفظ التبويب المفتوح جوه لقطة الصفحة عشان لو التطبيق قفل ورجع نفتح نفس التبويب
+    if (!tab) return
+    try {
+      const n = JSON.parse(localStorage.getItem('ava_nav') || 'null')
+      if (n) localStorage.setItem('ava_nav', JSON.stringify({ ...n, adm: tab, ts: Date.now() }))
+    } catch { /* ignore */ }
+  }, [tab])
   const tabRef = useRef(tab)
   tabRef.current = tab
   const lastBack = useRef(0)
