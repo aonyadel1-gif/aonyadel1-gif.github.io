@@ -427,11 +427,13 @@ function AppInner() {
         window.location.reload()
       }}>⟳</button>
 
-      {tab === 'home' && !current && !sheet && (
-        <button type="button" className={`ai-fab${fabHide ? ' hide' : ''}`} aria-label="AI Assistant" onClick={() => push('assistant')}>
-          <span className="ai-fab-ic"><Icon name="sparkle" /></span>
-          <span className="ai-fab-lb">AI Assistant</span>
-        </button>
+      {!sheet && current !== 'assistant' && (
+        <div className="ai-fab-row">
+          <button type="button" className="ai-fab" aria-label={t('المساعد')} onClick={() => push('assistant')}>
+            <span className="ai-fab-ic"><Icon name="sparkle" /></span>
+            <span className="ai-fab-lb">{t('المساعد')}</span>
+          </button>
+        </div>
       )}
 
       <Dock
