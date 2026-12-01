@@ -38,6 +38,7 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
   const [reply, setReply] = useState('')
   const [sent, setSent] = useState('')
   const [paused, setPaused] = useState(false)
+  const [hint, setHint] = useState(true)
   const videoRef = useRef(null)
   const row = rows[i]
 
@@ -79,6 +80,11 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
     if (paused) v.pause()
     else v.play().catch(() => {})
   }, [paused, i])
+
+  useEffect(() => {
+    const t = setTimeout(() => setHint(false), 5000)
+    return () => clearTimeout(t)
+  }, [])
 
   if (!row) return null
 
@@ -133,6 +139,11 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
           <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 12, padding: '8px 12px', fontSize: 14, lineHeight: 1.6 }}>{row.caption}</div>
         ) : null}
       </div>
+      {hint && (
+        <div style={{ position: 'absolute', top: 84, left: 0, right: 0, display: 'flex', justifyContent: 'center', pointerEvents: 'none', zIndex: 2 }}>
+          <span style={{ background: 'rgba(20,16,31,.82)', border: '1px solid rgba(247,215,116,.35)', color: '#fff', borderRadius: 999, padding: '7px 14px', fontSize: 12, fontWeight: 600, boxShadow: '0 6px 18px rgba(0,0,0,.35)' }}>❤️ اعمل قلب أو اكتب رد تحت</span>
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px calc(10px + env(safe-area-inset-bottom))' }}>
         <input
           className="input"
@@ -141,13 +152,13 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
           onKeyDown={(e) => { if (e.key === 'Enter') submitReply() }}
-          placeholder="اكتب رد…"
+          placeholder="اكتب رد على الستوري…"
           style={{ flex: 1, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.16)', color: '#fff' }}
         />
-        <button type="button" className="btn btn-sm" onClick={submitReply} style={{ background: 'rgba(255,255,255,.14)', color: '#fff', border: 0 }}>إرسال</button>
-        <button type="button" onClick={heart} aria-label="قلب" style={{ background: 'none', border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: mine ? '#ff5d73' : '#fff', fontSize: 20, padding: 4 }}>
+        <button type="button" className="btn btn-sm" onClick={submitReply} style={{ background: 'rgba(247,215,116,.92)', color: '#141428', border: 0, fontWeight: 800 }}>رد</button>
+        <button type="button" onClick={heart} aria-label="قلب" style={{ background: mine ? 'rgba(255,93,115,.18)' : 'rgba(255,255,255,.08)', border: '1px solid ' + (mine ? 'rgba(255,93,115,.65)' : 'rgba(255,255,255,.2)'), borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: mine ? '#ff8fa0' : '#fff', fontSize: 16, padding: '6px 11px' }}>
           <span style={{ filter: mine ? 'none' : 'grayscale(1) brightness(2)' }}>{mine ? '❤️' : '🤍'}</span>
-          <span style={{ fontSize: 13, fontWeight: 700 }}>{hearts}</span>
+          <span style={{ fontSize: 12, fontWeight: 800 }}>{hearts}</span>
         </button>
       </div>
       {sent ? <div style={{ position: 'absolute', bottom: 84, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 13 }}>{sent}</div> : null}
@@ -169,14 +180,32 @@ export default function StoriesBar() {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [load])
   if (!rows.length) return null
+  const unseen = rows.filter((r) => !r.seen).length
   return (
     <>
-      <section className="stack gap8">
-        <div className="row between" style={{ alignItems: 'center' }}>
-          <b className="small">ستوري الأسرة</b>
-          <span className="small muted">{rows.length}</span>
+      <section
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: 20,
+          padding: '12px 12px 9px',
+          background: 'linear-gradient(155deg,#1b1533 0%,#0d0b16 52%,#1d1330 100%)',
+          border: '1px solid rgba(247,215,116,.22)',
+          boxShadow: '0 10px 26px rgba(18,10,38,.26)',
+        }}
+      >
+        <span aria-hidden="true" style={{ position: 'absolute', top: -54, left: -26, width: 168, height: 168, borderRadius: '50%', background: 'radial-gradient(circle, rgba(138,92,199,.34), transparent 70%)', pointerEvents: 'none' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', bottom: -70, right: -30, width: 168, height: 168, borderRadius: '50%', background: 'radial-gradient(circle, rgba(247,215,116,.18), transparent 70%)', pointerEvents: 'none' }} />
+        <div className="row between" style={{ alignItems: 'center', marginBottom: 9, position: 'relative' }}>
+          <div className="row gap8" style={{ alignItems: 'center' }}>
+            <span style={{ fontSize: 13, fontWeight: 800, color: '#f7d774' }}>✨ ستوري الأسرة</span>
+            {unseen > 0 && (
+              <span style={{ fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}>{unseen} جديد</span>
+            )}
+          </div>
+          <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>دوس على الدايرة</span>
         </div>
-        <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 4 }}>
+        <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 2, position: 'relative' }}>
           {rows.map((r, k) => (
             <button
               key={r.id}
@@ -184,18 +213,27 @@ export default function StoriesBar() {
               onClick={() => setOpen(k)}
               style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', flex: 'none', width: 74, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}
             >
-              <span style={{ width: 66, height: 66, borderRadius: '50%', padding: 3, background: r.seen ? 'rgba(255,255,255,.25)' : RING, display: 'block' }}>
-                <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: r.kind === 'text' ? r.bg || '#1b1035' : '#101018', border: '2px solid var(--bg, #F7F4EE)' }}>
-                  {r.kind === 'text' ? (
-                    <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', color: '#fff', fontSize: 10, padding: 5, lineHeight: 1.25, overflow: 'hidden', textAlign: 'center' }}>{(r.text_body || '').slice(0, 20)}</span>
-                  ) : (
-                    <img src={storyUrl(r.media_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
-                  )}
+              <span style={{ position: 'relative', width: 68, height: 68, display: 'block' }}>
+                <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', padding: 3, background: r.seen ? 'rgba(255,255,255,.22)' : RING, boxShadow: r.seen ? 'none' : '0 0 0 1px rgba(247,215,116,.25), 0 4px 14px rgba(138,92,199,.35)' }}>
+                  <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: r.kind === 'text' ? r.bg || '#1b1035' : '#101018', border: '2px solid #14101f' }}>
+                    {r.kind === 'text' ? (
+                      <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', color: '#fff', fontSize: 10, padding: 5, lineHeight: 1.25, overflow: 'hidden', textAlign: 'center' }}>{(r.text_body || '').slice(0, 20)}</span>
+                    ) : (
+                      <img src={storyUrl(r.media_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
+                    )}
+                  </span>
                 </span>
+                {r.hearts > 0 && (
+                  <span style={{ position: 'absolute', bottom: -2, left: -2, display: 'flex', alignItems: 'center', gap: 2, background: '#14101f', border: '1px solid rgba(255,93,115,.55)', borderRadius: 999, padding: '1px 6px', fontSize: 10, fontWeight: 800, color: '#ff8fa0' }}>❤️ {r.hearts}</span>
+                )}
               </span>
-              <span className="small muted" style={{ fontSize: 11, maxWidth: 74, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.kind === 'video' ? '🎬 فيديو' : r.kind === 'image' ? '📸 صورة' : '💬 كلام'}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 600, color: r.seen ? 'rgba(255,255,255,.45)' : '#f7d774', maxWidth: 74, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.seen ? sinceText(r.created_at) : 'جديد'}</span>
             </button>
           ))}
+        </div>
+        <div style={{ marginTop: 9, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, color: 'rgba(255,255,255,.6)', position: 'relative' }}>
+          <span aria-hidden="true">❤️</span>
+          <span>تقدر تعمل قلب أو تكتب رد على أي ستوري</span>
         </div>
       </section>
       {open >= 0 && <StoryViewer rows={rows} start={open} onClose={() => { setOpen(-1); load() }} onChanged={load} />}

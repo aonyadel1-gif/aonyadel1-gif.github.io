@@ -703,8 +703,11 @@ export default function Home({ onOpen, onNotify }) {
         </div>
       )}
 
-      <div className="stack gap16" style={{ marginTop: 16 }}>
+      <div style={{ marginTop: 12 }}>
         <StoriesBar />
+      </div>
+
+      <div className="stack gap16" style={{ marginTop: 16 }}>
         {S.hide_verse !== '1' && <section id="n-verse" className="verse reveal d1">
           <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
           <p className="disp" style={{ fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>«{verse.text}»</p>
