@@ -8,6 +8,20 @@ const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 �
 export const YEARS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة']
 const nk = (s) => (s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ')
 
+function agoLive(iso) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
+  if (mins < 2) return 'دلوقتي'
+  if (mins < 60) return `من ${mins} دقيقة`
+  const h = Math.round(mins / 60)
+  if (h < 24) return `من ${h} ساعة`
+  return `من ${Math.round(h / 24)} يوم`
+}
+function devName(ua) {
+  const u = ua || ''
+  const os = /iPhone|iPad/.test(u) ? 'آيفون' : /Android/.test(u) ? 'أندرويد' : /Windows|Macintosh|Linux/.test(u) ? 'كمبيوتر' : ''
+  return os
+}
+
 export function bdi(m) {
   if (!m.birth_date) return null
   const p = m.birth_date.split('-')
@@ -30,6 +44,7 @@ export function MembersProvider({ children }) {
   const [pending, setPending] = useState(() => new Set())
   const [devReqs, setDevReqs] = useState([])
   const [linked, setLinked] = useState(() => new Set())
+  const [act, setAct] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -49,6 +64,10 @@ export function MembersProvider({ children }) {
     setPending(new Set(rq.data || []))
     const lk = await supabase.rpc('staff_linked_members')
     setLinked(new Set(lk.data || []))
+    const ac = await supabase.rpc('staff_member_activity')
+    const am = {}
+    ;(ac.data || []).forEach((x) => { am[x.member_id] = x })
+    setAct(am)
     const dv = await supabase.rpc('staff_device_requests')
     setDevReqs(dv.data || [])
     const n = await supabase.from('notes').select('*').order('created_at', { ascending: false }).limit(5000)
@@ -68,7 +87,7 @@ export function MembersProvider({ children }) {
     reload()
   }, [reload])
 
-  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending, devReqs, linked }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending, devReqs, linked, act }}>{children}</Ctx.Provider>
 }
 
 function Ava({ m, size = 44 }) {
@@ -170,7 +189,8 @@ function Details({ m, onClose }) {
 }
 
 export function MemberCard({ m }) {
-  const { reload, notes, pending, linked } = useMembers()
+  const { reload, notes, pending, linked, act } = useMembers()
+  const a = act?.[m.id]
   const [dlg, setDlg] = useState(null)
   const nc = notes.filter((n) => n.member_id === m.id).length
 
@@ -208,6 +228,12 @@ export function MemberCard({ m }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {pending.has(m.id) ? <Tag>{m.status === 'accepted' ? 'طلب دخول' : 'جديد'}</Tag> : <Tag tone="ok">تم القبول</Tag>}
             <div className="small muted">{[m.year, m.department, m.section].filter(Boolean).join(' / ')}</div>
+            {linked.has(m.id) && (
+              <div className="small" style={{ marginTop: 2 }}>
+                <Tag tone="ok">🟢 مسجّل دخول</Tag>{' '}
+                <span className="muted">{a?.last_active ? 'آخر نشاط ' + agoLive(a.last_active) : 'مربوط بجهاز'}{a?.device ? ' · ' + devName(a.device) : ''}</span>
+              </div>
+            )}
             <a className="small" dir="ltr" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer">{m.phone}</a>
           </div>
         </div>
@@ -216,6 +242,12 @@ export function MemberCard({ m }) {
           <Btn onClick={() => setDlg('d')}>👁️ تفاصيل</Btn>
           <Btn onClick={() => setDlg('e')}>تعديل</Btn>
           <Btn onClick={() => setDlg('n')}>📝 متابعة{nc ? ` (${nc})` : ''}</Btn>
+          {linked.has(m.id) && <Btn onClick={async () => {
+            if (!(await ask(`تسجيل خروج ${m.full_name} من التطبيق؟ هيتفصل فوراً وهيدخل تاني بالاسم والرقم. بياناته كلها بتفضل زي ما هي.`))) return
+            const { error } = await supabase.rpc('staff_logout_member', { p_id: m.id })
+            if (error) return window.alert(error.message)
+            reload()
+          }}>🚪 تسجيل خروج</Btn>}
           {linked.has(m.id) && <Btn onClick={async () => {
             if (!(await ask(`فك ربط جهاز ${m.full_name}؟ الجهاز بس هيتفصل. العضو وكل بياناته بتفضل زي ما هي، وتقدر تدخل من أي جهاز بالاسم والرقم.`))) return
             const { error } = await supabase.rpc('staff_release_device', { p_id: m.id })
@@ -255,15 +287,15 @@ function Chips({ items, cur, onPick }) {
 }
 
 function AllInner() {
-  const { all, pending, reload, devReqs } = useMembers()
+  const { all, pending, reload, devReqs, linked } = useMembers()
   const [q, setQ] = useState('')
   const [st, setSt] = useState('all')
   const [yr, setYr] = useState('')
-  const list = all.filter((m) => (st === 'all' || (st === 'new' ? pending.has(m.id) : !pending.has(m.id))) && (!yr || nk(m.year) === nk(yr)) && (!q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim()))))
+  const list = all.filter((m) => (st === 'all' || (st === 'in' ? linked.has(m.id) : st === 'new' ? pending.has(m.id) : !pending.has(m.id))) && (!yr || nk(m.year) === nk(yr)) && (!q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim()))))
   return (
     <div className="stack gap12">
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length]]} />
+      <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length], ['in', 'داخلين التطبيق', all.filter((m) => linked.has(m.id)).length]]} />
       <Chips cur={yr} onPick={(k) => setYr(yr === k ? '' : k)} items={YEARS.map((y) => [y, y, all.filter((m) => nk(m.year) === nk(y)).length])} />
       {st === 'new' && devReqs.map((d) => (
         <div key={d.id} className="card stack gap8" style={{ padding: 14 }}>
