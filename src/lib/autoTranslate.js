@@ -32,6 +32,7 @@ const PREFIX = [
   ['الثانية', 'Second'],
   ['الثالثة', 'Third'],
   ['الرابعة', 'Fourth'],
+  ['(بعد ', '(in '],
 ]
 
 function tr(text) {
