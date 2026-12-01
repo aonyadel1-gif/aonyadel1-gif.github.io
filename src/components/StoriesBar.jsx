@@ -8,8 +8,7 @@ const RING = 'conic-gradient(from 210deg, #f7d774, #d8a13a, #8a5cc7, #f7d774)'
 const IMG_MS = 5200
 
 function StoryMedia({ row, onEnded, videoRef }) {
-  if (row.kind === 'video') {
-    return (
+  if (row.kind === 'video') {    return (
       <video
         ref={videoRef}
         src={storyUrl(row.media_path)}
@@ -26,7 +25,10 @@ function StoryMedia({ row, onEnded, videoRef }) {
   }
   return (
     <div style={{ width: '100%', height: '100%', background: row.bg || '#1b1035', display: 'grid', placeItems: 'center', padding: 28 }}>
-      <p style={{ margin: 0, color: '#fff', fontSize: 26, lineHeight: 1.7, textAlign: 'center', fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>{row.text_body}</p>
+      <div style={{ display: 'grid', gap: 12, justifyItems: 'center' }}>
+        <p style={{ margin: 0, color: '#fff', fontSize: 26, lineHeight: 1.7, textAlign: 'center', fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>{row.text_body}</p>
+        {row.caption ? <p style={{ margin: 0, color: 'rgba(255,255,255,.92)', fontSize: 16, lineHeight: 1.6, textAlign: 'center', whiteSpace: 'pre-line' }}>{row.caption}</p> : null}
+      </div>
     </div>
   )
 }
@@ -39,10 +41,14 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
   const [reply, setReply] = useState('')
   const [sent, setSent] = useState('')
   const [paused, setPaused] = useState(false)
+  const [hold, setHold] = useState(false)
   const [hint, setHint] = useState(true)
   const [vv, setVv] = useState(() => ({ h: typeof window !== 'undefined' ? window.innerHeight : 0, t: 0 }))
   const videoRef = useRef(null)
+  const elapsed = useRef(0)
   const row = rows[i]
+  // واقف طول ما بيكتب رد أو ماسك على الستوري أو الكيبورد مفتوح
+  const typing = paused || hold || !!reply.trim()
 
   const goNext = useCallback(() => {
     setI((k) => {
@@ -54,18 +60,26 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
     })
   }, [rows.length, onClose])
 
-  // سجّل المشاهدة + ابدأ عدّاد الصورة/الكلام
+  // سجّل المشاهدة + صفّر العدّاد لكل ستوري جديدة
   useEffect(() => {
     if (!row) return
+    elapsed.current = 0
     setProg(0)
     setHearts(row.hearts || 0)
     setMine(!!row.mine)
     setSent('')
     markSeen(row.id)
-    if (row.kind === 'video') return
-    const t0 = Date.now()
+  }, [row])
+
+  // عدّاد الصورة/الكلام: بيتوقف تماماً وهو بيكتب رد أو ماسك، وبيكمل من نفس المكان
+  useEffect(() => {
+    if (!row || row.kind === 'video' || typing) return
+    let last = Date.now()
     const iv = setInterval(() => {
-      const p = Math.min(1, (Date.now() - t0) / IMG_MS)
+      const now = Date.now()
+      elapsed.current += now - last
+      last = now
+      const p = Math.min(1, elapsed.current / IMG_MS)
       setProg(p)
       if (p >= 1) {
         clearInterval(iv)
@@ -73,15 +87,15 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
       }
     }, 60)
     return () => clearInterval(iv)
-  }, [row, goNext])
+  }, [row, typing, goNext])
 
-  // إيقاف مؤقت عند الكتابة في الرد
+  // الفيديو كمان بيقف وقت الكتابة
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
-    if (paused) v.pause()
+    if (typing) v.pause()
     else v.play().catch(() => {})
-  }, [paused, i])
+  }, [typing, i])
 
   useEffect(() => {
     const t = setTimeout(() => setHint(false), 5000)
@@ -146,10 +160,19 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
         </div>
         <button type="button" onClick={onClose} aria-label="إغلاق" style={{ background: 'none', border: 0, color: '#fff', fontSize: 22, padding: 6, cursor: 'pointer' }}>×</button>
       </div>
-      <div style={{ flex: 1, minHeight: 0, position: 'relative' }} onClick={(e) => { if (e.target === e.currentTarget) goNext() }}>
+      <div
+        style={{ flex: 1, minHeight: 0, position: 'relative', touchAction: 'manipulation' }}
+        onClick={(e) => { if (e.target === e.currentTarget) goNext() }}
+        onPointerDown={() => setHold(true)}
+        onPointerUp={() => setHold(false)}
+        onPointerCancel={() => setHold(false)}
+        onPointerLeave={() => setHold(false)}
+      >
         <StoryMedia row={row} onEnded={goNext} videoRef={videoRef} />
-        {row.caption ? (
-          <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 12, padding: '8px 12px', fontSize: 14, lineHeight: 1.6 }}>{row.caption}</div>
+        {row.caption && row.kind !== 'text' ? (
+          <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '10% 8%', pointerEvents: 'none' }}>
+            <p style={{ margin: 0, textAlign: 'center', color: '#fff', fontSize: 20, fontWeight: 600, lineHeight: 1.7, whiteSpace: 'pre-line', background: 'rgba(0,0,0,.38)', borderRadius: 16, padding: '12px 16px', maxWidth: '100%', textShadow: '0 2px 14px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.9)' }}>{row.caption}</p>
+          </div>
         ) : null}
       </div>
       {hint && (
