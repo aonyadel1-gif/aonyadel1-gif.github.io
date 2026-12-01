@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { supabase } from '../../lib/supabase.js'
 import { useAttendance, memberRows, attStats } from '../../lib/attendance.js'
 import { FormDialog, Modal, Item, Btn, Tag, Loading, ask, dt, waLink, shrinkImg } from './kit.jsx'
+import { GraduateDialog, ExportDialog, DeleteDialog, BulkBar } from './graduates.jsx'
+import { ungraduateOne } from '../../lib/memberData.js'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -200,7 +202,7 @@ function Details({ m, onClose }) {
   )
 }
 
-export function MemberCard({ m }) {
+export function MemberCard({ m, selected, onSelect }) {
   const { reload, notes, pending, linked, act } = useMembers()
   const a = act?.[m.id]
   const [dlg, setDlg] = useState(null)
@@ -236,6 +238,7 @@ export function MemberCard({ m }) {
     <>
       <div className="card stack gap8" style={{ padding: 14 }}>
         <div className="row gap12" style={{ alignItems: 'center' }}>
+          {onSelect && <input type="checkbox" checked={!!selected} onChange={() => onSelect(m.id)} aria-label={'تحديد ' + m.full_name} style={{ width: 20, height: 20, flex: 'none' }} />}
           <Ava m={m} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {pending.has(m.id) ? <Tag>{m.status === 'accepted' ? 'طلب دخول' : 'جديد'}</Tag> : <Tag tone="ok">تم القبول</Tag>}
@@ -270,15 +273,14 @@ export function MemberCard({ m }) {
             if (error) return window.alert(error.message)
             reload()
           }}>{pending.has(m.id) ? 'إلغاء الطلب (من غير حذف العضو)' : 'فك ربط الجهاز'}</Btn>}
-          <Btn onClick={async () => {
-            if (!(await ask(`حذف العضو ${m.full_name} نهائياً بكل بياناته وتسجيله؟ ده مش إلغاء طلب، ومفيش رجوع فيه. لإلغاء الطلب بس استخدم "إلغاء الطلب" أو "فك ربط الجهاز".`))) return
-            const { error } = await supabase.from('members').delete().eq('id', m.id)
-            if (error) return window.alert(error.message)
-            if (m.photo_path) await supabase.storage.from('member-photos').remove([m.photo_path])
-            reload()
-          }}>حذف العضو نهائياً</Btn>
+          <Btn onClick={() => setDlg('grad')}>🎓 تخريج</Btn>
+          <Btn onClick={() => setDlg('exp')}>⬇️ نسخة من بياناته</Btn>
+          <Btn onClick={() => setDlg('del')}>🗑 حذف بياناته</Btn>
         </div>
       </div>
+      {dlg === 'grad' && <GraduateDialog members={[m]} onClose={() => setDlg(null)} onDone={reload} />}
+      {dlg === 'exp' && <ExportDialog members={[m]} onClose={() => setDlg(null)} />}
+      {dlg === 'del' && <DeleteDialog members={[m]} onClose={() => setDlg(null)} onDone={reload} />}
       {dlg === 'd' && <Details m={m} onClose={() => setDlg(null)} />}
       {dlg === 'n' && <Notes m={m} onClose={() => setDlg(null)} />}
       {dlg === 'e' && <FormDialog title="✏️ تعديل بيانات العضو" fields={MEMBER_FIELDS} initial={m} onSave={save} onClose={() => setDlg(null)} />}
@@ -307,7 +309,11 @@ function AllInner() {
   const [q, setQ] = useState('')
   const [st, setSt] = useState('all')
   const [yr, setYr] = useState('')
+  const [sel, setSel] = useState(() => new Set())
+  const toggle = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const list = all.filter((m) => (st === 'all' || (st === 'in' ? linked.has(m.id) : st === 'new' ? pending.has(m.id) : !pending.has(m.id))) && (!yr || nk(m.year) === nk(yr)) && (!q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim()))))
+  const selMembers = list.filter((m) => sel.has(m.id))
+  const allOn = list.length > 0 && selMembers.length === list.length
   return (
     <div className="stack gap12">
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -330,7 +336,14 @@ function AllInner() {
         </div>
       )}
       {!list.length && <p className="small muted">لا يوجد أعضاء هنا بعد.</p>}
-      {list.map((m) => <MemberCard key={m.id} m={m} />)}
+      {!!list.length && (
+        <label className="row gap8 small" style={{ alignItems: 'center' }}>
+          <input type="checkbox" checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(list.map((m) => m.id)))} style={{ width: 20, height: 20 }} />
+          تحديد الكل ({list.length}) — للتخريج أو النسخة أو الحذف بالجملة
+        </label>
+      )}
+      {!!selMembers.length && <BulkBar members={selMembers} onClear={() => setSel(new Set())} onDone={reload} />}
+      {list.map((m) => <MemberCard key={m.id} m={m} selected={sel.has(m.id)} onSelect={toggle} />)}
     </div>
   )
 }
@@ -645,6 +658,11 @@ function GradsInner() {
   const { all, grads, reload } = useMembers()
   const [y, setY] = useState(acYear(new Date()))
   const [busy, setBusy] = useState(false)
+  const [sel, setSel] = useState(() => new Set())
+  const [dlg, setDlg] = useState(null)
+  const toggle = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const selMembers = grads.filter((m) => sel.has(m.id))
+  const selAll = grads.length > 0 && selMembers.length === grads.length
   const yrs = {}
   all.concat(grads).forEach((m) => {
     const k = m.academic_year || '—'
@@ -676,12 +694,29 @@ function GradsInner() {
       </div>
       <b>🎓 المتخرجين ({grads.length})</b>
       {!grads.length && <p className="small muted">لا يوجد متخرجون بعد. ستظهر هنا أول ترقية للرابعة.</p>}
+      {!!grads.length && (
+        <label className="row gap8 small" style={{ alignItems: 'center' }}>
+          <input type="checkbox" checked={selAll} onChange={() => setSel(selAll ? new Set() : new Set(grads.map((m) => m.id)))} style={{ width: 20, height: 20 }} />
+          تحديد كل المتخرجين ({grads.length})
+        </label>
+      )}
+      {!!selMembers.length && <BulkBar members={selMembers} onClear={() => setSel(new Set())} onDone={reload} />}
       {[...grads].sort((a, b) => String(a.full_name).localeCompare(String(b.full_name), 'ar')).map((m) => (
-        <div key={m.id} className="card row between small" style={{ padding: 10, gap: 8 }}>
-          <span><b>{m.full_name}</b> · {m.department || ''}</span>
-          <span dir="ltr">{m.phone} · {m.graduated_year}</span>
+        <div key={m.id} className="card stack gap8" style={{ padding: 10 }}>
+          <div className="row between small" style={{ gap: 8, alignItems: 'center' }}>
+            <input type="checkbox" checked={sel.has(m.id)} onChange={() => toggle(m.id)} aria-label={'تحديد ' + m.full_name} style={{ width: 20, height: 20, flex: 'none' }} />
+            <span style={{ flex: 1, minWidth: 0 }}><b>{m.full_name}</b> · {m.department || ''}</span>
+            <span dir="ltr" className="muted">{m.phone} · {m.graduated_year}</span>
+          </div>
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            <Btn onClick={() => setDlg({ t: 'exp', m })}>⬇️ نسخة</Btn>
+            <Btn onClick={() => setDlg({ t: 'del', m })}>🗑 حذف بياناته</Btn>
+            <Btn onClick={async () => { if (!(await ask(`إرجاع ${m.full_name} لقائمة الأعضاء النشطين؟`))) return; try { await ungraduateOne(m.id); reload() } catch (e) { window.alert(e.message) } }}>↩️ رجّعه نشط</Btn>
+          </div>
         </div>
       ))}
+      {dlg?.t === 'exp' && <ExportDialog members={[dlg.m]} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'del' && <DeleteDialog members={[dlg.m]} onClose={() => setDlg(null)} onDone={reload} />}
     </div>
   )
 }
