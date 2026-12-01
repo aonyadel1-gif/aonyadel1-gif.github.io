@@ -950,14 +950,15 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 @media (max-width: 400px) {
   .home-top .title { font-size: 22px !important; }
   /* على الموبايلات الضيقة: نشيل شارة "صباح/مساء الخير" عشان الهيدر يفضل سطر واحد */
-  .home-top .small.reveal { display: none; }
+  .home-top .small.reveal { display: none !important; }
   .home-top .av { width: 38px !important; height: 38px !important; }
   .home-top { flex-wrap: nowrap; }
 }
 
 /* زر المساعد: أصغر وأعلى شوية على الموبايلات الصغيرة عشان ما يغطّيش الكلام */
 @media (max-width: 380px) {
-  .ai-fab { bottom: 92px; }
-  .ai-fab-ic { width: 40px; height: 40px; }
-  .ai-fab-lb { font-size: 9px; padding: 1px 7px; }
+  /* زر المساعد: دايرة صغيرة من غير كلام، في الركن، عشان ما يغطّيش نص الآية */
+  .ai-fab { bottom: 78px; left: 6px; }
+  .ai-fab-ic { width: 36px; height: 36px; border-width: 2px; }
+  .ai-fab-lb { display: none; }
 }

@@ -1,7 +1,7 @@
 // ترجمة تلقائية للنصوص الثابتة اللي لسه مكتوبة عربي في الشاشات.
 // بتشتغل بس في وضع الإنجليزي، وبتترجم النص لو موجود بالحرف في القاموس.
 // محتوى الناس (أسماء، بوستات، ردود، آيات، نصوص قصص) مش في القاموس فبيفضل زي ما هو.
-import { EXTRA_EN } from './i18n-extra.js'
+import { extraDict } from './i18n.js'
 
 const originals = new WeakMap() // عقد النص → النص العربي الأصلي
 let observer = null
@@ -41,7 +41,7 @@ const PREFIX = [
 function tr(text) {
   const s = text.trim()
   if (!s) return null
-  const hit = EXTRA_EN[s]
+  const hit = extraDict()[s]
   if (hit) return hit
   for (const [re, fn] of PATTERNS) {
     const m = re.exec(s)

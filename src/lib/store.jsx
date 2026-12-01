@@ -4,6 +4,7 @@ import { withTimeout } from './net.js'
 import { clearMeCache } from './member.js'
 import { makeT } from './i18n.js'
 import { setLang as applyAutoTranslate } from './autoTranslate.js'
+import { loadExtraDict } from './i18n.js'
 import { loadSettings } from './settings.js'
 
 const StoreContext = createContext(null)
@@ -27,6 +28,7 @@ function writePref(key, value) {
 // الأدوار: guest (مش مسجل) · member (عضو) · admin (أمين / مسؤول)
 export function StoreProvider({ children }) {
   const [lang, setLangState] = useState(() => readPref('ava.lang', 'ar'))
+  const [, setDictTick] = useState(0)
   const [theme, setThemeState] = useState(() => readPref('ava.theme', 'light'))
   const [session, setSession] = useState(null)
   const [role, setRole] = useState('guest')
@@ -46,6 +48,7 @@ export function StoreProvider({ children }) {
       (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
     root.classList.toggle('dark', dark)
     applyAutoTranslate(lang)
+    if (lang === 'en') loadExtraDict().then(() => setDictTick((x) => x + 1))
   }, [lang, theme])
 
   // آخر دور اتأكدنا منه لنفس الحساب (بيتقرا من الجهاز): عشان الأمين ما ينزلش لعضو كل مرة الصفحة ترجع للشاشة

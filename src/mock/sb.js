@@ -27,7 +27,7 @@ function builder(table) {
 const rpcData = {
   is_staff: true, is_amin: true, staff_entry_requests: [], staff_linked_members: ['m1'],
   staff_member_activity_v2: [{ member_id: 'm1', last_ping: new Date().toISOString(), away: false, device: 'Android' }],
-  staff_device_requests: [], story_list: [{ id: 's1', title: 'قصة اليوم', ref: 'متى 5:9', summary: 'طوبى لصانعي السلام', lesson: 'السلام', day: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) }], story_admin: [],
+  staff_device_requests: [], story_list: [{ id: 's1', title: 'قصة اليوم', ref: 'متى 5:9', summary: 'طوبى لصانعي السلام', lesson: 'السلام', day: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) }], story_admin: [], story_of_day: [{ id: 's1', title: 'قصة اليوم', ref: 'متى 5:9', summary: 'طوبى لصانعي السلام لأنهم أبناء الله يُدعَون.', lesson: 'السلام' }],
 }
 export const isConfigured = true
 export const supabase = {

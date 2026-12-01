@@ -90,20 +90,26 @@ export default function StoryCard() {
   })
   const [open, setOpen] = useState(null)
   const [all, setAll] = useState(false)
+  const [done, setDone] = useState(false)
   useEffect(() => {
     if (!isConfigured || !supabase) return
     let on = true
+    // لو السيرفر اتأخر أو مفيش قصة النهاردة: ما نفضلش على "جاري التحميل" للأبد
+    const timer = setTimeout(() => { if (on) setDone(true) }, 8000)
     supabase.rpc('story_of_day').then((r) => {
       const row = r.data && r.data[0]
-      if (!on || !row) return
+      if (!on) return
+      setDone(true)
+      if (!row) return
       setS(row)
       try { localStorage.setItem('ava_sod', JSON.stringify({ day: cairoDay(), s: row })) } catch { /* ignore */ }
     }, () => {
+      if (on) setDone(true)
       try { const c = JSON.parse(localStorage.getItem('ava_sod') || 'null'); if (on && c && c.s) setS((p) => p || c.s) } catch { /* ignore */ }
     })
-    return () => { on = false }
+    return () => { on = false; clearTimeout(timer) }
   }, [])
-  if (!s && !isConfigured) return null
+  if (!s && (!isConfigured || done)) return null
   return (
     <section className="card reveal d1" style={{ padding: 16 }}>
       <p className="small" style={{ margin: '0 0 6px', opacity: 0.75 }}>📜 قصة اليوم من الكتاب المقدس</p>

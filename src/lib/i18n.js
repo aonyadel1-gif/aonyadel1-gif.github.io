@@ -1,4 +1,12 @@
-import { EXTRA_EN } from './i18n-extra'
+// قاموس الإنجليزي الكبير (i18n-extra) بيتحمّل لوحده لما اللغة تبقى إنجليزي،
+// عشان العربي ما ينزّلش 80 كيلو زيادة في أول فتحة.
+let EXTRA_EN = {}
+export function extraDict() { return EXTRA_EN }
+export async function loadExtraDict() {
+  if (Object.keys(EXTRA_EN).length) return EXTRA_EN
+  try { const m = await import('./i18n-extra.js'); EXTRA_EN = m.EXTRA_EN || {} } catch { /* ignore */ }
+  return EXTRA_EN
+}
 
 // كل النصوص هنا. الإنجليزي بيتعرض لما اللغة تبقى EN.
 const dict = {
