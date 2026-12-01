@@ -1,4 +1,10 @@
 export const EXTRA_EN = {
+"✨ ستوري الأسرة": "✨ Family stories",
+"ستوري الأسرة": "Family stories",
+"دوس على الدايرة": "Tap the circle",
+"تقدر تعمل قلب أو تكتب رد على أي ستوري": "You can react with a heart or reply to any story",
+"رد على الستوري": "Reply to the story",
+"شوف الستوري": "View the story",
 "https://... أو ?go=prayers": "https://... or ?go=prayers",
 "إجابتك": "Your answer",
 "ابحث بالاسم": "Search by name",
