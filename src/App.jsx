@@ -427,19 +427,12 @@ function AppInner() {
         window.location.reload()
       }}>⟳</button>
 
-      {!sheet && current !== 'assistant' && (
-        <div className="ai-fab-row">
-          <button type="button" className="ai-fab" aria-label="Assistant" title="Assistant" onClick={() => push('assistant')}>
-            <span className="ai-fab-ic"><Icon name="sparkle" /></span>
-            <span className="ai-fab-lb">Assistant</span>
-          </button>
-        </div>
-      )}
-
       <Dock
         active={tab}
         onTab={pickTab}
         onMore={() => go({ sheet: true })}
+        onAssistant={() => push('assistant')}
+        assistantOn={current === 'assistant'}
         libraryVisible={libraryVisible}
         staff={isAdmin}
       />

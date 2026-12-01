@@ -2,7 +2,7 @@ import { useStore } from '../lib/store.jsx'
 import { Icon } from './ui.jsx'
 
 // الشريط السفلي: 6 أزرار. المكتبة بتظهر بس لو الأمين فعّلها.
-export default function Dock({ active, onTab, onMore, libraryVisible, staff }) {
+export default function Dock({ active, onTab, onMore, onAssistant, assistantOn, libraryVisible, staff }) {
   const { t } = useStore()
   const items = [
     { id: 'home', label: t('home'), icon: 'home' },
@@ -11,19 +11,21 @@ export default function Dock({ active, onTab, onMore, libraryVisible, staff }) {
     libraryVisible && { id: 'library', label: t('library'), icon: 'library' },
     { id: 'archive', label: t('archive'), icon: 'archive' },
     { id: 'more', label: t('more'), icon: 'more' },
+    { id: 'assistant', label: 'Assistant', icon: 'sparkle', ai: true },
   ].filter(Boolean)
 
   return (
     <nav className="dock" aria-label={t('home')} style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
       {items.map((it) => {
-        const on = active === it.id
+        const on = it.ai ? !!assistantOn : active === it.id
         return (
           <button
             key={it.id}
             type="button"
-            className={`tab ${on ? 'on' : ''}`}
+            className={`tab ${on ? 'on' : ''}${it.ai ? ' tab-ai' : ''}`}
             aria-current={on ? 'page' : undefined}
-            onClick={() => (it.id === 'more' ? onMore() : onTab(it.id))}
+            aria-label={it.ai ? 'Assistant' : undefined}
+            onClick={() => (it.ai ? onAssistant() : it.id === 'more' ? onMore() : onTab(it.id))}
           >
             <span className="w">
               <Icon name={it.icon} size="sm" />
