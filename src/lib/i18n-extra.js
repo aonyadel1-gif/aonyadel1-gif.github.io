@@ -1156,4 +1156,8 @@ export const EXTRA_EN = {
   "نتيجة": "Result",
   "شهر)": "months)",
   "مسح": "Clear",
+  "اقرأ القصة": "Read the story",
+  "كل القصص": "All stories",
+  "جاري التحميل…": "Loading…",
+  "قصة اليوم": "Story of the day",
 }

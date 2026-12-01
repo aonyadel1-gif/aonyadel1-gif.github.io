@@ -114,6 +114,10 @@ function restoreAll(root = document.documentElement) {
   }
 }
 
+export function retranslate() {
+  if (current === 'en') runAll()
+}
+
 export function setLang(lang) {
   current = lang === 'en' ? 'en' : 'ar'
   if (current === 'en') {
