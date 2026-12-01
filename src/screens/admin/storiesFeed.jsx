@@ -3,7 +3,7 @@ import { Btn, Tag, ask } from './kit.jsx'
 import { compressImage, prepareVideo } from '../../lib/storyMedia.js'
 import { adminStories, addStory, delStory, purgeStories, storyUrl, uploadStoryFile, timeLeft, sinceText, STORY_BG } from '../../lib/stories.js'
 
-// تبويب الأمين: نزّل ستوري (صورة / فيديو لحد دقيقة / كلام على خلفية غامقة) وشوف مين شاف ومين عمل قلب والردود
+// تبويب الأمين: نزّل ستوري (صورة / فيديو لحد 3 دقايق / كلام على خلفية غامقة) وشوف مين شاف ومين عمل قلب والردود
 export function StoriesFeedTab() {
   const [rows, setRows] = useState([])
   const [kind, setKind] = useState('text')
@@ -51,7 +51,7 @@ export function StoriesFeedTab() {
         } catch (e) {
           if (e.code === 'long') {
             setBusy('')
-            return setMsg(`الفيديو ${e.duration} ثانية. أقصى حاجة دقيقة، اقصرّه من معرض الموبايل وجرّب تاني.`)
+            return setMsg(`الفيديو ${e.duration} ثانية. أقصى حاجة 3 دقايق، اقصرّه من معرض الموبايل وجرّب تاني.`)
           }
           throw e
         }
@@ -78,7 +78,7 @@ export function StoriesFeedTab() {
       <section className="card stack gap8" style={{ padding: 14 }}>
         <b>📸 ستوري جديد</b>
         <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-          صورة، أو فيديو لحد دقيقة، أو كلام على خلفية غامقة. بيظهر في أول الرئيسية لكل الأعضاء كدايرة، وبيختفي لوحده بعد 24 ساعة.
+          صورة، أو فيديو لحد 3 دقايق، أو كلام على خلفية غامقة. بيظهر في أول الرئيسية لكل الأعضاء كدايرة، وبيختفي لوحده بعد 24 ساعة.
         </p>
         <div className="row gap8" style={{ flexWrap: 'wrap' }}>
           <button type="button" className={'chip' + (kind === 'text' ? ' on' : '')} onClick={() => setKind('text')}>💬 كلام</button>
@@ -100,7 +100,7 @@ export function StoriesFeedTab() {
         ) : (
           <>
             <input ref={inputRef} className="input" type="file" accept={kind === 'image' ? 'image/*' : 'video/*'} onChange={pick} />
-            <span className="small muted">{kind === 'image' ? 'هنصغّر الصورة تلقائي عشان تفضل خفيفة.' : 'أقصى مدة دقيقة. لو الملف كبير بنضغطه تلقائي.'}</span>
+            <span className="small muted">{kind === 'image' ? 'هنصغّر الصورة تلقائي عشان تفضل خفيفة.' : 'أقصى مدة 3 دقايق. الفيديو الأطول من دقيقة بنضغطه تلقائي عشان المساحة تفضل خفيفة.'}</span>
           </>
         )}
         <input className="input" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="كلام تحت الصورة (اختياري)" />

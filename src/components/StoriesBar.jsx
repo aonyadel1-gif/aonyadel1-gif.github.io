@@ -7,7 +7,7 @@ import { listStories, storyUrl, markSeen, toggleHeart, sendReply, sinceText } fr
 const RING = 'conic-gradient(from 210deg, #f7d774, #d8a13a, #8a5cc7, #f7d774)'
 const IMG_MS = 5200
 
-function StoryMedia({ row, onEnded, videoRef }) {
+function StoryMedia({ row, onEnded, videoRef, onTime }) {
   if (row.kind === 'video') {    return (
       <video
         ref={videoRef}
@@ -16,6 +16,7 @@ function StoryMedia({ row, onEnded, videoRef }) {
         autoPlay
         controls={false}
         onEnded={onEnded}
+        onTimeUpdate={onTime}
         style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }}
       />
     )
@@ -168,7 +169,7 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
         onPointerCancel={() => setHold(false)}
         onPointerLeave={() => setHold(false)}
       >
-        <StoryMedia row={row} onEnded={goNext} videoRef={videoRef} />
+        <StoryMedia row={row} onEnded={goNext} videoRef={videoRef} onTime={(e) => { const v = e.currentTarget; if (v.duration) setProg(Math.min(1, v.currentTime / v.duration)) }} />
         {row.caption && row.kind !== 'text' ? (
           <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '10% 8%', pointerEvents: 'none' }}>
             <p style={{ margin: 0, textAlign: 'center', color: '#fff', fontSize: 20, fontWeight: 600, lineHeight: 1.7, whiteSpace: 'pre-line', background: 'rgba(0,0,0,.38)', borderRadius: 16, padding: '12px 16px', maxWidth: '100%', textShadow: '0 2px 14px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.9)' }}>{row.caption}</p>

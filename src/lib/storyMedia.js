@@ -1,9 +1,12 @@
 // تجهيز ملفات الستوري على الموبايل قبل الرفع: صور مصغّرة خفيفة، وفيديو لحد دقيقة بحجم معقول.
 // الهدف: المساحة المجانية تفضل فاضية، والرفع يمشي على نت ضعيف.
 
-const MAX_VIDEO_SEC = 61 // دقيقة (+ ثانية سماحية)
-const SOFT_VIDEO_BYTES = 9 * 1024 * 1024 // لحد 9 ميجا بنرفعه زي ما هو
+const MAX_VIDEO_SEC = 181 // 3 دقايق (+ ثانية سماحية)
+const SOFT_VIDEO_BYTES = 9 * 1024 * 1024 // لحد 9 ميجا و دقيقة واحدة بنرفعه زي ما هو
+const SHORT_SEC = 61
 const TARGET_KBPS = 850
+// كل ما الفيديو يطول بنضغطه أكتر عشان المساحة المجانية تكفي
+const kbpsFor = (dur) => (dur <= 60 ? 850 : dur <= 120 ? 640 : 500)
 
 // صورة: تصغير لأقصى عرض 1080 وتحويل لـ JPEG بجودة معقولة
 export async function compressImage(file, maxSide = 1080, quality = 0.82) {
@@ -50,23 +53,26 @@ export function videoDuration(file) {
   })
 }
 
-// فيديو: لو أطول من دقيقة نرفض (نطلب منه يقصّه من الموبايل)، ولو أكبر من الحد نضغطه بكانفس + MediaRecorder
+// فيديو: لحد 3 دقايق. الأطول من دقيقة بيتضغط دايماً بـ 720p وبت سرعة أقل، والأطول من 3 دقايق بنرفضه
+// (المساحة المجانية 1 جيجا، وستوري 3 دقايق بياخد حوالي 10-12 ميجا وبيتمسح بعد 24 ساعة).
 export async function prepareVideo(file, onProgress) {
   const dur = await videoDuration(file)
   if (dur > MAX_VIDEO_SEC) {
     const err = new Error('long')
     err.code = 'long'
     err.duration = Math.round(dur)
+    err.max = 180
     throw err
   }
-  if (file.size <= SOFT_VIDEO_BYTES) return { blob: file, ext: (file.name.split('.').pop() || 'mp4').toLowerCase(), compressed: false }
-  const out = await reencode(file, onProgress)
-  if (out) return { blob: out, ext: 'webm', compressed: true }
-  return { blob: file, ext: (file.name.split('.').pop() || 'mp4').toLowerCase(), compressed: false }
+  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase()
+  if (dur <= SHORT_SEC && file.size <= SOFT_VIDEO_BYTES) return { blob: file, ext, compressed: false }
+  const out = await reencode(file, onProgress, kbpsFor(dur), Math.min(dur || 60, MAX_VIDEO_SEC))
+  if (out && out.size < file.size) return { blob: out, ext: 'webm', compressed: true }
+  return { blob: file, ext, compressed: false }
 }
 
 // إعادة ترميز خفيفة: نشغّل الفيديو ونصور الفريمات على كانفس 720p ونسجّلها بـ MediaRecorder
-async function reencode(file, onProgress) {
+async function reencode(file, onProgress, kbps = TARGET_KBPS, maxTotal = 61) {
   if (typeof MediaRecorder === 'undefined') return null
   const url = URL.createObjectURL(file)
   const v = document.createElement('video')
@@ -87,13 +93,13 @@ async function reencode(file, onProgress) {
     const stream = c.captureStream(24)
     const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m))
     if (!mime) return null
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: TARGET_KBPS * 1000 })
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: kbps * 1000 })
     const chunks = []
     rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data)
     const done = new Promise((res) => (rec.onstop = () => res()))
     rec.start(1000)
     await v.play().catch(() => {})
-    const total = Math.min(v.duration || 60, 61)
+    const total = Math.min(v.duration || 60, maxTotal)
     await new Promise((res) => {
       let raf = 0
       const tick = () => {
