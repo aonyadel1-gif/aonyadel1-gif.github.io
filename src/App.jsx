@@ -429,9 +429,9 @@ function AppInner() {
 
       {!sheet && current !== 'assistant' && (
         <div className="ai-fab-row">
-          <button type="button" className="ai-fab" aria-label={t('المساعد')} onClick={() => push('assistant')}>
+          <button type="button" className="ai-fab" aria-label="Assistant" title="Assistant" onClick={() => push('assistant')}>
             <span className="ai-fab-ic"><Icon name="sparkle" /></span>
-            <span className="ai-fab-lb">{t('المساعد')}</span>
+            <span className="ai-fab-lb">Assistant</span>
           </button>
         </div>
       )}
