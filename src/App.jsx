@@ -6,6 +6,7 @@ import Dock from './components/Dock.jsx'
 import { Icon, Logo, Skeleton, Toast, BackBtn } from './components/ui.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
 import { startMemberSession } from './lib/data.js'
+import { startPresence, stopPresence } from './lib/presence.js'
 import Home from './screens/Home.jsx'
 import { PrivacyPage, TermsPage } from './screens/Legal.jsx'
 import Gate from './screens/Gate.jsx'
@@ -190,6 +191,53 @@ function AppInner() {
   }, [apply])
 
   const push = useCallback((name) => go({ stack: [...navRef.current.stack, name] }), [go])
+  // العضو (مش الأمين): نبضة حضور، ورجوع لنفس الصفحة لو غاب أقل من دقيقة، وإلا يبدأ من الأول
+  const isPlainMember = isMember && !isAdmin && ready
+  useEffect(() => {
+    if (!isPlainMember) return
+    startPresence()
+    return () => stopPresence()
+  }, [isPlainMember])
+  const navDone = useRef(false)
+  useEffect(() => {
+    if (!isPlainMember || navDone.current) return
+    navDone.current = true
+    try {
+      const r = JSON.parse(localStorage.getItem('ava_nav') || 'null')
+      localStorage.removeItem('ava_nav')
+      if (!(r && r.left && Date.now() - r.left < 60 * 1000)) return
+      if ((r.stack && r.stack.length) || (r.tab && r.tab !== 'home')) go({ tab: r.tab || 'home', stack: r.stack || [], sheet: false }, true)
+      if (r.sc > 0) for (const ms of [150, 500, 1100, 2000]) setTimeout(() => { const el = document.querySelector('.scroll'); if (el) el.scrollTop = r.sc }, ms)
+    } catch { /* ignore */ }
+  }, [isPlainMember]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!isPlainMember) return
+    let hiddenAt = 0
+    const snap = () => {
+      try {
+        const n = navRef.current
+        localStorage.setItem('ava_nav', JSON.stringify({ tab: n.tab, stack: n.stack, sc: (document.querySelector('.scroll') || {}).scrollTop || 0, left: Date.now() }))
+      } catch { /* ignore */ }
+    }
+    const busy = () => {
+      try {
+        if (window.__avaPick || (window.__avaHold && window.__avaHold > Date.now())) return true
+        const pp = +localStorage.getItem('ava_pp')
+        if (pp && Date.now() - pp < 15 * 60 * 1000) return true
+        if (localStorage.getItem('ava_draft')) return true
+      } catch { /* ignore */ }
+      return false
+    }
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); snap(); return }
+      try { localStorage.removeItem('ava_nav') } catch { /* ignore */ }
+      if (hiddenAt && Date.now() - hiddenAt > 60 * 1000 && !busy()) { hiddenAt = 0; window.location.reload(); return }
+      hiddenAt = 0
+    }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('pagehide', snap)
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', snap) }
+  }, [isPlainMember])
   // فتح إشعار على الحاجة اللي بيتكلم عنها (التطبيق مقفول أو مفتوح)
   const goReady = isMember && ready
   useEffect(() => {

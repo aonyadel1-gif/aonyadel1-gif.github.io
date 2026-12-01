@@ -64,7 +64,7 @@ export function MembersProvider({ children }) {
     setPending(new Set(rq.data || []))
     const lk = await supabase.rpc('staff_linked_members')
     setLinked(new Set(lk.data || []))
-    const ac = await supabase.rpc('staff_member_activity')
+    const ac = await supabase.rpc('staff_member_activity_v2')
     const am = {}
     ;(ac.data || []).forEach((x) => { am[x.member_id] = x })
     setAct(am)
@@ -86,6 +86,18 @@ export function MembersProvider({ children }) {
   useEffect(() => {
     reload()
   }, [reload])
+  // حالة "نشط" تتحدث كل 30 ثانية وانت فاتح الصفحة
+  useEffect(() => {
+    const iv = setInterval(async () => {
+      if (document.visibilityState !== 'visible') return
+      const ac = await supabase.rpc('staff_member_activity_v2')
+      if (!ac.data) return
+      const am = {}
+      ac.data.forEach((x) => { am[x.member_id] = x })
+      setAct(am)
+    }, 30000)
+    return () => clearInterval(iv)
+  }, [])
 
   return <Ctx.Provider value={{ all, grads, notes, urls, loading, error, reload, pending, devReqs, linked, act }}>{children}</Ctx.Provider>
 }
@@ -228,12 +240,16 @@ export function MemberCard({ m }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {pending.has(m.id) ? <Tag>{m.status === 'accepted' ? 'طلب دخول' : 'جديد'}</Tag> : <Tag tone="ok">تم القبول</Tag>}
             <div className="small muted">{[m.year, m.department, m.section].filter(Boolean).join(' / ')}</div>
-            {linked.has(m.id) && (
-              <div className="small" style={{ marginTop: 2 }}>
-                <Tag tone="ok">🟢 مسجّل دخول</Tag>{' '}
-                <span className="muted">{a?.last_active ? 'آخر نشاط ' + agoLive(a.last_active) : 'مربوط بجهاز'}{a?.device ? ' · ' + devName(a.device) : ''}</span>
-              </div>
-            )}
+            {linked.has(m.id) && (() => {
+              const live = a && a.last_ping && !a.away && Date.now() - new Date(a.last_ping).getTime() < 100000
+              const seen = (a && (a.last_ping || a.last_active)) || null
+              return (
+                <div className="small" style={{ marginTop: 2 }}>
+                  {live ? <Tag tone="ok">🟢 نشط الآن</Tag> : <Tag>⚪ مش نشط</Tag>}{' '}
+                  <span className="muted">{live ? '' : seen ? 'آخر ظهور ' + agoLive(seen) : 'مسجّل دخول'}{a?.device ? (live ? '' : ' · ') + devName(a.device) : ''}</span>
+                </div>
+              )
+            })()}
             <a className="small" dir="ltr" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer">{m.phone}</a>
           </div>
         </div>
