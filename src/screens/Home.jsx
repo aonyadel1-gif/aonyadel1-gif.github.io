@@ -270,7 +270,7 @@ export function BdWishes({ rw }) {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const load = async () => {
-    const { data, error } = await supabase.rpc('birthday_wishes_list', { p_member: rw.member_id })
+    const { data, error } = await supabase.rpc('birthday_wishes_list_v2', { p_member: rw.member_id })
     if (!error) setList(data || [])
   }
   useEffect(() => { load() }, [rw.member_id])
@@ -287,6 +287,12 @@ export function BdWishes({ rw }) {
       setNote(t('حصلت مشكلة، جرّب تاني'))
     }
     setBusy(false)
+  }
+  const heart = async (w) => {
+    const on = !w.hearted
+    setList((l) => l.map((x) => (x.id === w.id ? { ...x, hearted: on } : x)))
+    const { data, error } = await supabase.rpc('birthday_wish_heart', { p_wish: w.id, p_on: on })
+    if (error || data !== 'ok') load()
   }
   const owner = useBdOwner()
   const canKeep = rw.is_own || owner
@@ -310,7 +316,12 @@ export function BdWishes({ rw }) {
         <div className="stack gap8" style={{ marginBottom: 8 }}>
           {list.map((w) => (
             <div key={w.id} className="small" style={{ background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10, padding: '6px 10px' }}>
-              <b>{w.author_first}</b>: <span style={{ whiteSpace: 'pre-line' }}>{w.body}</span>
+              <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
+                <span><b>{w.author_first}</b>: <span style={{ whiteSpace: 'pre-line' }}>{w.body}</span></span>
+                {w.can_heart ? (
+                  <button type="button" onClick={() => heart(w)} aria-label="قلب" style={{ background: 'none', border: 0, fontSize: 20, lineHeight: 1, cursor: 'pointer', flex: 'none', opacity: w.hearted ? 1 : 0.5 }}>{w.hearted ? '❤️' : '🤍'}</button>
+                ) : w.hearted ? <span aria-label="قلب" style={{ fontSize: 18, flex: 'none' }}>❤️</span> : null}
+              </div>
             </div>
           ))}
         </div>

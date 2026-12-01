@@ -733,13 +733,11 @@ function PhotoFit({ m, url, init, onSave, onClose }) {
 function BpInner() {
   const { all, urls } = useMembers()
   const posts = useTable('birthday_posts', { order: 'created_at' })
-  const viewers = useTable('birthday_viewers', { order: 'created_at' })
   const pv = useTable('birthday_poster_viewers', { order: 'poster_member_id' })
   const wishes = useTable('birthday_wishes', { order: 'created_at' })
   const [pvSel, setPvSel] = useState({})
   const [thumbs, setThumbs] = useState({})
   const [busy, setBusy] = useState('')
-  const [sel, setSel] = useState('')
   useEffect(() => {
     let alive = true
     ;(async () => {
@@ -750,9 +748,6 @@ function BpInner() {
     return () => { alive = false }
   }, [posts.rows])
   const by = Object.fromEntries(posts.rows.map((r) => [r.member_id, r]))
-  const vids = Object.fromEntries(viewers.rows.map((r) => [r.member_id, true]))
-  const on = all.filter((m) => vids[m.id]).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))
-  const off = all.filter((m) => !vids[m.id]).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))
   const l = all.map((m) => ({ m, b: bdi(m) })).filter((x) => x.b && (x.b.days <= 7 || by[x.m.id])).sort((a, b) => a.b.days - b.b.days)
   const ST = useSettings()
   const [fit, setFit] = useState(null)
@@ -764,16 +759,6 @@ function BpInner() {
   const run = async (id, fn) => { setBusy(id); try { await fn(); await posts.reload() } catch (e) { window.alert('حصلت مشكلة: ' + (e.message || e)) } setBusy('') }
   return (
     <div className="stack gap12">
-      <section className="card stack gap8" style={{ padding: 14 }}>
-        <b>👀 مين يشوف البوسترات</b>
-        <p className="small muted" style={{ margin: 0 }}>لا يظهر البوستر لأحد غير المذكورين هنا. ويجب أن يكون العضو قد سجّل حساباً وارتبط برقم هاتفه.</p>
-        <div className="row gap8">
-          <select className="input" value={sel} onChange={(e) => setSel(e.target.value)}><option value="">— اختار عضو —</option>{off.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select>
-          <Btn kind="p" onClick={async () => { if (!sel) return window.alert('اختار عضو الأول'); const r = await supabase.from('birthday_viewers').insert({ member_id: sel }); if (r.error) return window.alert(r.error.message); setSel(''); viewers.reload() }}>ضيفه</Btn>
-        </div>
-        {!on.length && <span className="small muted">لا أحد مسموح له حتى الآن.</span>}
-        {on.map((m) => <div key={m.id} className="row between small" style={{ alignItems: 'center' }}><b>{m.full_name}</b><Btn onClick={async () => { if (await ask('إزالته من الذين يرون البوسترات؟')) { await supabase.from('birthday_viewers').delete().eq('member_id', m.id); viewers.reload() } }}>شيله</Btn></div>)}
-      </section>
       <section className="card stack gap8" style={{ padding: 14 }}>
         <b>📐 حجم ومكان البوستر في التطبيق</b>
         <p className="small muted" style={{ margin: 0 }}>يظهر في الصفحة الرئيسية وصفحة أعياد الميلاد. صغّر الصورة أو حرّكها يمين ويسار، والحفظ تلقائي.</p>
@@ -829,7 +814,7 @@ function BpInner() {
                 </div>
                 {p.audience === 'all' ? <span className="small muted">كل الأعضاء المسجلين يشوفوه.</span> : (
                   <>
-                    <span className="small muted">صاحب العيد بيشوف بوستره دايماً، والأعضاء اللي اخترتهم هنا، ومن في قائمة «يرون كل البوسترات» فوق.</span>
+                    <span className="small muted">صاحب العيد بيشوف بوستره دايماً، والأعضاء اللي اخترتهم هنا.</span>
                     <div className="row gap8">
                       <select className="input" value={pvSel[m.id] || ''} onChange={(e) => setPvSel((o) => ({ ...o, [m.id]: e.target.value }))}><option value="">— ضيف عضو يشوفه —</option>{all.filter((x) => x.id !== m.id && !pv.rows.some((r) => r.poster_member_id === m.id && r.viewer_member_id === x.id)).sort((a, b2) => a.full_name.localeCompare(b2.full_name, 'ar')).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}</select>
                       <Btn kind="p" onClick={async () => { const v = pvSel[m.id]; if (!v) return window.alert('اختار عضو الأول'); const r = await supabase.from('birthday_poster_viewers').insert({ poster_member_id: m.id, viewer_member_id: v }); if (r.error) return window.alert(r.error.message); setPvSel((o) => ({ ...o, [m.id]: '' })); pv.reload() }}>إضافة</Btn>
@@ -851,6 +836,7 @@ function BpInner() {
         return (
           <div key={w.id} className="card row between" style={{ padding: 10, alignItems: 'center', gap: 8, opacity: w.hidden ? 0.55 : 1 }}>
             <div style={{ flex: 1 }}><div className="small muted">{w.author_first} ← {to ? to.full_name : '—'}</div><div style={{ whiteSpace: 'pre-line' }}>{w.body}</div></div>
+            <Btn onClick={async () => { const nb = window.prompt('عدّل التهنئة (لحد 200 حرف)', w.body); if (nb == null) return; const v = nb.trim(); if (!v || v.length > 200) return window.alert('اكتب تهنئة من 1 لـ 200 حرف'); const r = await supabase.from('birthday_wishes').update({ body: v }).eq('id', w.id); if (r.error) return window.alert(r.error.message); wishes.reload() }}>تعديل</Btn>
             <Btn onClick={async () => { await supabase.from('birthday_wishes').update({ hidden: !w.hidden }).eq('id', w.id); wishes.reload() }}>{w.hidden ? 'إظهار' : 'إخفاء'}</Btn>
             <Btn onClick={async () => { if (await ask('حذف هذه التهنئة؟')) { await supabase.from('birthday_wishes').delete().eq('id', w.id); wishes.reload() } }}>حذف</Btn>
           </div>
