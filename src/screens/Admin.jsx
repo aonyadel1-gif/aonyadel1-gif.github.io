@@ -228,9 +228,13 @@ const PermsPage = () => <PermsTab tabs={PM_TABS} />
 const PwPage = () => <PagePasswords tabs={TABS.filter((x) => x[0] !== 'pw').map((x) => ({ id: x[0], em: x[1], label: x[2] }))} />
 
 
+let lastTab = null // آخر تبويب اتفتح في اللوحة: بيفضل محفوظ لو الشاشة اتبنت من جديد
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
   const [tab, setTab] = useState(() => {
+    // التبويب المفتوح بيتحفظ في تاريخ المتصفح وفي الذاكرة، فلو الشاشة اتبنت تاني (تجديد الجلسة مثلاً) يفضل زي ما هو
+    try { const h = (window.history.state || {}).adm; if (h) return h } catch { /* ignore */ }
+    if (lastTab) return lastTab
     try {
       const r = JSON.parse(localStorage.getItem('ava_resume') || 'null')
       if (r && r.tab && Date.now() - r.ts < 5 * 60 * 1000) return r.tab
@@ -255,6 +259,7 @@ export function AdminPanel({ onBack }) {
   }, [tab])
   const tabRef = useRef(tab)
   tabRef.current = tab
+  lastTab = tab
   const lastBack = useRef(0)
   const [hint, setHint] = useState(false)
   useEffect(() => {

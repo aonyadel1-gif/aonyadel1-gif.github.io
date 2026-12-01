@@ -275,6 +275,35 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       })
       .catch(() => {})
   })
+  // لو التطبيق فتح من كاش قديم (نت بطيء): نقارن النسخة اللي شغالة بالنسخة اللي على السيرفر ونحمّل تاني مرة واحدة
+  const bootBundle = (() => {
+    try {
+      const u = [...document.querySelectorAll('script[type="module"]')].map((x) => x.src).find((x) => /\/assets\/index-/.test(x))
+      return u ? new URL(u).pathname : ''
+    } catch { return '' }
+  })()
+  const busyNow = () => {
+    try {
+      if (window.__avaPick || (window.__avaHold && window.__avaHold > Date.now())) return true
+      return !!localStorage.getItem('ava_draft')
+    } catch { return false }
+  }
+  const checkFresh = () => {
+    if (!bootBundle || busyNow()) return
+    try { if (Date.now() - Number(sessionStorage.getItem('ava_fresh') || 0) < 60000) return } catch { /* ignore */ }
+    fetch('/index.html?ts=' + Date.now(), { cache: 'no-store' })
+      .then((r) => r.text())
+      .then((t) => {
+        const m = t.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/)
+        if (!m || m[0] === bootBundle) return
+        try { sessionStorage.setItem('ava_fresh', String(Date.now())) } catch { /* ignore */ }
+        diag('stale_bundle_reload', { was: bootBundle, now: m[0] })
+        window.location.reload()
+      })
+      .catch(() => {})
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkFresh() })
+  window.addEventListener('load', () => setTimeout(checkFresh, 3000))
 }
 
 // نشيل الرقم/النقطة من على أيقونة التطبيق لما العضو يفتح التطبيق

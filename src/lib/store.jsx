@@ -46,12 +46,14 @@ export function StoreProvider({ children }) {
     root.classList.toggle('dark', dark)
   }, [lang, theme])
 
+  // آخر دور اتأكدنا منه لنفس الحساب (بيتقرا من الجهاز): عشان الأمين ما ينزلش لعضو كل مرة الصفحة ترجع للشاشة
+  const cachedRole = (uid) => { try { const c = JSON.parse(localStorage.getItem('ava.role.v1') || 'null'); return c && c.uid === uid ? c.role : null } catch { return null } }
   const resolveRole = useCallback(async (sess) => {
     if (!sess || !supabase) return 'guest'
     // التطبيق بيفتح كعضو فوراً، والتأكد إذا كان أمين بيحصل في الخلفية بمهلة
     // لو مفيش نت: نستخدم آخر دور اتأكدنا منه لنفس الحساب (عشان الأمين يفتح أوفلاين)
     const uid = sess.user?.id
-    const cached = () => { try { const c = JSON.parse(localStorage.getItem('ava.role.v1') || 'null'); return c && c.uid === uid ? c.role : 'member' } catch { return 'member' } }
+    const cached = () => cachedRole(uid) || 'member'
     try {
       const { data, error } = await withTimeout(supabase.rpc('is_staff'), 8000)
       if (error) return cached()
@@ -70,13 +72,14 @@ export function StoreProvider({ children }) {
     supabase.auth.getSession().then(({ data }) => {
       if (!alive) return
       setSession(data.session)
-      setRole(data.session ? 'member' : 'guest')
+      setRole(data.session ? cachedRole(data.session.user?.id) || 'member' : 'guest')
       setReady(true)
       resolveRole(data.session).then((r) => alive && setRole(data.session ? r : 'guest'))
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
       setSession(sess)
-      setRole(sess ? 'member' : 'guest')
+      // الدور المعروف للحساب ده على الجهاز بنستخدمه فوراً: أمين يفضل أمين ومش بيتقلب عضو لما الجلسة تتجدد
+      setRole(sess ? cachedRole(sess.user?.id) || 'member' : 'guest')
       resolveRole(sess).then((r) => setRole(sess ? r : 'guest'))
     })
     return () => {
