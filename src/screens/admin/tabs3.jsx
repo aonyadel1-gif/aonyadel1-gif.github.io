@@ -839,13 +839,17 @@ function BpInner() {
           return (
             <details key={mid} className="card" style={{ padding: 10 }}>
               <summary style={{ cursor: 'pointer', fontWeight: 700 }}>🎂 {to ? to.full_name : '—'} <span className="small muted">({ws.length} تهنئة)</span></summary>
+              <style>{'.wb button{padding:3px 10px;font-size:12px;min-height:0;height:auto;line-height:1.5}'}</style>
               <div className="stack gap8" style={{ marginTop: 8 }}>
                 {ws.map((w) => (
-                  <div key={w.id} className="row between" style={{ padding: 8, alignItems: 'center', gap: 8, flexWrap: 'wrap', opacity: w.hidden ? 0.55 : 1, background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10 }}>
-                    <div style={{ flex: 1, minWidth: 140 }}><div className="small muted">{w.author_first}{w.hidden ? ' · مخفية' : ''}</div><div style={{ whiteSpace: 'pre-line' }}>{w.body}</div></div>
+                  <div key={w.id} style={{ padding: 10, opacity: w.hidden ? 0.55 : 1, background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10 }}>
+                    <div className="small muted">{w.author_first}{w.hidden ? ' · مخفية' : ''}</div>
+                    <div style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere', lineHeight: 1.7, margin: '4px 0 8px' }}>{w.body}</div>
+                    <div className="wb row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Btn onClick={async () => { const nb = window.prompt('عدّل التهنئة (لحد 200 حرف)', w.body); if (nb == null) return; const v = nb.trim(); if (!v || v.length > 200) return window.alert('اكتب تهنئة من 1 لـ 200 حرف'); const r = await supabase.from('birthday_wishes').update({ body: v }).eq('id', w.id); if (r.error) return window.alert(r.error.message); wishes.reload() }}>تعديل</Btn>
                     <Btn onClick={async () => { await supabase.from('birthday_wishes').update({ hidden: !w.hidden }).eq('id', w.id); wishes.reload() }}>{w.hidden ? 'إظهار' : 'إخفاء'}</Btn>
                     <Btn onClick={async () => { if (await ask('حذف هذه التهنئة؟')) { await supabase.from('birthday_wishes').delete().eq('id', w.id); wishes.reload() } }}>حذف</Btn>
+                    </div>
                   </div>
                 ))}
               </div>
