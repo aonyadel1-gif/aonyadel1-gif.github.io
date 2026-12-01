@@ -7,6 +7,17 @@ import { diag, banner, flushDiag } from './lib/diag.js'
 import { StoreProvider } from './lib/store.jsx'
 
 
+// خطوط الإنجليزي (Cormorant + Inter) بتتحمّل بس لما اللغة إنجليزي، عشان العربي ما ينزّلش ملفات مش محتاجها
+try {
+  if (localStorage.getItem('ava.lang') === 'en' && !document.getElementById('ava-latin-fonts')) {
+    const l = document.createElement('link')
+    l.id = 'ava-latin-fonts'
+    l.rel = 'stylesheet'
+    l.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700&display=swap'
+    document.head.appendChild(l)
+  }
+} catch {}
+
 // رابط QR للحضور: ?att=<event>&c=<code> نحفظه ونفتح صفحة حضوري
 try {
   const q = new URLSearchParams(location.search)

@@ -662,7 +662,7 @@ export default function Home({ onOpen, onNotify }) {
       <div style={{ paddingTop: 20 }}>
         <AnnounceBar text={(S.announce_text || '').trim()} link={(S.announce_link || '').trim()} />
       </div>
-      <div className="row between" style={{ alignItems: 'flex-start' }}>
+      <div className="row between home-top" style={{ alignItems: 'flex-start' }}>
         <div className="row gap12">
           <BackBtn label="رجوع" onClick={() => window.history.back()} />
           <Avatar src={photo} name={name} size={56} />

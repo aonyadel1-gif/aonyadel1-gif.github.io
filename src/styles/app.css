@@ -931,3 +931,33 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 /* وضع الإنجليزي: نقلب أسهم الرجوع والاتجاهات، ونسيب النص العربي (آيات/قصص) يتقرأ صح */
 [dir=ltr] .dir-flip svg{transform:scaleX(-1)}
 [dir=ltr] .verse-text,[dir=ltr] [data-raw],[dir=ltr] .story-text{unicode-bidi:plaintext;text-align:start}
+
+/* ===== التجاوب: موبايل صغير / تابلت / لابتوب ===== */
+/* عمود التطبيق بيكبر مع الشاشة بدل ما يفضل 480 على اللابتوب */
+@media (min-width: 700px) {
+  .shell { max-width: 600px; }
+}
+@media (min-width: 1100px) {
+  .shell { max-width: 760px; }
+  .scroll { padding-left: 28px; padding-right: 28px; }
+}
+
+/* هيدر الرئيسية: يلف بدل ما يتقطع على الموبايلات الضيقة */
+.home-top { flex-wrap: wrap; row-gap: 10px; column-gap: 8px; }
+.home-top > div:first-child { min-width: 0; flex: 1 1 auto; }
+.home-top .title { overflow-wrap: anywhere; }
+
+@media (max-width: 400px) {
+  .home-top .title { font-size: 22px !important; }
+  /* على الموبايلات الضيقة: نشيل شارة "صباح/مساء الخير" عشان الهيدر يفضل سطر واحد */
+  .home-top .small.reveal { display: none; }
+  .home-top .av { width: 38px !important; height: 38px !important; }
+  .home-top { flex-wrap: nowrap; }
+}
+
+/* زر المساعد: أصغر وأعلى شوية على الموبايلات الصغيرة عشان ما يغطّيش الكلام */
+@media (max-width: 380px) {
+  .ai-fab { bottom: 92px; }
+  .ai-fab-ic { width: 40px; height: 40px; }
+  .ai-fab-lb { font-size: 9px; padding: 1px 7px; }
+}
