@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase, isConfigured } from '../lib/supabase.js'
-import { listStories, storyUrl, markSeen, toggleHeart, sendReply, sinceText } from '../lib/stories.js'
+import { listStories, storyUrl, markSeen, toggleHeart, sendReply, sinceText, myStoryStats, storyPeople } from '../lib/stories.js'
 import { useStore } from '../lib/store.jsx'
 
 // دواير الستوري في أول الرئيسية + شاشة العرض (صورة / فيديو / كلام على خلفية غامقة)
@@ -35,8 +35,12 @@ function StoryMedia({ row, onEnded, videoRef, onTime }) {
   )
 }
 
-export function StoryViewer({ rows, start, onClose, onChanged }) {
+export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
+  const { t } = useStore()
   const [i, setI] = useState(start)
+  const [ppl, setPpl] = useState(null)
+  const [pplOpen, setPplOpen] = useState(false)
+  const [pplBusy, setPplBusy] = useState(false)
   const [prog, setProg] = useState(0)
   const [hearts, setHearts] = useState(() => rows[start]?.hearts || 0)
   const [mine, setMine] = useState(() => !!rows[start]?.mine)
@@ -70,8 +74,30 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
     setHearts(row.hearts || 0)
     setMine(!!row.mine)
     setSent('')
+    setPpl(null)
+    setPplOpen(false)
     markSeen(row.id)
   }, [row])
+
+  // لو دخلنا من العين اللي في الشريط: افتح قائمة المشاهدين على طول
+  useEffect(() => {
+    if (autoPeople && rows[start] && rows[start].own) setPplOpen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const openPeople = async () => {
+    if (!row || !row.own) return
+    setPplOpen(true)
+    if (ppl && ppl.id === row.id) return
+    setPplBusy(true)
+    try {
+      const d = await storyPeople(row.id)
+      setPpl({ ...d, id: row.id })
+    } catch {
+      setPpl({ id: row.id, views: row.views || 0, hearts: row.hearts || 0, people: [] })
+    }
+    setPplBusy(false)
+  }
 
   // عدّاد الصورة/الكلام: بيتوقف تماماً وهو بيكتب رد أو ماسك، وبيكمل من نفس المكان
   useEffect(() => {
@@ -158,7 +184,7 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
         <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'linear-gradient(135deg,#f7d774,#8a5cc7)', display: 'grid', placeItems: 'center', color: '#141428', fontWeight: 800, fontSize: 13 }}>آ</div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <b style={{ fontSize: 13 }}>أسرة آڤا مينا</b>
-          <div style={{ fontSize: 11, opacity: 0.65 }}>{sinceText(row.created_at)} · 👁 {row.views + (row.seen ? 0 : 1)}</div>
+          <div style={{ fontSize: 11, opacity: 0.65 }}>{sinceText(row.created_at)}</div>
         </div>
         <button type="button" onClick={onClose} aria-label="إغلاق" style={{ background: 'none', border: 0, color: '#fff', fontSize: 22, padding: 6, cursor: 'pointer' }}>×</button>
       </div>
@@ -194,12 +220,58 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
           style={{ flex: 1, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.16)', color: '#fff' }}
         />
         <button type="button" className="btn btn-sm" onClick={submitReply} style={{ background: 'rgba(247,215,116,.92)', color: '#141428', border: 0, fontWeight: 800 }}>رد</button>
+        {row.own && (
+          <button type="button" onClick={openPeople} aria-label={t('مين شاف الستوري')} style={{ background: pplOpen ? 'rgba(247,215,116,.2)' : 'rgba(255,255,255,.08)', border: '1px solid ' + (pplOpen ? 'rgba(247,215,116,.7)' : 'rgba(255,255,255,.2)'), borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: pplOpen ? '#f7d774' : '#fff', fontSize: 16, padding: '6px 11px' }}>
+            <span aria-hidden="true">👁</span>
+            <span style={{ fontSize: 12, fontWeight: 800 }}>{ppl ? ppl.views : (row.ownViews != null ? row.ownViews : row.views)}</span>
+          </button>
+        )}
         <button type="button" onClick={heart} aria-label="قلب" style={{ background: mine ? 'rgba(255,93,115,.18)' : 'rgba(255,255,255,.08)', border: '1px solid ' + (mine ? 'rgba(255,93,115,.65)' : 'rgba(255,255,255,.2)'), borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: mine ? '#ff8fa0' : '#fff', fontSize: 16, padding: '6px 11px' }}>
           <span style={{ filter: mine ? 'none' : 'grayscale(1) brightness(2)' }}>{mine ? '❤️' : '🤍'}</span>
           <span style={{ fontSize: 12, fontWeight: 800 }}>{hearts}</span>
         </button>
       </div>
       {sent ? <div style={{ position: 'absolute', bottom: 84, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 13 }}>{sent}</div> : null}
+      {pplOpen && row.own && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setPplOpen(false) }}
+          style={{ position: 'absolute', inset: 0, background: 'rgba(7,7,13,.72)', zIndex: 6, display: 'flex', alignItems: 'flex-end' }}
+        >
+          <div style={{ width: '100%', maxHeight: '72%', background: '#14101f', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid rgba(247,215,116,.22)', borderBottom: 'none', display: 'flex', flexDirection: 'column', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px 8px' }}>
+              <div>
+                <b style={{ color: '#f7d774', fontSize: 14 }}>{t('مين شاف وعمل قلب')}</b>
+                <div style={{ color: 'rgba(255,255,255,.6)', fontSize: 11, marginTop: 3 }}>
+                  👁 {ppl ? ppl.views : '…'} {t('مشاهدة')} · ❤️ {ppl ? ppl.hearts : '…'} {t('قلوب')}
+                </div>
+              </div>
+              <button type="button" onClick={() => setPplOpen(false)} aria-label={t('إغلاق')} style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.18)', color: '#fff', borderRadius: 999, width: 30, height: 30, cursor: 'pointer', fontSize: 15 }}>×</button>
+            </div>
+            <div style={{ overflowY: 'auto', padding: '0 8px 10px' }}>
+              {pplBusy && !ppl ? <div style={{ color: 'rgba(255,255,255,.6)', fontSize: 12, padding: '10px 8px' }}>{t('بجيب الأسماء…')}</div> : null}
+              {ppl && !ppl.people.length ? <div style={{ color: 'rgba(255,255,255,.6)', fontSize: 12, padding: '10px 8px' }}>{t('لسه محدش شاف.')}</div> : null}
+              {(ppl ? ppl.people : []).map((p, k) => {
+                const both = !!(p.view_at && p.heart_at)
+                const last = both ? (new Date(p.view_at) > new Date(p.heart_at) ? p.view_at : p.heart_at) : (p.heart_at || p.view_at)
+                const name = p.name || t('عضو')
+                return (
+                  <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 6px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+                    <span style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#f7d774,#8a5cc7)', color: '#141428', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flex: 'none' }}>{String(name).trim().charAt(0)}</span>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+                      <div style={{ color: 'rgba(255,255,255,.55)', fontSize: 11, marginTop: 2 }}>{last ? sinceText(last) : ''}</div>
+                    </div>
+                    <span style={{ display: 'flex', gap: 4, flex: 'none' }}>
+                      {p.view_at ? <span style={{ fontSize: 10, fontWeight: 800, color: '#cfe3ff', background: 'rgba(120,170,255,.16)', border: '1px solid rgba(120,170,255,.45)', borderRadius: 999, padding: '2px 7px' }}>👁 {t('شاف')}</span> : null}
+                      {p.heart_at ? <span style={{ fontSize: 10, fontWeight: 800, color: '#ff8fa0', background: 'rgba(255,93,115,.16)', border: '1px solid rgba(255,93,115,.5)', borderRadius: 999, padding: '2px 7px' }}>❤️ {t('قلب')}</span> : null}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   ), document.body)
 }
@@ -208,9 +280,14 @@ export default function StoriesBar() {
   const { t } = useStore()
   const [rows, setRows] = useState([])
   const [open, setOpen] = useState(-1)
+  const [autoPeople, setAutoPeople] = useState(false)
   const load = useCallback(() => {
     if (!isConfigured || !supabase) return
-    listStories().then((r) => setRows(r), () => {})
+    listStories().then(async (r) => {
+      setRows(r)
+      const st = await myStoryStats()
+      setRows((cur) => cur.map((x) => ({ ...x, own: !!st[x.id], ownViews: st[x.id] ? st[x.id].views : x.views })))
+    }, () => {})
   }, [])
   useEffect(() => {
     load()
@@ -246,10 +323,12 @@ export default function StoriesBar() {
         </div>
         <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 0, position: 'relative' }}>
           {rows.map((r, k) => (
-            <button
+            <div
               key={r.id}
-              type="button"
-              onClick={() => setOpen(k)}
+              role="button"
+              tabIndex={0}
+              onClick={() => { setAutoPeople(false); setOpen(k) }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAutoPeople(false); setOpen(k) } }}
               style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', flex: 'none', width: 62, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
             >
               <span style={{ position: 'relative', width: 56, height: 56, display: 'block' }}>
@@ -265,9 +344,19 @@ export default function StoriesBar() {
                 {r.hearts > 0 && (
                   <span style={{ position: 'absolute', bottom: -3, left: -3, display: 'flex', alignItems: 'center', gap: 1, background: '#14101f', border: '1px solid rgba(255,93,115,.55)', borderRadius: 999, padding: '0px 4px', fontSize: 8.5, fontWeight: 800, color: '#ff8fa0' }}>❤️ {r.hearts}</span>
                 )}
+                {r.own && (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t('مين شاف الستوري')}
+                    onClick={(e) => { e.stopPropagation(); setAutoPeople(true); setOpen(k) }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setAutoPeople(true); setOpen(k) } }}
+                    style={{ position: 'absolute', bottom: -3, right: -6, display: 'flex', alignItems: 'center', gap: 1, background: '#14101f', border: '1px solid rgba(247,215,116,.6)', borderRadius: 999, padding: '0px 5px', fontSize: 8.5, fontWeight: 800, color: '#f7d774', cursor: 'pointer' }}
+                  >👁 {r.ownViews}</span>
+                )}
               </span>
               <span style={{ fontSize: 9.5, fontWeight: 600, color: r.seen ? 'rgba(255,255,255,.45)' : '#f7d774', maxWidth: 62, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.seen ? sinceText(r.created_at) : 'جديد'}</span>
-            </button>
+            </div>
           ))}
         </div>
         <div style={{ marginTop: 7, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: 'rgba(255,255,255,.6)', position: 'relative' }}>
@@ -275,7 +364,7 @@ export default function StoriesBar() {
           <span>{t('تقدر تعمل قلب أو تكتب رد على أي ستوري')}</span>
         </div>
       </section>
-      {open >= 0 && <StoryViewer rows={rows} start={open} onClose={() => { setOpen(-1); load() }} onChanged={load} />}
+      {open >= 0 && <StoryViewer rows={rows} start={open} autoPeople={autoPeople} onClose={() => { setOpen(-1); setAutoPeople(false); load() }} onChanged={load} />}
     </>
   )
 }

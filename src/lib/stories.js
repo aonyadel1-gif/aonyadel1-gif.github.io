@@ -51,6 +51,28 @@ export async function adminStories() {
   return data || []
 }
 
+// عدّادات الستوريهات اللي أنا صاحبها بس (المشاهدات + القلوب)
+export async function myStoryStats() {
+  try {
+    const { data } = await supabase.rpc('story_mine_stats')
+    const map = {}
+    ;(data || []).forEach((r) => {
+      map[r.id] = { views: Number(r.views) || 0, hearts: Number(r.hearts) || 0 }
+    })
+    return map
+  } catch {
+    return {}
+  }
+}
+
+// مين شاف ومين عمل قلب على ستوري أنا صاحبها (السيرفر بيرفض لو مش صاحبها)
+export async function storyPeople(id) {
+  const { data, error } = await supabase.rpc('story_people', { p_id: id })
+  if (error) throw error
+  const d = data || {}
+  return { views: Number(d.views) || 0, hearts: Number(d.hearts) || 0, people: Array.isArray(d.people) ? d.people : [] }
+}
+
 export async function addStory({ kind, media, text, bg, caption }) {
   const { data, error } = await supabase.rpc('story_add', {
     p_kind: kind,
