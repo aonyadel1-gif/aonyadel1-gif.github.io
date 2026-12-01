@@ -16,6 +16,7 @@ import { VersesTab } from './verses.jsx'
 import { LibraryTab } from './library.jsx'
 import { StoriesTab } from './stories.jsx'
 import { PushCfgTab } from './pushcfg.jsx'
+import { BroadcastTab } from './broadcast.jsx'
 import { GalleryTab } from './gallery.jsx'
 
 const withM = (C) => (p) => (
@@ -40,6 +41,7 @@ export const ADMIN_TABS = {
   stt: StoriesTab,
   pnc: PushCfgTab,
   all: withM(AllTab),
+  bc: withM(BroadcastTab),
   sg: SuggestionsTab,
   pr: PrayersTab,
   ev: EventsTab,
