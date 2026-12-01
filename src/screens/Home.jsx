@@ -711,7 +711,7 @@ export default function Home({ onOpen, onNotify }) {
         {S.hide_verse !== '1' && <section id="n-verse" className="verse reveal d1">
           <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
           <p className="disp" style={{ fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>«{verse.text}»</p>
-          <p className="small" style={{ margin: '12px 0 0', opacity: 0.8 }}>{verse.ref}</p>
+          <p className="small" dir="auto" style={{ margin: '12px 0 0', opacity: 0.8 }}>{verse.ref}</p>
           <div className="row gap8" style={{ marginTop: 16 }}>
             <button
               type="button"

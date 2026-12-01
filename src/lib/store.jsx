@@ -3,6 +3,7 @@ import { supabase, isConfigured } from './supabase.js'
 import { withTimeout } from './net.js'
 import { clearMeCache } from './member.js'
 import { makeT } from './i18n.js'
+import { setLang as applyAutoTranslate } from './autoTranslate.js'
 import { loadSettings } from './settings.js'
 
 const StoreContext = createContext(null)
@@ -44,6 +45,7 @@ export function StoreProvider({ children }) {
       theme === 'dark' ||
       (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
     root.classList.toggle('dark', dark)
+    applyAutoTranslate(lang)
   }, [lang, theme])
 
   // آخر دور اتأكدنا منه لنفس الحساب (بيتقرا من الجهاز): عشان الأمين ما ينزلش لعضو كل مرة الصفحة ترجع للشاشة

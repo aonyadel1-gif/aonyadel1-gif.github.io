@@ -927,3 +927,7 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 .ava-refresh:active{opacity:1;transform:rotate(180deg)}
 .ava-refresh.on-home{inset-inline-end:auto;inset-inline-start:10px;top:calc(4px + env(safe-area-inset-top,0px));width:30px;height:30px;opacity:.95;background:#1d2b4b;border:1.5px solid #e3c98d;color:#e3c98d;box-shadow:0 2px 8px rgba(29,43,75,.35);font-size:17px}
 .ava-refresh.on-home:active{opacity:1;transform:rotate(180deg) scale(.95)}
+
+/* وضع الإنجليزي: نقلب أسهم الرجوع والاتجاهات، ونسيب النص العربي (آيات/قصص) يتقرأ صح */
+[dir=ltr] .dir-flip svg{transform:scaleX(-1)}
+[dir=ltr] .verse-text,[dir=ltr] [data-raw],[dir=ltr] .story-text{unicode-bidi:plaintext;text-align:start}

@@ -95,7 +95,7 @@ export function Top({ left, right, title, eyebrow, children }) {
 export function BackBtn({ onClick, label }) {
   return (
     <button type="button" className="ibtn" onClick={onClick} aria-label={label}>
-      <Icon name="back" />
+      <span className="dir-flip"><Icon name="back" /></span>
     </button>
   )
 }
