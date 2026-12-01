@@ -1,4 +1,12 @@
 export const EXTRA_EN = {
+"حضوري": "My attendance",
+"نسبة حضورك": "Your attendance rate",
+"🔥 متتالي": "🔥 Streak",
+"سجل الحضور": "Attendance record",
+"اختبار": "Quiz",
+"الفرقة والقسم والشعبة وسنة انضمامك للأسر": "Your team, department, class and year joined",
+"سجل الحضور والغياب": "Attendance record",
+"حضور": "Attendance",
 "أعضاء نشطين": "Active members",
 "جدد مستنيين القبول": "New awaiting approval",
 "متخرجين": "Graduates",
