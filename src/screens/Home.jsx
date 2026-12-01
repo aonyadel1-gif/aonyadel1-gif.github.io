@@ -11,6 +11,7 @@ import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { makeVersePoster, POSTER_STYLES } from '../lib/versePoster.js'
+import { makeWishCard } from '../lib/wishCard.js'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -216,6 +217,17 @@ export function useBdPosters() {
   return rows
 }
 
+// المالك (الأمين) بيشوف الشير والحفظ زي صاحب العيد
+let ownerCache = null
+export function useBdOwner() {
+  const [o, setO] = useState(ownerCache === true)
+  useEffect(() => {
+    if (ownerCache !== null || !isConfigured) return
+    supabase.rpc('is_amin').then((r) => { ownerCache = r.data === true; setO(ownerCache) }, () => {})
+  }, [])
+  return o
+}
+
 function BdImg({ rw, t, style }) {
   return (
     <div style={{ position: 'relative' }}>
@@ -276,6 +288,20 @@ export function BdWishes({ rw }) {
     }
     setBusy(false)
   }
+  const owner = useBdOwner()
+  const canKeep = rw.is_own || owner
+  const keep = async () => {
+    if (!list?.length) return
+    try {
+      const blob = await makeWishCard(rw.full_name, list)
+      const file = new File([blob], 'wishes-' + (rw.full_name || '') + '.png', { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: '💌 ' + t('التهاني') + ' ' + rw.full_name }); return }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = file.name
+      a.click()
+    } catch { /* المستخدم لغى */ }
+  }
   const quick = rw.gender === 'بنت' ? 'كل سنة وانتِ طيبة 🎂🎉' : 'كل سنة وانت طيب 🎂🎉'
   return (
     <div style={{ marginTop: 10, textAlign: 'start' }}>
@@ -288,6 +314,9 @@ export function BdWishes({ rw }) {
             </div>
           ))}
         </div>
+      )}
+      {canKeep && list?.length > 0 && (
+        <button type="button" className="btn btn-gold btn-sm" onClick={keep} style={{ marginBottom: 8 }}>💾 {t('حفظ التهاني كصورة')}</button>
       )}
       {!rw.is_own && (
         <>
@@ -306,15 +335,18 @@ export function BdWishes({ rw }) {
 // تفاصيل بوستر واحد (الصورة + الرسالة + مشاركة + التهاني)
 export function BdPosterDetail({ rw, onNotify, width = 100 }) {
   const { t } = useStore()
+  const owner = useBdOwner()
   return (
     <div style={{ width: width + '%', marginInline: 'auto' }}>
       {rw.url && (
         <>
           <BdImg rw={rw} t={t} />
           <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
-          <button type="button" className="btn btn-gold btn-sm" onClick={() => shareBdPoster(rw, t, onNotify)}>
-            📤 {t('posterShare')}
-          </button>
+          {(rw.is_own || owner) && (
+            <button type="button" className="btn btn-gold btn-sm" onClick={() => shareBdPoster(rw, t, onNotify)}>
+              📤 {t('posterShare')}
+            </button>
+          )}
         </>
       )}
       <BdWishes rw={rw} />
