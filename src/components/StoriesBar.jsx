@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { listStories, storyUrl, markSeen, toggleHeart, sendReply, sinceText } from '../lib/stories.js'
+import { useStore } from '../lib/store.jsx'
 
 // دواير الستوري في أول الرئيسية + شاشة العرض (صورة / فيديو / كلام على خلفية غامقة)
 const RING = 'conic-gradient(from 210deg, #f7d774, #d8a13a, #8a5cc7, #f7d774)'
@@ -204,6 +205,7 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
 }
 
 export default function StoriesBar() {
+  const { t } = useStore()
   const [rows, setRows] = useState([])
   const [open, setOpen] = useState(-1)
   const load = useCallback(() => {
@@ -235,12 +237,12 @@ export default function StoriesBar() {
         <span aria-hidden="true" style={{ position: 'absolute', bottom: -70, right: -30, width: 168, height: 168, borderRadius: '50%', background: 'radial-gradient(circle, rgba(247,215,116,.18), transparent 70%)', pointerEvents: 'none' }} />
         <div className="row between" style={{ alignItems: 'center', marginBottom: 7, position: 'relative' }}>
           <div className="row gap8" style={{ alignItems: 'center' }}>
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#f7d774' }}>✨ ستوري الأسرة</span>
+            <span style={{ fontSize: 12, fontWeight: 800, color: '#f7d774' }}>{t('✨ ستوري الأسرة')}</span>
             {unseen > 0 && (
-              <span style={{ fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}>{unseen} جديد</span>
+              <span style={{ fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}>{unseen} {t('جديد')}</span>
             )}
           </div>
-          <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>دوس على الدايرة</span>
+          <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>{t('دوس على الدايرة')}</span>
         </div>
         <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 0, position: 'relative' }}>
           {rows.map((r, k) => (
@@ -270,7 +272,7 @@ export default function StoriesBar() {
         </div>
         <div style={{ marginTop: 7, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: 'rgba(255,255,255,.6)', position: 'relative' }}>
           <span aria-hidden="true">❤️</span>
-          <span>تقدر تعمل قلب أو تكتب رد على أي ستوري</span>
+          <span>{t('تقدر تعمل قلب أو تكتب رد على أي ستوري')}</span>
         </div>
       </section>
       {open >= 0 && <StoryViewer rows={rows} start={open} onClose={() => { setOpen(-1); load() }} onChanged={load} />}

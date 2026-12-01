@@ -1,4 +1,9 @@
 export const EXTRA_EN = {
+"الفرقة والقسم والشعبة وسنة انضمامك للأسرة. وإن شاركت في خدمة من قبل فاختر \"نعم\".": "Your year, department and class, and the year you joined the family. If you have served before, choose \"Yes\".",
+"مفيش تسجيل حضور مفتوح دلوقتي. لما الأمين يفتحه هيظهر لك هنا.": "No attendance check-in is open right now. When the admin opens one it will show up here.",
+"التدريب": "Training",
+"شاراتك": "Your badges",
+"غبت آخر {0} مرات. وحشتنا، تعالى المرة الجاية 🤍": "You missed the last {0} times. We missed you, come next time 🤍",
 "حضوري": "My attendance",
 "نسبة حضورك": "Your attendance rate",
 "🔥 متتالي": "🔥 Streak",

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
 import { attStats, attBadges } from '../lib/attendance.js'
+import { useStore } from '../lib/store.jsx'
 
 const KIND = { meeting: 'اجتماع', trip: 'رحلة', carnival: 'كرنفال', day: 'يوم أسرة', service: 'خدمة', other: 'فعالية' }
 const fd = (d) => new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
@@ -40,6 +41,7 @@ function OpenCard({ s, onDone }) {
 }
 
 export default function Attendance({ onBack }) {
+  const { t } = useStore()
   const [open, setOpen] = useState([])
   const [mine, setMine] = useState([])
   const [err, setErr] = useState('')
@@ -69,34 +71,34 @@ export default function Attendance({ onBack }) {
   const badges = attBadges(s)
   return (
     <div className="scroll">
-      <Head onBack={onBack} eyebrow="أسرة آڤا مينا" title="حضوري" />
+      <Head onBack={onBack} eyebrow={t('أسرة آڤا مينا')} title={t('حضوري')} />
       <div className="stack gap12" style={{ paddingBottom: 90 }}>
         {note && <div className="card" style={{ padding: 12 }}><b>{note}</b></div>}
         {err && <p className="small muted">{err}</p>}
         {open.map((x) => <OpenCard key={x.event_id} s={x} onDone={load} />)}
-        {!loading && !open.length && <p className="small muted" style={{ margin: 0 }}>مفيش تسجيل حضور مفتوح دلوقتي. لما الأمين يفتحه هيظهر لك هنا.</p>}
+        {!loading && !open.length && <p className="small muted" style={{ margin: 0 }}>{t('مفيش تسجيل حضور مفتوح دلوقتي. لما الأمين يفتحه هيظهر لك هنا.')}</p>}
         <div className="card stack gap8" style={{ padding: 14 }}>
           <div className="row between" style={{ alignItems: 'center' }}>
-            <b>نسبة حضورك</b>
+            <b>{t('نسبة حضورك')}</b>
             <b style={{ fontSize: 26 }}>{s.pct}%</b>
           </div>
           <div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><div style={{ width: s.pct + '%', height: '100%', background: 'var(--gold)' }} /></div>
           <div className="row gap12 small">
             <span>✅ حضرت {s.pres}</span>
             <span>❌ غبت {s.missed}</span>
-            <span>🔥 متتالي {s.streak}</span>
+            <span>{t('🔥 متتالي')} {s.streak}</span>
           </div>
           {!!s.missRun && s.missRun >= 2 && <div className="small muted">غبت آخر {s.missRun} مرات. وحشتنا، تعالى المرة الجاية 🤍</div>}
         </div>
         {!!badges.length && (
           <div className="card stack gap8" style={{ padding: 14 }}>
-            <b>شاراتك</b>
+            <b>{t('شاراتك')}</b>
             <div className="row gap8" style={{ flexWrap: 'wrap' }}>
               {badges.map(([e, l, d]) => <span key={l} className="tag" title={d} style={{ fontSize: 14 }}>{e} {l}</span>)}
             </div>
           </div>
         )}
-        <p className="eyebrow" style={{ margin: '4px 0 0' }}>سجل الحضور</p>
+        <p className="eyebrow" style={{ margin: '4px 0 0' }}>{t('سجل الحضور')}</p>
         {!loading && !mine.length && <p className="small muted">لسه مفيش اجتماعات أو فعاليات متسجل لها حضور.</p>}
         {mine.map((r) => {
           const st = r.status === 'present' ? ['✅ حضرت', 'var(--ok, #1e8449)'] : r.status === 'excused' ? ['🟡 بعذر', 'var(--muted)'] : r.event_date >= new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) ? ['⏳ لسه', 'var(--muted)'] : ['❌ غبت', '#c0392b']

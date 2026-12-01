@@ -20,6 +20,8 @@ function insideRaw(el) {
 
 // قوالب فيها رقم متغيّر (مثال: "♥ المفضلة (3)")
 const PATTERNS = [
+  [/(.*)\(بعد (\d+) يوم\)$/, (m) => `${m[1]}(in ${m[2]} days)`],
+  [/(.*)\(بعد (\d+) أيام\)$/, (m) => `${m[1]}(in ${m[2]} days)`],
   [/^♥ المفضلة \((.*)\)$/, (m) => `♥ Favourites (${m[1]})`],
   [/^🔖 بعدين \((.*)\)$/, (m) => `🔖 Later (${m[1]})`],
 ]
@@ -32,6 +34,7 @@ const PREFIX = [
   ['الثانية', 'Second'],
   ['الثالثة', 'Third'],
   ['الرابعة', 'Fourth'],
+  ['الفرقة والقسم والشعبة', 'Your team, department, class'],
   ['(بعد ', '(in '],
 ]
 
@@ -117,12 +120,18 @@ export function setLang(lang) {
     runAll()
     if (!observer && typeof MutationObserver !== 'undefined') {
       let queued = false
+      let pending = []
       observer = new MutationObserver((muts) => {
-        if (current !== 'en' || queued) return
+        if (current !== 'en') return
+        // بنجمع كل التغييرات: لو React عمل رندر تاني قبل ما نخلّص، ما نضيّعش النص
+        for (const m of muts) pending.push(m)
+        if (queued) return
         queued = true
         requestAnimationFrame(() => {
           queued = false
-          for (const m of muts) {
+          const batch = pending
+          pending = []
+          for (const m of batch) {
             if (m.type === 'characterData') walkText(m.target)
             else if (m.type === 'attributes') walkAttrs(m.target)
             else for (const node of m.addedNodes) {
