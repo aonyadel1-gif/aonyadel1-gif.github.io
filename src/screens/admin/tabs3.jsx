@@ -3,6 +3,7 @@ import { GateCard, useSrvPass } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { CrudTab, FormDialog, Modal, Item, Btn, Tag, Loading, useTable, ask, upImg, rmImg, pubUrl, cairoDay, dt } from './kit.jsx'
 import { useMembers, bdi, YEARS } from './members.jsx'
+import { DESTS, DEST_GROUPS } from '../../lib/dests.js'
 
 /* ---------- إعدادات الموقع (site_settings) ---------- */
 export function useSettings() {
@@ -367,36 +368,53 @@ export function CustomSectionsTab() {
 }
 
 /* ---------- روابط للمشاركة ---------- */
-const LK_GROUPS = [
-  ['الصفحات الرئيسية', [['الصفحة الرئيسية', ''], ['سؤال اليوم والمسابقة (كويز)', 'quiz'], ['تسجيل عضو', 'join'], ['المكتبة', 'library'], ['الأرشيف', 'archive']]],
-  ['من قائمة المزيد', [['الفعاليات', 'events'], ['أعياد الميلاد', 'birthday'], ['الصلوات', 'prayers'], ['الحضور', 'attendance'], ['عن الخدمة', 'about'], ['أول مرة هنا', 'first'], ['تواصل معنا', 'contact'], ['النماذج', 'forms'], ['استطلاع الرأي', 'poll'], ['المسابقات', 'comps'], ['البحث', 'search'], ['حسابي', 'account'], ['المساعد', 'assistant'], ['المعرض', 'gallery'], ['الامتحان', 'exam'], ['ملفي الشخصي', 'profile'], ['الشروط والأحكام', 'terms'], ['سياسة الخصوصية', 'privacy']]],
-  ['على الصفحة الرئيسية', [['آية اليوم', 'verse'], ['قصة القديس', 'story']]],
+// اللينكات بتتولد لوحدها من lib/dests.js: أي صفحة جديدة تتضاف هناك بتظهر هنا على طول.
+const LK_HOWTO = [
+  'اللينكات الثابتة تحت بتتولد لوحدها من صفحات التطبيق، فمش محتاج تضيفها بإيدك. أي صفحة جديدة نضيفها في التطبيق بعد كده هتلاقي لينكها ظهر هنا في قسمه على طول.',
+  'عايز لينك لصفحة جوه التطبيق مش موقع بره؟ اكتب كودها في خانة "رابط مخصص" اللي تحت زي ?go=prayers أو ?go=library بدل الرابط الكامل.',
+  'عايز تضيف لينك لموقع بره؟ الصق الرابط كامل في نفس الخانة، وبمجرد ما تكتبه بيظهر كارت تحته فيه زرار "نسخ" وزرار "واتساب".',
+  'لو عايز اللينك يفضل موجود في الصفحة بعد ما تقفل: قول للمسؤول يضيفه في ملف التطبيق، وهو بيظهر هنا تاني لوحده.',
 ]
+
 export function LinksTab() {
   const base = new URL('./', window.location.href).href
   const link = (id) => (id ? base + '?go=' + id : base)
   const [secs, setSecs] = useState([])
   const [items, setItems] = useState([])
+  const [howto, setHowto] = useState(false)
+  const [custom, setCustom] = useState('')
   useEffect(() => {
     supabase.from('lib_sections').select('key,label').order('sort').then((r) => setSecs(r.data || []))
     supabase.from('resource_items').select('id,title,hidden,section_key').order('created_at', { ascending: false }).then((r) => setItems((r.data || []).filter((x) => !x.hidden)))
   }, [])
-  const [custom, setCustom] = useState('')
   const cu = (() => { const v = custom.trim(); if (!v) return ''; return /^https?:\/\//i.test(v) ? v : base + v.replace(/^\.?\/?/, '') })()
   const copy = async (u, b) => { try { await navigator.clipboard.writeText(u); b.textContent = '✓ تم النسخ'; setTimeout(() => (b.textContent = 'نسخ'), 1500) } catch { window.prompt('انسخ هذا الرابط:', u) } }
   const row = (l, u) => (
-    <div key={l} className="card stack gap8" style={{ padding: 12 }}>
-      <b className="small">{l}</b>
-      <div dir="ltr" className="small muted" style={{ overflowWrap: 'anywhere' }}>{u}</div>
-      <div className="row gap8">
-        <button type="button" className="btn btn-d btn-sm" onClick={(e) => copy(u, e.currentTarget)}>نسخ</button>
-        <a className="btn btn-soft btn-sm" target="_blank" rel="noopener noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(l + ' ❤️\n' + u)}>واتساب</a>
+    <div key={l + u} className="stack gap8" style={{ padding: '10px 0', borderTop: '1px dashed rgba(0,0,0,.09)' }}>
+      <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
+        <b className="small" style={{ minWidth: 0 }}>{l}</b>
+        <div className="row gap8" style={{ flex: 'none' }}>
+          <button type="button" className="btn btn-d btn-sm" onClick={(e) => copy(u, e.currentTarget)}>نسخ</button>
+          <a className="btn btn-soft btn-sm" target="_blank" rel="noopener noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(l + ' ❤️\n' + u)}>واتساب</a>
+        </div>
       </div>
+      <div dir="ltr" className="small muted" style={{ overflowWrap: 'anywhere' }}>{u}</div>
     </div>
   )
   return (
     <div className="stack gap12">
-      <p className="small muted" style={{ margin: 0 }}>انسخ الرابط أو ابعته مباشرة على الواتساب.</p>
+      <p className="small muted" style={{ margin: 0 }}>انسخ الرابط أو ابعته مباشرة على الواتساب. اللينكات الثابتة بتتحدّث لوحدها مع كل صفحة جديدة.</p>
+      <div className="card stack gap8" style={{ padding: 12 }}>
+        <div className="row between" style={{ alignItems: 'center' }}>
+          <b>❓ إزاي تضيف لينك بإيدك</b>
+          <Btn onClick={() => setHowto(!howto)}>{howto ? 'إخفاء' : 'اعرض الطريقة'}</Btn>
+        </div>
+        {howto && (
+          <ol className="small" style={{ margin: 0, paddingInlineStart: 20, lineHeight: 2 }}>
+            {LK_HOWTO.map((x) => <li key={x}>{x}</li>)}
+          </ol>
+        )}
+      </div>
       <div className="card stack gap8" style={{ padding: 12, textAlign: 'center' }}>
         <b>📲 باركود ورابط تثبيت التطبيق</b>
         <p className="small muted" style={{ margin: 0 }}>للأندرويد والآيفون. الصفحة فيها كمان دليل كامل خطوة بخطوة: التثبيت، التسجيل، الاستخدام، وحل المشاكل.</p>
@@ -408,12 +426,21 @@ export function LinksTab() {
           <a className="btn btn-soft btn-sm" target="_blank" rel="noopener noreferrer" href={'https://wa.me/?text=' + encodeURIComponent('ثبّت تطبيق أسرة آڤا مينا ❤️\n' + base + 'install.html')}>واتساب</a>
         </div>
       </div>
-      {LK_GROUPS.map(([g, list]) => <div key={g} className="stack gap8"><b>{g}</b>{list.map(([l, id]) => row(l, link(id)))}</div>)}
-      {secs.length > 0 && <div className="stack gap8"><b>أقسام المكتبة</b>{secs.map((x) => row('قسم: ' + x.label, base + '?go=libsec&item=' + encodeURIComponent(x.key)))}</div>}
-      {items.length > 0 && <div className="stack gap8"><b>عناصر المكتبة ({items.length})</b>{items.map((x) => row(x.title, base + '?go=lib&item=' + x.id))}</div>}
       <b>✨ رابط مخصص</b>
-      <input className="input" dir="ltr" placeholder="#competitions أو https://..." value={custom} onChange={(e) => setCustom(e.target.value)} />
-      {cu && row('رابط مخصص', cu)}
+      <input className="input" dir="ltr" placeholder="https://... أو ?go=prayers" value={custom} onChange={(e) => setCustom(e.target.value)} />
+      {cu && <div className="card" style={{ padding: '4px 12px' }}>{row('رابط مخصص', cu)}</div>}
+      {DEST_GROUPS.map((g) => {
+        const list = DESTS.filter((d) => d.group === g)
+        if (!list.length) return null
+        return (
+          <div key={g} className="stack gap8">
+            <b>{g}</b>
+            <div className="card" style={{ padding: '4px 12px' }}>{list.map((d) => row(d.label, link(d.id)))}</div>
+          </div>
+        )
+      })}
+      {secs.length > 0 && <div className="stack gap8"><b>أقسام المكتبة</b><div className="card" style={{ padding: '4px 12px' }}>{secs.map((x) => row('قسم: ' + x.label, base + '?go=libsec&item=' + encodeURIComponent(x.key)))}</div></div>}
+      {items.length > 0 && <div className="stack gap8"><b>عناصر المكتبة ({items.length})</b><div className="card" style={{ padding: '4px 12px' }}>{items.map((x) => row(x.title, base + '?go=lib&item=' + x.id))}</div></div>}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import ScreenGuard from './components/ScreenGuard.jsx'
 import { ensureGuard, reGuard, useBackClose } from './lib/backnav.js'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './lib/store.jsx'
+import { GO_TABS, GO_PAGES } from './lib/dests.js'
 import Dock from './components/Dock.jsx'
 import { Icon, Logo, Skeleton, Toast, BackBtn } from './components/ui.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
@@ -265,8 +266,8 @@ function AppInner() {
       try { g = JSON.parse(sessionStorage.getItem('ava_go') || 'null'); sessionStorage.removeItem('ava_go') } catch { /* ignore */ }
       if (!g || !g.go || Date.now() - g.ts > 10 * 60 * 1000) return
       const base = { sheet: false }
-      const TABS = ['home', 'quiz', 'join', 'library', 'archive']
-      const PAGES = { events: 'events', birthday: 'birthdays', birthdays: 'birthdays', prayers: 'prayers', attendance: 'attendance', about: 'about', first: 'first', contact: 'contact', forms: 'forms', poll: 'poll', comps: 'comps', search: 'search', account: 'account', assistant: 'assistant', gallery: 'gallery', exam: 'exam', terms: 'terms', privacy: 'privacy', profile: 'profile' }
+      const TABS = GO_TABS
+      const PAGES = GO_PAGES
       if (g.go === 'libsec') {
         try { sessionStorage.setItem('ava_go_sec', g.item || '') } catch { /* ignore */ }
         go({ ...base, tab: 'library', stack: [] })

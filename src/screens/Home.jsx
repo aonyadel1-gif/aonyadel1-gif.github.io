@@ -7,6 +7,7 @@ import { readCache, writeCache } from '../lib/net.js'
 import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
 import { useMe } from '../lib/member.js'
 import StoryCard from '../components/StoryCard.jsx'
+import StoriesBar from '../components/StoriesBar.jsx'
 import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
@@ -703,6 +704,7 @@ export default function Home({ onOpen, onNotify }) {
       )}
 
       <div className="stack gap16" style={{ marginTop: 16 }}>
+        <StoriesBar />
         {S.hide_verse !== '1' && <section id="n-verse" className="verse reveal d1">
           <p className="small" style={{ margin: '0 0 10px', opacity: 0.75 }}>{t('verseOfDay')}</p>
           <p className="disp" style={{ fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line' }}>«{verse.text}»</p>
