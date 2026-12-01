@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { listStories, storyUrl, markSeen, toggleHeart, sendReply, sinceText } from '../lib/stories.js'
 
@@ -39,6 +40,7 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
   const [sent, setSent] = useState('')
   const [paused, setPaused] = useState(false)
   const [hint, setHint] = useState(true)
+  const [vv, setVv] = useState(() => ({ h: typeof window !== 'undefined' ? window.innerHeight : 0, t: 0 }))
   const videoRef = useRef(null)
   const row = rows[i]
 
@@ -86,6 +88,17 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
     return () => clearTimeout(t)
   }, [])
 
+  // الارتفاع بيتظبط مع لوحة المفاتيح والـ safe area عشان خانة الرد والقلب ما يتغطوش
+  useEffect(() => {
+    const v = window.visualViewport
+    if (!v) return
+    const on = () => setVv({ h: v.height, t: v.offsetTop })
+    on()
+    v.addEventListener('resize', on)
+    v.addEventListener('scroll', on)
+    return () => { v.removeEventListener('resize', on); v.removeEventListener('scroll', on) }
+  }, [])
+
   if (!row) return null
 
   const heart = async () => {
@@ -116,8 +129,8 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
     setTimeout(() => setSent(''), 2500)
   }
 
-  return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 90, background: '#07070d', display: 'flex', flexDirection: 'column' }} role="dialog" aria-label="ستوري">
+  return createPortal((
+    <div style={{ position: 'fixed', left: 0, right: 0, top: vv.t, height: vv.h || '100dvh', zIndex: 2147483000, background: '#07070d', display: 'flex', flexDirection: 'column', isolation: 'isolate' }} role="dialog" aria-label="ستوري" aria-modal="true">
       <div style={{ display: 'flex', gap: 4, padding: '10px 10px 6px' }}>
         {rows.map((r, k) => (
           <div key={r.id} style={{ flex: 1, height: 3, borderRadius: 3, background: 'rgba(255,255,255,.22)', overflow: 'hidden' }}>
@@ -163,7 +176,7 @@ export function StoryViewer({ rows, start, onClose, onChanged }) {
       </div>
       {sent ? <div style={{ position: 'absolute', bottom: 84, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 13 }}>{sent}</div> : null}
     </div>
-  )
+  ), document.body)
 }
 
 export default function StoriesBar() {
@@ -187,8 +200,8 @@ export default function StoriesBar() {
         style={{
           position: 'relative',
           overflow: 'hidden',
-          borderRadius: 20,
-          padding: '12px 12px 9px',
+          borderRadius: 18,
+          padding: '9px 10px 7px',
           background: 'linear-gradient(155deg,#1b1533 0%,#0d0b16 52%,#1d1330 100%)',
           border: '1px solid rgba(247,215,116,.22)',
           boxShadow: '0 10px 26px rgba(18,10,38,.26)',
@@ -196,42 +209,42 @@ export default function StoriesBar() {
       >
         <span aria-hidden="true" style={{ position: 'absolute', top: -54, left: -26, width: 168, height: 168, borderRadius: '50%', background: 'radial-gradient(circle, rgba(138,92,199,.34), transparent 70%)', pointerEvents: 'none' }} />
         <span aria-hidden="true" style={{ position: 'absolute', bottom: -70, right: -30, width: 168, height: 168, borderRadius: '50%', background: 'radial-gradient(circle, rgba(247,215,116,.18), transparent 70%)', pointerEvents: 'none' }} />
-        <div className="row between" style={{ alignItems: 'center', marginBottom: 9, position: 'relative' }}>
+        <div className="row between" style={{ alignItems: 'center', marginBottom: 7, position: 'relative' }}>
           <div className="row gap8" style={{ alignItems: 'center' }}>
-            <span style={{ fontSize: 13, fontWeight: 800, color: '#f7d774' }}>✨ ستوري الأسرة</span>
+            <span style={{ fontSize: 12, fontWeight: 800, color: '#f7d774' }}>✨ ستوري الأسرة</span>
             {unseen > 0 && (
               <span style={{ fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}>{unseen} جديد</span>
             )}
           </div>
           <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>دوس على الدايرة</span>
         </div>
-        <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 2, position: 'relative' }}>
+        <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 0, position: 'relative' }}>
           {rows.map((r, k) => (
             <button
               key={r.id}
               type="button"
               onClick={() => setOpen(k)}
-              style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', flex: 'none', width: 74, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}
+              style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', flex: 'none', width: 62, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
             >
-              <span style={{ position: 'relative', width: 68, height: 68, display: 'block' }}>
-                <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', padding: 3, background: r.seen ? 'rgba(255,255,255,.22)' : RING, boxShadow: r.seen ? 'none' : '0 0 0 1px rgba(247,215,116,.25), 0 4px 14px rgba(138,92,199,.35)' }}>
+              <span style={{ position: 'relative', width: 56, height: 56, display: 'block' }}>
+                <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', padding: 2.5, background: r.seen ? 'rgba(255,255,255,.22)' : RING, boxShadow: r.seen ? 'none' : '0 0 0 1px rgba(247,215,116,.25), 0 4px 12px rgba(138,92,199,.32)' }}>
                   <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: r.kind === 'text' ? r.bg || '#1b1035' : '#101018', border: '2px solid #14101f' }}>
                     {r.kind === 'text' ? (
-                      <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', color: '#fff', fontSize: 10, padding: 5, lineHeight: 1.25, overflow: 'hidden', textAlign: 'center' }}>{(r.text_body || '').slice(0, 20)}</span>
+                      <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', color: '#fff', fontSize: 8.5, padding: 4, lineHeight: 1.2, overflow: 'hidden', textAlign: 'center' }}>{(r.text_body || '').slice(0, 18)}</span>
                     ) : (
                       <img src={storyUrl(r.media_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
                     )}
                   </span>
                 </span>
                 {r.hearts > 0 && (
-                  <span style={{ position: 'absolute', bottom: -2, left: -2, display: 'flex', alignItems: 'center', gap: 2, background: '#14101f', border: '1px solid rgba(255,93,115,.55)', borderRadius: 999, padding: '1px 6px', fontSize: 10, fontWeight: 800, color: '#ff8fa0' }}>❤️ {r.hearts}</span>
+                  <span style={{ position: 'absolute', bottom: -3, left: -3, display: 'flex', alignItems: 'center', gap: 1, background: '#14101f', border: '1px solid rgba(255,93,115,.55)', borderRadius: 999, padding: '0px 4px', fontSize: 8.5, fontWeight: 800, color: '#ff8fa0' }}>❤️ {r.hearts}</span>
                 )}
               </span>
-              <span style={{ fontSize: 10.5, fontWeight: 600, color: r.seen ? 'rgba(255,255,255,.45)' : '#f7d774', maxWidth: 74, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.seen ? sinceText(r.created_at) : 'جديد'}</span>
+              <span style={{ fontSize: 9.5, fontWeight: 600, color: r.seen ? 'rgba(255,255,255,.45)' : '#f7d774', maxWidth: 62, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.seen ? sinceText(r.created_at) : 'جديد'}</span>
             </button>
           ))}
         </div>
-        <div style={{ marginTop: 9, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, color: 'rgba(255,255,255,.6)', position: 'relative' }}>
+        <div style={{ marginTop: 7, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: 'rgba(255,255,255,.6)', position: 'relative' }}>
           <span aria-hidden="true">❤️</span>
           <span>تقدر تعمل قلب أو تكتب رد على أي ستوري</span>
         </div>
