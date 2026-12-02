@@ -961,27 +961,28 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 .home-top .title { overflow-wrap: anywhere; }
 
 @media (max-width: 430px) {
-  /* الهيدر كله في سطر واحد زي الأول: الاسم + البحث + الحساب جنب بعض.
-     المشكلة كانت إن عمود الاسم كان بيطلع 54px بس، فالاسم كان بيتقطع حتت.
-     هنا بنصغّر اللي حواليه شوية وبناخد العمود لنفسه عرض حقيقي. */
-  .home-top { flex-wrap: nowrap; column-gap: 6px; }
+  /* الهيدر كله في سطر واحد: الصورة + الاسم + البحث + الحساب، ومتوسطين على نفس الخط.
+     الصورة بقت بحجمها الكامل (56) والاسم أكبر، وبناخد 8px من جنب الشاشة
+     عشان عمود الاسم يبقى معاه مساحة كفاية من غير ما نقرّب أي زر تاني. */
+  .home-top { flex-wrap: nowrap; column-gap: 6px; align-items: center !important; margin-inline: -8px; }
   .home-top > div:first-child { gap: 8px; }
   .home-top > div:first-child > div:last-child { min-width: 0; flex: 1 1 auto; }
   .home-top .ibtn { width: 34px !important; height: 34px !important; }
-  .home-top .avatar { width: 44px !important; height: 44px !important; }
+  .home-top .avatar { width: 56px !important; height: 56px !important; }
   .home-top .av { width: 34px !important; height: 34px !important; font-size: 16px !important; }
-  .home-top .title { font-size: 17px !important; line-height: 1.2; overflow-wrap: anywhere; }
+  .home-top .title { font-size: 18px !important; line-height: 1.2; overflow-wrap: anywhere; }
+  /* الإنجليزي خطه أعرض، فبنصغّره شوية عشان يفضل سطرين بالكتير */
+  [dir=ltr] .home-top .title { font-size: 15px !important; }
   /* شارة "صباح/مساء الخير" كانت مخفية على الموبايلات الضيقة قبل كده، وبنسبها مخفية */
   .home-top .small.reveal { display: none !important; }
 }
-/* على أضيق الشاشات (320) بنصغّر شوية كمان عشان الاسم يفضل سطرين بالكتير */
+/* على 320 بالظبط: الاسم بيكبر لـ20px وبينزل سطرين، والصورة 56 برضه */
 @media (max-width: 360px) {
   .home-top { column-gap: 5px; }
   .home-top > div:first-child { gap: 6px; }
-  .home-top .avatar { width: 40px !important; height: 40px !important; }
   .home-top .ibtn { width: 32px !important; height: 32px !important; }
   .home-top .av { width: 32px !important; height: 32px !important; font-size: 15px !important; }
-  .home-top .title { font-size: 15.5px !important; line-height: 1.2; }
+  .home-top .title { font-size: 20px !important; line-height: 1.15; }
 }
 
 /* زر المساعد: أصغر وأعلى شوية على الموبايلات الصغيرة عشان ما يغطّيش الكلام */
