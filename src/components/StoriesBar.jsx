@@ -258,7 +258,7 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
                   <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 6px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
                     <span style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#f7d774,#8a5cc7)', color: '#141428', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flex: 'none' }}>{String(name).trim().charAt(0)}</span>
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+                      <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{name}</div>
                       <div style={{ color: 'rgba(255,255,255,.55)', fontSize: 11, marginTop: 2 }}>{last ? sinceText(last) : ''}</div>
                     </div>
                     <span style={{ display: 'flex', gap: 4, flex: 'none' }}>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { isConfigured } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { registerMember, newMemberId, GENDER_TO_DB } from '../lib/member.js'
+import { triName } from '../lib/names.js'
 import { RULES } from '../lib/rules.js'
 import { EGY } from '../lib/egy.js'
 import { Head } from './Main.jsx'
@@ -137,7 +138,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
       status: 'new',
       agreed: true,
       gender: GENDER_TO_DB[f.gn],
-      full_name: f.n.trim(),
+      full_name: triName(f.n),
       phone: f.p,
       email: f.e.trim(),
       birth_date: f.b,
@@ -227,7 +228,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
 
         {step === 0 && (
           <>
-            <Field label={t('jnName')} htmlFor="j-n">
+            <Field label={t('jnName')} htmlFor="j-n" hint={t('jnNameHint')}>
               <input id="j-n" className="input" value={f.n} onChange={set('n')} autoComplete="name" />
             </Field>
             <Field label={t('jnPhone')} htmlFor="j-p" hint={t('jn11')}>

@@ -960,12 +960,17 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 .home-top > div:first-child { min-width: 0; flex: 1 1 auto; }
 .home-top .title { overflow-wrap: anywhere; }
 
-@media (max-width: 400px) {
+@media (max-width: 430px) {
   .home-top .title { font-size: 22px !important; }
-  /* على الموبايلات الضيقة: نشيل شارة "صباح/مساء الخير" عشان الهيدر يفضل سطر واحد */
+  /* على الموبايلات الضيقة: نشيل شارة "صباح/مساء الخير" عشان الاسم ياخد مساحته */
   .home-top .small.reveal { display: none !important; }
   .home-top .av { width: 38px !important; height: 38px !important; }
-  .home-top { flex-wrap: nowrap; }
+  /* الاسم بياخد سطر لوحده بعرض الشاشة، وأزرار البحث والحساب بتنزل تحته على اليمين.
+     قبل كده كان الهيدر سطر واحد فالاسم كان بيتزنق في عمود ضيق ويتقطع حتت. */
+  .home-top { flex-wrap: wrap; row-gap: 8px; }
+  .home-top > div:first-child { flex: 1 1 100%; }
+  .home-top > div:last-child { margin-inline-start: auto; }
+  .home-top .title { line-height: 1.25; }
 }
 
 /* زر المساعد: أصغر وأعلى شوية على الموبايلات الصغيرة عشان ما يغطّيش الكلام */

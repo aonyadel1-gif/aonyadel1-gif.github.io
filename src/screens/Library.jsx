@@ -110,7 +110,7 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
   const sendReview = async () => {
     if (!uid) return setMsg('سجّل دخول الأول')
     if (!stars && !comment.trim()) return setMsg('اختار نجوم أو اكتب تعليق')
-    const author = (me?.full_name || '').split(' ').slice(0, 2).join(' ') || 'عضو'
+    const author = (me?.full_name || '').split(' ').slice(0, 3).join(' ') || 'عضو'
     const row = { user_id: uid, item_id: r.id, stars: stars || null, comment: comment.trim() || null, author, hidden: false }
     const { error } = await supabase.from('lib_reviews').upsert(row, { onConflict: 'user_id,item_id' })
     setMsg(error ? 'مقدرناش نحفظ، جرّب تاني' : 'شكرًا على رأيك 🌿')
