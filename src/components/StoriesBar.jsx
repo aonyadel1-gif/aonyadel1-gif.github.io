@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { listStories, storyUrl, markSeen, toggleHeart, sendReply, sinceText, myStoryStats, storyPeople } from '../lib/stories.js'
 import { useStore } from '../lib/store.jsx'
+import { readCache, writeCache } from '../lib/net.js'
 
 // دواير الستوري في أول الرئيسية + شاشة العرض (صورة / فيديو / كلام على خلفية غامقة)
 const RING = 'conic-gradient(from 210deg, #f7d774, #d8a13a, #8a5cc7, #f7d774)'
@@ -278,13 +279,14 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
 
 export default function StoriesBar() {
   const { t } = useStore()
-  const [rows, setRows] = useState([])
+  const [rows, setRows] = useState(() => readCache('stories') || [])
   const [open, setOpen] = useState(-1)
   const [autoPeople, setAutoPeople] = useState(false)
   const load = useCallback(() => {
     if (!isConfigured || !supabase) return
     listStories().then(async (r) => {
       setRows(r)
+      writeCache('stories', r)
       const st = await myStoryStats()
       setRows((cur) => cur.map((x) => ({ ...x, own: !!st[x.id], ownViews: st[x.id] ? st[x.id].views : x.views })))
     }, () => {})

@@ -37,7 +37,7 @@ export function OfflineBar({ onRetry }) {
       onClick={onRetry || (() => window.location.reload())}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', border: 0,
-        background: 'var(--gold-soft)', color: 'var(--gold-text)', padding: '7px 12px', fontSize: 12.5,
+        background: 'var(--gold-soft)', color: 'var(--gold-text)', padding: '7px 56px', fontSize: 12.5,
         fontWeight: 700, cursor: 'pointer',
       }}
     >

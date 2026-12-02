@@ -418,7 +418,7 @@ function AppInner() {
 
   return (
     <div className="shell">
-      {!online && <OfflineBar />}
+      {!online && !(tab === 'home' && !current) && <OfflineBar />}
       {!isConfigured && (
         <div className="small muted" style={{ textAlign: 'center', padding: '4px 0', background: 'var(--gold-soft)', color: 'var(--gold-text)' }}>
           {t('وضع تجريبي: لا توجد إعدادات Supabase بعد')}

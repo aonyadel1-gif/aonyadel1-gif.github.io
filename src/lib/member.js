@@ -44,6 +44,35 @@ async function signedPhoto(path) {
   return error ? null : data.signedUrl
 }
 
+// صورتي محفوظة على جهازي: عشان صورتي تظهر في الرئيسية من غير نت
+const PHOTO_CACHE = 'ava-photo-v1'
+const photoKey = (path) => location.origin + '/__ava_photo/' + encodeURIComponent(path)
+async function savePhoto(path, url) {
+  try {
+    const c = await caches.open(PHOTO_CACHE)
+    const r = await fetch(url)
+    if (r.ok) await c.put(photoKey(path), r)
+  } catch { /* مش مشكلة: هنكمل من غير كاش */ }
+}
+async function photoFromCache(path) {
+  if (!path) return null
+  try {
+    const c = await caches.open(PHOTO_CACHE)
+    const r = await c.match(photoKey(path))
+    if (!r) return null
+    return URL.createObjectURL(await r.blob())
+  } catch { return null }
+}
+// الصورة اللي تتفرج: من النت لو فيه، ومن الكاش لو مفيش
+async function photoFor(me) {
+  const path = me?.photo_path
+  if (!path) return null
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return photoFromCache(path)
+  const url = await signedPhoto(path)
+  if (url) { savePhoto(path, url); return url }
+  return photoFromCache(path)
+}
+
 // هوك بيجيب بيانات العضو وصورته. reload بيعيد التحميل بعد أي تعديل.
 export function useMe() {
   const { session, isAdmin } = useStore()
@@ -67,17 +96,19 @@ export function useMe() {
             /* نكمل بالبيانات الحالية */
           }
         }
-        return { me, photo: await signedPhoto(me?.photo_path) }
+        return { me, photo: await photoFor(me) }
       })
       .then(({ me, photo }) => {
         if (alive) setState({ loading: false, me, photo, error: null })
       })
-      .catch((error) => {
+      .catch(async (error) => {
         if (!alive) return
-        // مفيش نت: نستخدم آخر بيانات اتحفظت لنفس الحساب
+        // مفيش نت: نستخدم آخر بيانات اتحفظت لنفس الحساب + صورته من الكاش
         const c = curUid && readMeCache(curUid)
-        if (c && c.me) setState({ loading: false, me: c.me, photo: null, error: null, offline: true })
-        else setState({ loading: false, me: null, photo: null, error })
+        if (c && c.me) {
+          const photo = await photoFromCache(c.me.photo_path)
+          if (alive) setState({ loading: false, me: c.me, photo, error: null, offline: true })
+        } else setState({ loading: false, me: null, photo: null, error })
       })
     return () => {
       alive = false
