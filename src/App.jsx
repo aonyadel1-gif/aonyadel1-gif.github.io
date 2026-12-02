@@ -4,7 +4,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './lib/store.jsx'
 import { GO_TABS, GO_PAGES } from './lib/dests.js'
 import Dock from './components/Dock.jsx'
-import { Icon, Logo, Skeleton, Toast, BackBtn } from './components/ui.jsx'
+import { Icon, Logo, Skeleton, Toast, BackBtn, useOnline } from './components/ui.jsx'
+import { OfflineScreen, OfflineBar } from './components/Offline.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
 import { startMemberSession } from './lib/data.js'
 import { startPresence, stopPresence } from './lib/presence.js'
@@ -90,6 +91,7 @@ function Onboarding({ onDone, staff }) {
 
 function AppInner() {
   const { t, S, session, isMember, isAdmin, ready, isConfigured } = useStore()
+  const online = useOnline()
   const [tab, setTab] = useState('home')
   const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
   const [authStep, setAuthStep] = useState('welcome')
@@ -312,6 +314,8 @@ function AppInner() {
   }, [isMember])
 
   if (!ready) {
+    // من غير نت: بدل ما نفضل على اللوجو، نقول للشخص بصراحة إن مفيش اتصال
+    if (!online) return <OfflineScreen />
     return (
       <div className="shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
         <Logo size={96} float ring />
@@ -322,6 +326,7 @@ function AppInner() {
   // مش مسجل: ترحيب ودخول بس. شاشة الترحيب بتظهر مرة واحدة بس على الجهاز، وبعدها بنبدأ الجلسة لوحدنا
   if (!isMember) {
     if (welcomed && authStep === 'welcome' && !startErr) {
+      if (!online) return <OfflineScreen />
       return (
         <div className="shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
           <Logo size={96} float ring />
@@ -413,6 +418,7 @@ function AppInner() {
 
   return (
     <div className="shell">
+      {!online && <OfflineBar />}
       {!isConfigured && (
         <div className="small muted" style={{ textAlign: 'center', padding: '4px 0', background: 'var(--gold-soft)', color: 'var(--gold-text)' }}>
           {t('وضع تجريبي: لا توجد إعدادات Supabase بعد')}

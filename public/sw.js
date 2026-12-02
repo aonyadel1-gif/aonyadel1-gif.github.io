@@ -1,8 +1,8 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v23'
-const SHELL = ['/index.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
+const VERSION = 'ava-v24'
+const SHELL = ['/index.html', '/offline.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
 
 // كل ملفات /assets (الشاشات الكسولة كمان) عشان التطبيق يفتح بدون نت. لو فشل ده ما بيوقفش التثبيت.
 async function precacheAssets(cache) {
@@ -75,7 +75,12 @@ async function networkFirst(req, ms) {
     if (res.ok) cache.put(req, res.clone())
     return res
   } catch {
-    return (await cache.match(req)) || (await cache.match('/index.html'))
+    // مفيش نت: نفتح النسخة المحفوظة من التطبيق، ولو مفيش، صفحة "مفيش نت" المحفوظة
+    const hit = (await cache.match(req)) || (await cache.match('/index.html'))
+    if (hit) return hit
+    const offline = (await cache.match('/offline.html')) || (await caches.match('/offline.html'))
+    if (offline) return offline
+    return new Response('', { status: 504, statusText: 'offline' })
   }
 }
 
