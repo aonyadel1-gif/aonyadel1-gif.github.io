@@ -961,16 +961,27 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 .home-top .title { overflow-wrap: anywhere; }
 
 @media (max-width: 430px) {
-  .home-top .title { font-size: 22px !important; }
-  /* على الموبايلات الضيقة: نشيل شارة "صباح/مساء الخير" عشان الاسم ياخد مساحته */
+  /* الهيدر كله في سطر واحد زي الأول: الاسم + البحث + الحساب جنب بعض.
+     المشكلة كانت إن عمود الاسم كان بيطلع 54px بس، فالاسم كان بيتقطع حتت.
+     هنا بنصغّر اللي حواليه شوية وبناخد العمود لنفسه عرض حقيقي. */
+  .home-top { flex-wrap: nowrap; column-gap: 6px; }
+  .home-top > div:first-child { gap: 8px; }
+  .home-top > div:first-child > div:last-child { min-width: 0; flex: 1 1 auto; }
+  .home-top .ibtn { width: 34px !important; height: 34px !important; }
+  .home-top .avatar { width: 44px !important; height: 44px !important; }
+  .home-top .av { width: 34px !important; height: 34px !important; font-size: 16px !important; }
+  .home-top .title { font-size: 17px !important; line-height: 1.2; overflow-wrap: anywhere; }
+  /* شارة "صباح/مساء الخير" كانت مخفية على الموبايلات الضيقة قبل كده، وبنسبها مخفية */
   .home-top .small.reveal { display: none !important; }
-  .home-top .av { width: 38px !important; height: 38px !important; }
-  /* الاسم بياخد سطر لوحده بعرض الشاشة، وأزرار البحث والحساب بتنزل تحته على اليمين.
-     قبل كده كان الهيدر سطر واحد فالاسم كان بيتزنق في عمود ضيق ويتقطع حتت. */
-  .home-top { flex-wrap: wrap; row-gap: 8px; }
-  .home-top > div:first-child { flex: 1 1 100%; }
-  .home-top > div:last-child { margin-inline-start: auto; }
-  .home-top .title { line-height: 1.25; }
+}
+/* على أضيق الشاشات (320) بنصغّر شوية كمان عشان الاسم يفضل سطرين بالكتير */
+@media (max-width: 360px) {
+  .home-top { column-gap: 5px; }
+  .home-top > div:first-child { gap: 6px; }
+  .home-top .avatar { width: 40px !important; height: 40px !important; }
+  .home-top .ibtn { width: 32px !important; height: 32px !important; }
+  .home-top .av { width: 32px !important; height: 32px !important; font-size: 15px !important; }
+  .home-top .title { font-size: 15.5px !important; line-height: 1.2; }
 }
 
 /* زر المساعد: أصغر وأعلى شوية على الموبايلات الصغيرة عشان ما يغطّيش الكلام */
