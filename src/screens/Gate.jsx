@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { useMe, memberEnter } from '../lib/member.js'
 import { Logo, BackBtn } from '../components/ui.jsx'
 import { ensureGuard, reGuard } from '../lib/backnav.js'
-import { FAMILY_GROUPS } from '../lib/groups.js'
+import { groupsForYear } from '../lib/groups.js'
 import { Editor, missingRequired } from './Profile.jsx'
 import { supabase } from '../lib/supabase.js'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
@@ -36,30 +36,28 @@ function Shell({ children, onBack }) {
   )
 }
 
-// بوابة العضو: الحساب لازم يكون مربوط بعضوية، والعضوية لازم تتقبل قبل دخول التطبيق
-// الفرقة من صف العضو (members.year: الأولى / الثانية / الثالثة / الرابعة)
-function yearIndex(y) {
-  const v = String(y || '').replace(/[أإآ]/g, 'ا')
-  return ['الاولي', 'الثانيه', 'الثالثه', 'الرابعه'].findIndex((k) => v.replace(/ى/g, 'ي').replace(/ة/g, 'ه').includes(k))
+// أزرار جروبات الواتساب: العام + جروب الدفعة (أو الكل لو الدفعة مش معروفة)
+export function GroupLinks({ year }) {
+  return (
+    <div className="stack gap12" style={{ marginTop: 16 }}>
+      {groupsForYear(year).map((g) => (
+        <a key={g.url} className="btn btn-d" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
+      ))}
+    </div>
+  )
 }
 
 export function ReviewCard({ name, year, onRefresh, onSignOut, accepted }) {
-  const i = yearIndex(year)
-  const groups = i < 0 ? [FAMILY_GROUPS[0]] : [FAMILY_GROUPS[0], FAMILY_GROUPS[i + 1]]
   return (
     <Shell>
       <div className="card" style={{ padding: 20, textAlign: 'center' }}>
         <p className="h3" style={{ margin: '0 0 8px' }}>{accepted ? 'طلب دخولك قيد المراجعة' : 'طلبك قيد المراجعة'}</p>
         <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
-          استلمنا بياناتك يا {name}. فور قبول أمين الأسرة عضويتك ستتمكن من دخول التطبيق. وإلى ذلك الحين انضم إلى جروب الأسرة وجروب فرقتك (إن كانت فرقتك مسجلة):
+          استلمنا بياناتك يا {name}. فور قبول أمين الأسرة عضويتك ستتمكن من دخول التطبيق. وإلى ذلك الحين انضم إلى الجروب العام وجروب دفعتك:
         </p>
       </div>
-      <div className="stack gap12" style={{ marginTop: 16 }}>
-        {groups.map((g) => (
-          <a key={g.url} className="btn btn-d" style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center" }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
-        ))}
-        <button className="btn btn-p" type="button" onClick={onRefresh}>تحديث الحالة</button>
-      </div>
+      <GroupLinks year={year} />
+      <button className="btn btn-p" type="button" style={{ marginTop: 16, width: '100%' }} onClick={onRefresh}>تحديث الحالة</button>
     </Shell>
   )
 }
@@ -126,8 +124,9 @@ function ServantAuth({ onBack }) {
     <Shell onBack={onBack}>
       {done ? (
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-          <p className="h3" style={{ margin: '0 0 8px' }}>تم استلام طلبك</p>
-          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>طلبك بانتظار موافقة أمين الأسرة. أكّد بريدك من الرسالة التي وصلتك، ولن تُفتح لك أي صلاحيات قبل الموافقة.</p>
+          <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>طلبك بانتظار موافقة أمين الأسرة. أكّد بريدك من الرسالة التي وصلتك، ولن تُفتح لك أي صلاحيات قبل الموافقة. وإلى ذلك الحين انضم إلى الجروب العام وجروب دفعتك:</p>
+          <GroupLinks />
           <button className="btn btn-p" type="button" style={{ marginTop: 14 }} onClick={onBack}>رجوع</button>
         </div>
       ) : (
