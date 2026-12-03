@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#10172e" />
+<title>أسرة آڤا مينا · مفيش نت</title>
+<meta name="robots" content="noindex, follow" />
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    background:radial-gradient(120% 80% at 50% 0%,#2b3a7a 0%,#10172e 60%);
+    color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+  main{width:100%;max-width:400px;text-align:center}
+  .badge{width:104px;height:104px;margin:0 auto 18px;border-radius:28px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#e7c66b,#c99a2e);color:#201a08;
+    font-size:44px;font-weight:800;box-shadow:0 18px 40px -18px #c99a2ecc,0 0 0 3px #d9b45a55}
+  h1{font-size:23px;margin:0 0 10px;line-height:1.4}
+  p{margin:0 0 8px;color:#cdd3ec;line-height:1.85;font-size:15px}
+  .btn{display:block;width:100%;margin-top:20px;border:0;border-radius:16px;padding:16px;
+    font:700 18px inherit;background:linear-gradient(135deg,#e7c66b,#c99a2e);color:#201a08;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .alt{background:#ffffff1c;color:#fff;border:1px solid #ffffff33;font-weight:600;font-size:15px;padding:13px;margin-top:10px}
+  small{display:block;margin-top:16px;color:#9aa3c7;line-height:1.8;font-size:12.5px}
+  .lang{position:fixed;top:14px;inset-inline-end:14px;background:#ffffff14;border:1px solid #ffffff2a;color:#fff;
+    border-radius:999px;padding:7px 14px;font:600 13px inherit;cursor:pointer}
+  .net{color:#f1e3b4;font-size:13px;margin-top:4px}
+</style>
+</head>
+<body>
+<button class="lang" id="lang" type="button">English</button>
+<main>
+  <div class="badge" aria-hidden="true">آ</div>
+  <h1 id="t1">مفيش نت دلوقتي</h1>
+  <p id="t2">التطبيق محتاج نت عشان يجيب بيانات الأسرة (الآيات والفعاليات والمكتبة وحسابك).</p>
+  <p id="t3">افتح النت وجرّب تاني، وهيرجع كل حاجة زي ما كانت.</p>
+  <p class="net" id="t4"></p>
+  <button class="btn" id="retry" type="button">جرّب تاني</button>
+  <button class="btn alt" id="close" type="button">اقفل الصفحة</button>
+  <small id="t5">لو النت شغال والرسالة دي لسه ظاهرة، اقفل التطبيق وافتحه تاني.</small>
+</main>
+<script>
+(function () {
+  var TXT = {
+    ar: {
+      lang: 'English', t1: 'مفيش نت دلوقتي',
+      t2: 'التطبيق محتاج نت عشان يجيب بيانات الأسرة (الآيات والفعاليات والمكتبة وحسابك).',
+      t3: 'افتح النت وجرّب تاني، وهيرجع كل حاجة زي ما كانت.',
+      retry: 'جرّب تاني', close: 'اقفل الصفحة',
+      t5: 'لو النت شغال والرسالة دي لسه ظاهرة، اقفل التطبيق وافتحه تاني.',
+      online: 'النت رجع ✓ بنحدّث…'
+    },
+    en: {
+      lang: 'عربي', t1: "You're offline",
+      t2: 'The app needs internet to load the family data (verses, events, library and your account).',
+      t3: 'Turn your connection back on and try again, everything will come back as it was.',
+      retry: 'Try again', close: 'Close',
+      t5: 'If the internet is working and you still see this, close the app and open it again.',
+      online: 'Back online ✓ reloading…'
+    }
+  };
+  var lang = 'ar';
+  try { lang = localStorage.getItem('ava.lang') === 'en' ? 'en' : 'ar' } catch (e) {}
+  var el = function (id) { return document.getElementById(id) };
+  function paint() {
+    var d = TXT[lang];
+    document.documentElement.lang = lang === 'en' ? 'en' : 'ar';
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    ['t1','t2','t3','t5','retry','close'].forEach(function (k) { el(k).textContent = d[k] });
+    el('lang').textContent = d.lang;
+    document.title = lang === 'en' ? 'Ava Mina Family · Offline' : 'أسرة آڤا مينا · مفيش نت';
+  }
+  paint();
+  el('lang').addEventListener('click', function () {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem('ava.lang', lang) } catch (e) {}
+    paint();
+  });
+  el('retry').addEventListener('click', function () { location.replace('/') });
+  el('close').addEventListener('click', function () { window.close() });
+  function back() { el('t4').textContent = TXT[lang].online; setTimeout(function () { location.replace('/') }, 600) }
+  window.addEventListener('online', back);
+  if (navigator.onLine) el('t4').textContent = '';
+})();
+</script>
+</body>
+</html>
