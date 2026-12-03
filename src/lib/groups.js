@@ -13,3 +13,23 @@ export function groupsForYear(year) {
   const i = ['الاولي', 'الثانيه', 'الثالثه', 'الرابعه'].findIndex((k) => v.includes(k))
   return i < 0 ? FAMILY_GROUPS : [FAMILY_GROUPS[0], FAMILY_GROUPS[i + 1]]
 }
+
+// كود الدعوة من اللينك
+export function waCode(url) {
+  const m = /chat\.whatsapp\.com\/([A-Za-z0-9]+)/.exec(String(url || ''))
+  return m ? m[1] : null
+}
+
+// فتح الجروب: ندخل واتساب على طول (whatsapp://chat?code=) بدل ما نعدي على المتصفح،
+// ولو واتساب مش متسطب نرجع للينك العادي تلقائياً
+export function openGroup(url) {
+  const code = waCode(url)
+  if (!code) { window.open(url, '_blank', 'noopener'); return }
+  const fallback = setTimeout(() => {
+    if (!document.hidden) window.open(url, '_blank', 'noopener')
+  }, 2000)
+  const cancel = () => clearTimeout(fallback)
+  window.addEventListener('pagehide', cancel, { once: true })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel() }, { once: true })
+  window.location.assign('whatsapp://chat?code=' + code)
+}

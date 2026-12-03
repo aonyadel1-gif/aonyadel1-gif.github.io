@@ -9,7 +9,7 @@ import {
   oldMedia, GROUP_MAIN, FAMILY_PHONE, PRIEST_PHONE, FACEBOOK,
 } from '../lib/sections.js'
 import { customSections } from '../lib/settings.js'
-import { FAMILY_GROUPS } from '../lib/groups.js'
+import { FAMILY_GROUPS, openGroup } from '../lib/groups.js'
 
 function GalleryBack({ onClose }) {
   useBackClose(onClose)
@@ -264,7 +264,7 @@ export function Contact({ onBack, onNotify }) {
           <p className="h3" style={{ margin: 0 }}>{t('جروبات الأسرة على واتساب')}</p>
           <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
             {FAMILY_GROUPS.map((g) => (
-              <a key={g.url} className="btn btn-gold btn-sm" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
+              <a key={g.url} className="btn btn-gold btn-sm" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={g.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); openGroup(g.url) }}>{g.label}</a>
             ))}
           </div>
         </div>

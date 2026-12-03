@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { useMe, memberEnter } from '../lib/member.js'
 import { Logo, BackBtn } from '../components/ui.jsx'
 import { ensureGuard, reGuard } from '../lib/backnav.js'
-import { groupsForYear } from '../lib/groups.js'
+import { groupsForYear, openGroup } from '../lib/groups.js'
 import { Editor, missingRequired } from './Profile.jsx'
 import { supabase } from '../lib/supabase.js'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
@@ -41,7 +41,7 @@ export function GroupLinks({ year }) {
   return (
     <div className="stack gap12" style={{ marginTop: 16 }}>
       {groupsForYear(year).map((g) => (
-        <a key={g.url} className="btn btn-d" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={g.url} target="_blank" rel="noopener noreferrer">{g.label}</a>
+        <a key={g.url} className="btn btn-d" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={g.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); openGroup(g.url) }}>{g.label}</a>
       ))}
     </div>
   )
