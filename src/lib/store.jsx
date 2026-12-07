@@ -29,7 +29,15 @@ function writePref(key, value) {
 export function StoreProvider({ children }) {
   const [lang, setLangState] = useState(() => readPref('ava.lang', 'ar'))
   const [, setDictTick] = useState(0)
-  const [theme, setThemeState] = useState(() => readPref('ava.theme', 'light'))
+  // اختيار «تلقائي» اتشال من الإعدادات، فأي حد كان عليه بيرجع «فاتح» مرة واحدة
+  const [theme, setThemeState] = useState(() => {
+    const v = readPref('ava.theme', 'light')
+    if (v === 'auto') {
+      writePref('ava.theme', 'light')
+      return 'light'
+    }
+    return v
+  })
   const [session, setSession] = useState(null)
   const [role, setRole] = useState('guest')
   const [demoMember, setDemoMember] = useState(false)
@@ -43,9 +51,7 @@ export function StoreProvider({ children }) {
     const root = document.documentElement
     root.lang = lang === 'en' ? 'en' : 'ar'
     root.dir = lang === 'en' ? 'ltr' : 'rtl'
-    const dark =
-      theme === 'dark' ||
-      (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+    const dark = theme === 'dark'
     root.classList.toggle('dark', dark)
     root.classList.toggle('neo', theme === 'neo')
     // نيو القاهرة ليه ألوانه الثابتة، فلما يتفعّل بنشيل لون التطبيق القديم وبنرجّعه لما نرجع للكلاسيكي

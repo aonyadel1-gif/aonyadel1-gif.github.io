@@ -245,21 +245,8 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
         <div className="row gap8">
           {seg('light', theme, setTheme, t('light'))}
           {seg('dark', theme, setTheme, t('dark'))}
-          {seg('auto', theme, setTheme, t('auto'))}
+          {seg('neo', theme, setTheme, 'نيو القاهرة')}
         </div>
-        <button
-          type="button"
-          className={`mode-row ${theme === 'neo' ? 'on' : ''}`}
-          aria-pressed={theme === 'neo'}
-          onClick={() => setTheme('neo')}
-        >
-          <span className="mode-sw" />
-          <span style={{ flex: 1, textAlign: 'right' }}>
-            <b>نيو القاهرة</b>
-            <small>ستايل تاني للتطبيق كله</small>
-          </span>
-          {theme === 'neo' ? <span className="tag ok">مختار</span> : <span className="tag">جديد</span>}
-        </button>
       </section>
 
       {theme === 'neo' ? (
