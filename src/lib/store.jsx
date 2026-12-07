@@ -47,6 +47,16 @@ export function StoreProvider({ children }) {
       theme === 'dark' ||
       (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
     root.classList.toggle('dark', dark)
+    root.classList.toggle('neo', theme === 'neo')
+    // نيو القاهرة ليه ألوانه الثابتة، فلما يتفعّل بنشيل لون التطبيق القديم وبنرجّعه لما نرجع للكلاسيكي
+    try {
+      if (theme === 'neo') root.removeAttribute('data-pal')
+      else {
+        const p = localStorage.getItem('ava.pal') || 'lapis'
+        if (p === 'lapis') root.removeAttribute('data-pal')
+        else root.setAttribute('data-pal', p)
+      }
+    } catch { /* ignore */ }
     applyAutoTranslate(lang)
     if (lang === 'en') loadExtraDict().then(() => { retranslate(); setDictTick((x) => x + 1) })
   }, [lang, theme])

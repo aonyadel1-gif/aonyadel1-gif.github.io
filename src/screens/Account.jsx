@@ -247,9 +247,34 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
           {seg('dark', theme, setTheme, t('dark'))}
           {seg('auto', theme, setTheme, t('auto'))}
         </div>
+        <button
+          type="button"
+          className={`mode-row ${theme === 'neo' ? 'on' : ''}`}
+          aria-pressed={theme === 'neo'}
+          onClick={() => setTheme('neo')}
+        >
+          <span className="mode-sw" />
+          <span style={{ flex: 1, textAlign: 'right' }}>
+            <b>نيو القاهرة</b>
+            <small>ستايل تاني للتطبيق كله</small>
+          </span>
+          {theme === 'neo' ? <span className="tag ok">مختار</span> : <span className="tag">جديد</span>}
+        </button>
       </section>
 
-      <PalettePicker />
+      {theme === 'neo' ? (
+        <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
+          <p className="eyebrow" style={{ margin: 0 }}>ألوان التطبيق</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+            نيو القاهرة ليه ألوانه الثابتة (أسود + ليموني). ألوانك القديمة بترجع تظهر لما تختار فاتح أو داكن.
+          </p>
+          <button type="button" className="btn btn-d btn-sm" onClick={() => setTheme('light')}>
+            رجّع للكلاسيكي
+          </button>
+        </section>
+      ) : (
+        <PalettePicker />
+      )}
 
       <section className="card reveal d2" style={{ padding: '6px 16px', marginTop: 12 }}>
         <Row label={t('notifications')}>

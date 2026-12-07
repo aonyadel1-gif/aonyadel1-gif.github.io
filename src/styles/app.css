@@ -986,3 +986,30 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 }
 
 /* زر المساعد: أصغر وأعلى شوية على الموبايلات الصغيرة عشان ما يغطّيش الكلام */
+
+/* ===== سطر نيو القاهرة في الإعدادات ===== */
+.mode-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  text-align: right;
+  color: var(--ink);
+}
+.mode-row.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.mode-sw {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+  background: linear-gradient(140deg, #0b0b10 38%, #cbff4d);
+}
+.mode-row b { display: block; font-size: 14.5px; font-weight: 700; }
+.mode-row small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); }

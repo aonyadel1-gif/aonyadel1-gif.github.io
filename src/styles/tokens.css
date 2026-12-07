@@ -71,3 +71,37 @@
 :root.dark[data-pal='slate'] { --navy: #f3c27b; --gold: #f0b35a; --gold-text: #f2be73; --gold-soft: #2e2929; }
 :root[data-pal='rose']:not(.dark) { --navy: #4a1d3a; --gold: #a48d61; --gold-text: #6c5d40; --gold-soft: #fcf4e6; }
 :root.dark[data-pal='rose'] { --navy: #f4d9a5; --gold: #f1cf8e; --gold-text: #f3d69f; --gold-soft: #2e2d30; }
+
+/* نيو القاهرة: وضع تالت في الإعدادات، ألوانه وخطوطه لوحده. الفاتح والداكن زي ما هما. */
+:root.neo {
+  --marble: #07070a;
+  --surface: #0e0e12;
+  --surface2: #16161c;
+  --ink: #f3efe4;
+  --muted: #98a0ae;
+  --line: #24242d;
+  --navy: #cbff4d;
+  --on-navy: #07070a;
+  --gold: #cbff4d;
+  --gold-text: #cbff4d;
+  --gold-soft: #1b2410;
+  --ok: #cbff4d;
+  --ok-bg: #1b2410;
+  --warn: #e3b563;
+  --warn-bg: #33270f;
+  --danger: #ec9484;
+  --on-danger: #07070a;
+  --danger-bg: #3a1e19;
+  --f-disp: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+  --f-body: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.9);
+}
+:root.neo[dir='ltr'] {
+  --f-disp: 'Alexandria', serif;
+  --f-body: 'Readex Pro', system-ui, sans-serif;
+}
+:root.neo .card { border-color: #24242d; }
+:root.neo .btn-p { box-shadow: none; }

@@ -295,12 +295,98 @@ function Backup() {
   )
 }
 
+/* ---------- بوابة تسجيل الخدام: الأمين يفتحها فيقدر الخدام يسجلوا، وتقفل لوحدها ---------- */
+function ServantGate() {
+  const [until, setUntil] = useState(undefined)
+  const [code, setCode] = useState('')
+  const [hours, setHours] = useState(24)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [made, setMade] = useState('')
+  const load = async () => {
+    const { data } = await supabase.rpc('servant_gate_state')
+    setUntil(data || null)
+  }
+  useEffect(() => { load() }, [])
+  const open = !!(until && new Date(until).getTime() > Date.now())
+
+  async function openGate() {
+    setBusy(true)
+    setMsg('')
+    setMade('')
+    const { data, error } = await supabase.rpc('servant_gate_open', { p_code: code.trim(), p_hours: hours })
+    setBusy(false)
+    if (error) return setMsg('تعذر الفتح: ' + error.message)
+    if (!data || data.r !== 'ok') return setMsg(data && data.r === 'forbidden' ? 'مش مسموح لك تفتحها' : 'تعذر الفتح، حاول تاني')
+    setCode('')
+    setUntil(data.until)
+    setMade(data.code)
+    setMsg('اتفتحت ✓')
+  }
+
+  async function closeGate() {
+    if (!(await ask('تقفل استقبال الخدام؟ اللي معاه الكود مش هيقدر يسجّل بعدها.'))) return
+    setBusy(true)
+    setMsg('')
+    setMade('')
+    const { data, error } = await supabase.rpc('servant_gate_close')
+    setBusy(false)
+    if (error || data !== 'ok') return setMsg('تعذر القفل، حاول تاني')
+    setUntil(null)
+    setMsg('اتقفلت ✓')
+  }
+
+  return (
+    <div className="card stack gap12" style={{ padding: 16 }}>
+      <div className="row between">
+        <p className="eyebrow" style={{ margin: 0 }}>تسجيل الخدام</p>
+        {until === undefined ? null : <Tag tone={open ? 'ok' : undefined}>{open ? 'مفتوح' : 'مقفول'}</Tag>}
+      </div>
+      {until === undefined ? (
+        <p className="small muted" style={{ margin: 0 }}>…</p>
+      ) : open ? (
+        <>
+          <p className="h3" style={{ margin: 0 }}>
+            مفتوح لحد {new Date(until).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}
+          </p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+            الخدام بيلاقوا خانة «عندك كود خدام؟» في شاشة الدخول. ابعت الكود للي تحبه، والطلبات بتوصلك في «طلبات الخدام».
+          </p>
+          <Btn disabled={busy} onClick={closeGate}>اقفل دلوقتي</Btn>
+        </>
+      ) : (
+        <>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+            مفيش أي خانة للخدام في التطبيق. لما تفتحها بيظهر للخدام اللي معاهم الكود، وبتقفل لوحدها بعد المدة.
+          </p>
+          <input className="input" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder="كود (6 حروف) — سيبه فاضي ونجيبه لك" />
+          <div className="row gap8">
+            {[24, 48, 72, 168].map((h) => (
+              <button key={h} type="button" className={`btn btn-sm ${hours === h ? 'btn-p' : 'btn-d'}`} style={{ flex: 1 }} onClick={() => setHours(h)}>
+                {h === 24 ? 'يوم' : h === 48 ? 'يومين' : h === 72 ? '٣ أيام' : 'أسبوع'}
+              </button>
+            ))}
+          </div>
+          <Btn kind="p" disabled={busy} onClick={openGate}>افتح استقبال الخدام</Btn>
+        </>
+      )}
+      {!!made && (
+        <p className="small" style={{ margin: 0 }}>
+          الكود: <b dir="ltr" style={{ letterSpacing: 2 }}>{made}</b> — ابعته للخدام، مش هيتعرض تاني.
+        </p>
+      )}
+      {!!msg && <span className="small">{msg}</span>}
+    </div>
+  )
+}
+
 export function SiteControlTab() {
   const { S, save, loading, error } = useSettings()
   if (loading || error) return <Loading loading={loading} error={error} />
   return (
     <div className="stack gap12">
       <QuickSwitches />
+      <ServantGate />
       <Announce S={S} save={save} />
       <HideBlock S={S} save={save} />
       <Season S={S} save={save} />
