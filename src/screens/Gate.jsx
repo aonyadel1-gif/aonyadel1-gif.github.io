@@ -7,7 +7,6 @@ import { groupsForYear, openGroup } from '../lib/groups.js'
 import { Editor, missingRequired } from './Profile.jsx'
 import { supabase } from '../lib/supabase.js'
 import { PHONE_RE } from '../components/MemberInputs.jsx'
-import { startMemberSession } from '../lib/data.js'
 
 const Join = lazy(() => import('./Join.jsx'))
 
@@ -164,7 +163,6 @@ export default function Gate({ children }) {
   const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const [step, setStep] = useState('phone') // phone | name | manual
   const [gate, setGate] = useState(null) // بوابة تسجيل الخدام: التاريخ لو مفتوحة
   const [sCode, setSCode] = useState('')
   const modeRef = useRef(mode)
@@ -182,7 +180,7 @@ export default function Gate({ children }) {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  // بوابة تسجيل الخدام: بتظهر في شاشة التسجيل بس لما الأمين يفتحها من لوحته
+  // بوابة تسجيل الخدام: بتظهر في شاشة الدخول بس لما الأمين يفتحها من لوحته
   useEffect(() => {
     let alive = true
     if (!supabase) return undefined
@@ -242,31 +240,6 @@ export default function Gate({ children }) {
     )
   }
 
-  // الخطوة الأولى: الرقم يجيب الاسم المسجل لوحده (لو الرقم في الأسرة)
-  async function checkPhone(e) {
-    e.preventDefault()
-    if (!PHONE_RE.test(phone)) return setMsg('اكتب رقم الموبايل كامل (11 رقم)')
-    setBusy(true)
-    setMsg('')
-    try {
-      await startMemberSession().catch(() => {}) // جلسة مجهولة على الجهاز قبل البحث
-      const { data, error } = await supabase.rpc('member_name_by_phone', { p_phone: phone })
-      if (error) throw error
-      if (data === 'locked') return setMsg('محاولات كثيرة. استنى ربع ساعة وحاول تاني.')
-      if (data) {
-        setName(data)
-        setStep('name')
-      } else {
-        setStep('manual')
-        setMsg('الرقم ده مش مسجل عندنا. اكتب اسمك كمان، أو سجّل بياناتك من الأول.')
-      }
-    } catch {
-      setMsg('تعذر الاتصال. تأكد من الإنترنت وحاول تاني')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   async function link(e) {
     e.preventDefault()
     if (name.trim().length < 3) return setMsg('اكتب اسمك بالكامل')
@@ -287,60 +260,23 @@ export default function Gate({ children }) {
     }
   }
 
-  const gateOpen = !!(gate && new Date(gate).getTime() > Date.now())
-
   return (
     <Shell>
-      {step === 'phone' && (
-        <form className="stack gap16" onSubmit={checkPhone} noValidate>
-          <div className="card" style={{ padding: 18 }}>
-            <p className="h3" style={{ margin: '0 0 6px' }}>ادخل برقم الموبايل</p>
-            <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-              اكتب رقم الموبايل اللي مسجل بيه في الأسرة، وهنجيب اسمك المسجل لوحده.
-            </p>
-          </div>
-          <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
-          {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <button className="btn btn-p" type="submit" disabled={busy}>التالي</button>
-          <button className="btn btn-d" type="button" onClick={() => { setMsg(''); setStep('manual') }}>أكتب اسمي ورقمي بنفسي</button>
-          <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
-        </form>
-      )}
+      <form className="stack gap16" onSubmit={link} noValidate>
+        <div className="card" style={{ padding: 18 }}>
+          <p className="h3" style={{ margin: '0 0 6px' }}>هل أنت مسجّل في الأسرة؟</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+            اكتب اسمك ورقم هاتفك كما سجلتهما لتدخل. إن لم تسجل بعد فاضغط على التسجيل.
+          </p>
+        </div>
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
+        <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
+        {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
+        <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
+        <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
+      </form>
 
-      {step === 'name' && (
-        <form className="stack gap16" onSubmit={link} noValidate>
-          <div className="card" style={{ padding: 18 }}>
-            <p className="eyebrow" style={{ margin: 0 }}>الرقم ده مسجل عندنا باسم</p>
-            <p className="h3" style={{ margin: '6px 0 0' }}>{name}</p>
-            <p className="small muted" style={{ margin: '6px 0 0', lineHeight: 1.8 }}>
-              كمّل دخولك. لو الاسم مش زي ما هو مكتوب، عدّله بنفسك.
-            </p>
-          </div>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
-          <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
-          {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
-          <button className="btn btn-d" type="button" onClick={() => { setName(''); setMsg(''); setStep('manual') }}>مش انت؟ اكتب اسمك بنفسك</button>
-        </form>
-      )}
-
-      {step === 'manual' && (
-        <form className="stack gap16" onSubmit={link} noValidate>
-          <div className="card" style={{ padding: 18 }}>
-            <p className="h3" style={{ margin: '0 0 6px' }}>هل أنت مسجّل في الأسرة؟</p>
-            <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-              اكتب اسمك ورقم هاتفك كما سجلتهما لتدخل. إن لم تسجل بعد فاضغط على التسجيل.
-            </p>
-          </div>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
-          <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
-          {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
-          <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
-          <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
-        </form>
-      )}
-
-      {gateOpen && step !== 'name' && (
+      {gate && new Date(gate).getTime() > Date.now() && (
         <div className="card stack gap12" style={{ padding: 16, marginTop: 14 }}>
           <div className="row gap8">
             <Icon name="shield" />
