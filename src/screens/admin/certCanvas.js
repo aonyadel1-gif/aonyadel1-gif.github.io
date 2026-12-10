@@ -1,7 +1,18 @@
 // رسم شهادة التقدير (A4 أفقي) كصورة JPEG علشان تتبعت للعضو جوه التطبيق
+// الشكل المعتمد (cert-rect-v2): كحلي، اللوجو فوق شمال، الصورة مستطيل عريض بأطراف مدوّرة
+// من غير برواز ولا إطار، وإمضاءة أبونا في آخر العمود الشمال وتحتها سطر الإمضاء.
 const AM = "'AvaAmiri', 'Amiri', serif"
-const RK = "'AvaReem', 'Reem Kufi', 'Amiri', serif"
 const PX = "'AvaPlex', 'IBM Plex Sans Arabic', sans-serif"
+
+const GOLD = '#d8b968'
+const INK = '#f5ecd6'
+const INK2 = '#d8caa8'
+
+// تدرجات الذهب زي ما هي في التصميم المعتمد
+const GV = [[0, '#fbf1d2'], [0.25, '#e7ca80'], [0.52, '#b8912f'], [0.74, '#eed99e'], [1, '#8a6a24']]
+const GH = [[0, '#9c7a2c'], [0.3, '#e7ca80'], [0.55, '#fbf1d2'], [1, '#a8802f']]
+const NAME_G = [[0, '#f9ecc4'], [0.34, '#dcb264'], [0.62, '#a8802f'], [0.84, '#7d5f20'], [1, '#6f5418']]
+const RANK_G = [[0, '#f9ecc4'], [0.36, '#dcb264'], [0.64, '#a8802f'], [0.86, '#7d5f20'], [1, '#6f5418']]
 
 function loadImg(src) {
   return new Promise((res, rej) => {
@@ -31,7 +42,6 @@ function loadFonts() {
   const defs = [
     ['AvaAmiri', 'Amiri-Regular.ttf', '400'],
     ['AvaAmiri', 'Amiri-Bold.ttf', '700'],
-    ['AvaReem', 'ReemKufi.ttf', '400 700'],
     ['AvaPlex', 'IBMPlexSansArabic-Medium.ttf', '400 700'],
   ]
   fontsP = Promise.all(defs.map(async ([fam, file, w]) => {
@@ -42,6 +52,106 @@ function loadFonts() {
     } catch { /* نكمل بالخط الاحتياطي */ }
   }))
   return fontsP
+}
+
+const grad = (c, x0, y0, x1, y1, stops) => {
+  const g = c.createLinearGradient(x0, y0, x1, y1)
+  stops.forEach(([o, col]) => g.addColorStop(o, col))
+  return g
+}
+
+// زخرفة الركن (78x78) زي ما هي في SVG
+function corner(c, x, y, rot) {
+  c.save()
+  // الدوران حوالين مركز المربع زي transform-origin في CSS
+  c.translate(x + 39, y + 39)
+  c.rotate(rot)
+  c.translate(-39, -39)
+  c.lineWidth = 3
+  c.strokeStyle = grad(c, 5, 0, 74, 0, GH)
+  c.beginPath(); c.arc(5, 5, 69, 0, Math.PI / 2); c.stroke()
+  c.lineWidth = 1
+  c.globalAlpha = 0.85
+  c.beginPath(); c.arc(13, 13, 51, 0, Math.PI / 2); c.stroke()
+  c.globalAlpha = 1
+  const petal = (cx, cy, rx, ry, a, alpha) => {
+    c.save(); c.translate(cx, cy); c.rotate(a)
+    c.globalAlpha = alpha
+    c.fillStyle = grad(c, 0, -ry, 0, ry, GV)
+    c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill()
+    c.restore()
+  }
+  const D = Math.PI / 4
+  petal(22, 22, 8.4, 3.696, -D, 1)
+  petal(33, 33, 6.6, 2.904, -D, 1)
+  petal(43, 43, 5.0, 2.2, -D, 1)
+  petal(52, 52, 3.6, 1.584, -D, 1)
+  petal(32, 20, 5.2, 2.2, D, 0.9)
+  petal(43, 31, 4.3, 1.9, D, 0.9)
+  petal(54, 42, 3.4, 1.6, D, 0.9)
+  c.fillStyle = grad(c, 9, 2, 9, 16, GV)
+  c.beginPath(); c.moveTo(9, 9); c.lineTo(16, 2); c.lineTo(23, 9); c.lineTo(16, 16); c.closePath(); c.fill()
+  c.restore()
+}
+
+// خط ذهبي رفيع بنقط وماسة في النص (560x22)
+function ruleBig(c, x, y) {
+  c.save(); c.translate(x, y)
+  c.fillStyle = grad(c, 0, 1, 0, 21, GV)
+  c.beginPath(); c.moveTo(265, 11); c.lineTo(280, 1); c.lineTo(295, 11); c.lineTo(280, 21); c.closePath(); c.fill()
+  const dot = (cx, cy, rx, ry) => { c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill() }
+  dot(240, 11, 4.4, 2.8); dot(228, 6, 3.6, 2); dot(228, 16, 3.6, 2)
+  dot(320, 11, 4.4, 2.8); dot(332, 6, 3.6, 2); dot(332, 16, 3.6, 2)
+  c.restore()
+}
+
+// خط رفيع بماسة واحدة (400x10) تحت الاسم
+function ruleSmall(c, x, y) {
+  c.save(); c.translate(x, y)
+  c.fillStyle = grad(c, 0, 1, 0, 9, GV)
+  c.beginPath(); c.moveTo(194, 5); c.lineTo(200, 1); c.lineTo(206, 5); c.lineTo(200, 9); c.closePath(); c.fill()
+  c.restore()
+}
+
+// وردة ذهبية 34x34
+function rosette(c, x, y) {
+  c.save(); c.translate(x, y)
+  c.fillStyle = grad(c, 0, 1, 0, 34, GV)
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6
+    const px = 17 + 9.18 * Math.sin(a)
+    const py = 17 - 9.18 * Math.cos(a)
+    c.beginPath(); c.ellipse(px, py, 2.55, 6.8, a, 0, Math.PI * 2); c.fill()
+  }
+  c.fillStyle = '#fbf1d2'
+  c.beginPath(); c.arc(17, 17, 3.2, 0, Math.PI * 2); c.fill()
+  c.lineWidth = 1.2
+  c.strokeStyle = grad(c, 14, 0, 20, 0, GH)
+  c.beginPath(); c.arc(17, 17, 3.2, 0, Math.PI * 2); c.stroke()
+  c.restore()
+}
+
+// نص في منتصف عمود، مع إمكانية تدرّج ذهبي وتصغير تلقائي لو طويل
+function line(c, txt, { font, color, x, y, maxW, gradStops, fitW, gradHalf }) {
+  if (!txt) return
+  c.font = font
+  if (fitW) {
+    const w = c.measureText(txt).width
+    if (w > fitW) {
+      const size = parseFloat(font.match(/(\d+(?:\.\d+)?)px/)[1]) * (fitW / w)
+      c.font = font.replace(/(\d+(?:\.\d+)?)px/, size.toFixed(1) + 'px')
+    }
+  }
+  let g0 = y - (gradHalf || 46), g1 = y + (gradHalf || 46)
+  if (gradStops && !gradHalf) {
+    const m = c.measureText(txt)
+    const asc = m.actualBoundingBoxAscent || 46
+    const desc = m.actualBoundingBoxDescent || 0
+    g0 = y - asc
+    g1 = y + desc
+  }
+  c.fillStyle = gradStops ? grad(c, 0, g0, 0, g1, gradStops) : color
+  c.fillText(txt, x, y, maxW)
 }
 
 export async function certBlob({ name, comp, ach, dateText, photo, intro }) {
@@ -55,131 +165,111 @@ export async function certBlob({ name, comp, ach, dateText, photo, intro }) {
   c.direction = 'rtl'
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  const cx = W / 2
-  const GOLD = '#d4af5a'
-  const gold = (x0, x1) => { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#b98d33'); g.addColorStop(0.5, '#f4dc92'); g.addColorStop(1, '#b98d33'); return g }
-  // الخلفية: كحلي غامق مع إضاءة ناعمة
-  const bg = c.createLinearGradient(0, 0, W, H)
-  bg.addColorStop(0, '#0b1630'); bg.addColorStop(0.5, '#15264b'); bg.addColorStop(1, '#0b1630')
-  c.fillStyle = bg
+
+  // الخلفية: كحلي بتدرّج 160deg
+  const a = (160 * Math.PI) / 180
+  const dx = Math.sin(a), dy = -Math.cos(a)
+  const L = (Math.abs(W * dx) + Math.abs(H * dy)) / 2
+  c.fillStyle = grad(c, W / 2 - dx * L, H / 2 - dy * L, W / 2 + dx * L, H / 2 + dy * L,
+    [[0, '#0b1730'], [0.48, '#152747'], [1, '#091325']])
   c.fillRect(0, 0, W, H)
-  const glow = c.createRadialGradient(cx, 330, 40, cx, 330, 620)
-  glow.addColorStop(0, 'rgba(120,150,230,.22)'); glow.addColorStop(1, 'rgba(120,150,230,0)')
-  c.fillStyle = glow
-  c.fillRect(0, 0, W, H)
-  // إطار دهبي مزدوج
+
+  // الإطار الذهبي المزدوج + الأركان
   c.strokeStyle = GOLD
-  c.lineWidth = 3
-  c.strokeRect(22.5, 22.5, W - 45, H - 45)
+  c.lineWidth = 2
+  c.strokeRect(19, 19, W - 38, H - 38)
+  c.strokeStyle = 'rgba(226,199,124,.7)'
   c.lineWidth = 1
-  c.strokeRect(34.5, 34.5, W - 69, H - 69)
-  // زخارف الأركان
-  const corner = (x, y, sx, sy) => {
-    c.save(); c.translate(x, y); c.scale(sx, sy)
-    c.strokeStyle = GOLD; c.fillStyle = GOLD; c.lineWidth = 2
-    c.beginPath(); c.moveTo(0, 46); c.lineTo(0, 0); c.lineTo(46, 0); c.stroke()
-    c.beginPath(); c.arc(0, 0, 22, 0, Math.PI / 2); c.stroke()
-    c.beginPath(); c.arc(0, 0, 12, 0, Math.PI / 2); c.stroke()
-    c.beginPath(); c.moveTo(34, 0); c.lineTo(38, 4); c.lineTo(34, 8); c.lineTo(30, 4); c.closePath(); c.fill()
-    c.beginPath(); c.moveTo(4, 34); c.lineTo(8, 38); c.lineTo(4, 42); c.lineTo(0, 38); c.closePath(); c.fill()
-    c.restore()
-  }
-  corner(34, 34, 1, 1); corner(W - 34, 34, -1, 1); corner(34, H - 34, 1, -1); corner(W - 34, H - 34, -1, -1)
-  const diamond = (x, y, r) => { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill() }
-  const divider = (y, half) => {
-    c.fillStyle = GOLD; c.strokeStyle = GOLD; c.lineWidth = 1.2
-    c.beginPath(); c.moveTo(cx - half, y); c.lineTo(cx - 18, y); c.moveTo(cx + 18, y); c.lineTo(cx + half, y); c.stroke()
-    diamond(cx, y, 6); diamond(cx - 26, y, 2.5); diamond(cx + 26, y, 2.5)
-  }
-  // الشعار داخل دايرة
-  const logo = await loadImg(import.meta.env.BASE_URL + 'img/ava-logo-cert.png')
-  c.save()
-  c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 14; c.shadowOffsetY = 3
-  c.fillStyle = GOLD; c.beginPath(); c.arc(cx, 92, 53, 0, Math.PI * 2); c.fill()
-  c.restore()
-  c.fillStyle = '#fbf7ee'; c.beginPath(); c.arc(cx, 92, 49, 0, Math.PI * 2); c.fill()
-  c.drawImage(logo, cx - 42, 50, 84, 84)
-  // العنوان
-  c.fillStyle = gold(cx - 200, cx + 200)
-  c.font = `700 70px ${RK}`
-  c.fillText('شهادة تقدير', cx, 196)
-  divider(240, 170)
-  c.fillStyle = '#c9d2ea'
-  c.font = `400 22px ${AM}`
-  c.fillText('تتشرف أسرة آڤا مينا بمنح هذه الشهادة إلى', cx, 276)
-  // الاسم
-  c.fillStyle = '#fbf7ee'
-  c.font = `700 62px ${AM}`
-  const nm = name || ''
-  c.fillText(nm, cx, 338, 760)
-  const nw = Math.min(760, Math.max(c.measureText(nm).width + 60, 360))
-  c.fillStyle = gold(cx - nw / 2, cx + nw / 2)
-  c.fillRect(cx - nw / 2, 376, nw, 2)
-  c.fillStyle = GOLD
-  diamond(cx - nw / 2 - 10, 377, 4); diamond(cx + nw / 2 + 10, 377, 4)
-  // النص
-  c.fillStyle = '#dfe5f5'
-  c.font = `400 23px ${AM}`
-  let y = 418
-  wrap(c, intro || 'تقديرًا لمجهودك المتميز ومشاركتك المشرفة في مسابقة', 860).forEach((l) => { c.fillText(l, cx, y); y += 32 })
-  c.fillStyle = gold(cx - 220, cx + 220)
-  c.font = `700 36px ${RK}`
-  c.fillText(comp || '', cx, 488, 620)
-  c.fillStyle = '#dfe5f5'
-  c.font = `400 22px ${AM}`
-  c.fillText('وحصولك على', cx, 536)
-  c.fillStyle = gold(cx - 220, cx + 220)
-  c.font = `700 40px ${RK}`
-  c.fillText(ach || '', cx, 584, 620)
-  c.fillStyle = '#c9d2ea'
-  c.font = `400 20px ${AM}`
-  c.fillText('مع أطيب تمنياتنا بدوام النجاح والتفوق', cx, 636, 600)
-  c.fillText('ومزيد من التقدم والإنجاز في كل خطواتك القادمة', cx, 666, 600)
-  // توقيع راعي الأسرة
-  const sx = 84 + 130
-  c.fillStyle = gold(sx - 130, sx + 130)
-  c.fillRect(sx - 130, 676, 260, 1.5)
-  c.fillStyle = '#fbf7ee'
-  c.font = `700 22px ${AM}`
-  c.fillText('راعي الأسرة', sx, 700)
-  c.font = `700 19px ${AM}`
-  c.fillText('أبونا ديفيد وليم', sx, 724)
-  c.fillStyle = '#aab6d4'
-  c.font = `400 14px ${AM}`
-  c.fillText('كاهن كنيسة مارمينا بالحواويش بالكوثر', sx, 744)
-  c.fillStyle = '#aab6d4'
-  c.font = `400 17px ${AM}`
-  c.fillText(dateText || '', cx, 724)
-  // إطار صورة العضو (مستطيل طولي أسفل اليمين)
+  c.strokeRect(27.5, 27.5, W - 55, H - 55)
+  corner(c, 20, 20, 0)
+  corner(c, 1025, 20, Math.PI / 2)
+  corner(c, 1025, 696, Math.PI)
+  corner(c, 20, 696, (3 * Math.PI) / 2)
+
+  // اللوجو فوق شمال
   {
-    const fw = 204, fh = 234, fx = 950 - fw / 2, fy = 498
-    const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath() }
+    const cx = 200, cy = 126, r = 70
     c.save()
-    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 16; c.shadowOffsetY = 5
-    c.fillStyle = gold(fx - 9, fx + fw + 9)
-    rr(fx - 9, fy - 9, fw + 18, fh + 18, 10); c.fill()
-    c.restore()
-    c.fillStyle = '#0b1630'
-    rr(fx - 4, fy - 4, fw + 8, fh + 8, 7); c.fill()
-    c.save()
-    rr(fx, fy, fw, fh, 4); c.clip()
-    c.fillStyle = '#26396a'
-    c.fillRect(fx, fy, fw, fh)
-    if (photo) {
-      const s2 = Math.max(fw / photo.width, fh / photo.height)
-      const w2 = photo.width * s2, h2 = photo.height * s2
-      c.drawImage(photo, fx + fw / 2 - w2 / 2, fy + fh / 2 - h2 / 2 + (h2 > fh ? (h2 - fh) * 0.1 : 0), w2, h2)
-    } else {
-      c.fillStyle = gold(fx, fx + fw)
-      c.font = `700 84px ${RK}`
-      c.fillText((name || ' ').trim().charAt(0), fx + fw / 2, fy + fh / 2 + 4)
-    }
+    c.shadowColor = 'rgba(60,45,15,.14)'
+    c.shadowBlur = 5
+    c.shadowOffsetY = 1
+    c.fillStyle = 'rgba(255,255,255,.92)'
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill()
     c.restore()
     c.strokeStyle = GOLD
-    c.lineWidth = 1
-    rr(fx - 14, fy - 14, fw + 28, fh + 28, 12); c.stroke()
-    c.fillStyle = GOLD
-    ;[[fx - 14, fy - 14], [fx + fw + 14, fy - 14], [fx - 14, fy + fh + 14], [fx + fw + 14, fy + fh + 14]].forEach(([x, yy]) => diamond(x, yy, 4))
+    c.lineWidth = 3
+    c.beginPath(); c.arc(cx, cy, r - 1, 0, Math.PI * 2); c.stroke()
+    try {
+      const logo = await loadImg(import.meta.env.BASE_URL + 'img/ava-logo-cert.png')
+      c.save()
+      c.beginPath(); c.arc(cx, cy, r - 5, 0, Math.PI * 2); c.clip()
+      c.drawImage(logo, cx - (r - 5), cy - (r - 5), (r - 5) * 2, (r - 5) * 2)
+      c.restore()
+    } catch { /* من غير لوجو */ }
   }
+
+  // صورة العضو: مستطيل عريض بأطراف مدوّرة، من غير برواز
+  {
+    const fx = 80, fy = 286, fw = 240, fh = 218, fr = 30
+    c.save()
+    c.beginPath(); c.roundRect(fx, fy, fw, fh, fr); c.clip()
+    if (photo && photo.width) {
+      const s = Math.max(fw / photo.width, fh / photo.height)
+      const w2 = photo.width * s, h2 = photo.height * s
+      c.filter = 'brightness(.99) saturate(.96)'
+      c.drawImage(photo, fx + fw / 2 - w2 / 2, fy + (fh - h2) * 0.12, w2, h2)
+      c.filter = 'none'
+    } else {
+      c.fillStyle = '#26396a'
+      c.fillRect(fx, fy, fw, fh)
+      c.fillStyle = grad(c, 0, fy, 0, fy + fh, GV)
+      c.font = `700 84px ${AM}`
+      c.fillText(String(name || ' ').trim().charAt(0), fx + fw / 2, fy + fh / 2)
+    }
+    c.restore()
+  }
+
+  // لوحة العنوان + كلمة شهادة تقدير
+  c.fillStyle = grad(c, 0, 62, 0, 166, [[0, 'rgba(255,255,255,.055)'], [1, 'rgba(255,255,255,.015)']])
+  c.fillRect(400, 62, 644, 104)
+  c.strokeStyle = GOLD
+  c.lineWidth = 1.6
+  c.beginPath(); c.moveTo(400, 62.8); c.lineTo(1044, 62.8); c.moveTo(400, 165.2); c.lineTo(1044, 165.2); c.stroke()
+  c.font = `700 64px ${AM}`
+  c.fillStyle = '#f3dda2'
+  c.fillText('شهادة تقدير', 722, 120)
+  ruleBig(c, 444, 174)
+
+  // العمود اليمين (النص)
+  const CX = 722
+  line(c, 'تتشرف أسرة آڤا مينا بمنح هذه الشهادة إلى', { font: `700 34px ${PX}`, color: INK, x: CX, y: 225 })
+  line(c, name || '', { font: `700 88px ${AM}`, x: CX, y: 292, maxW: 732, fitW: 700, gradStops: NAME_G, gradHalf: 50.6 })
+  ruleSmall(c, 522, 361)
+  c.font = `400 33px ${AM}`
+  let by = 401
+  wrap(c, intro || 'تقديرًا لمجهودك المتميز ومشاركتك المشرفة في مسابقة', 732).forEach((l) => {
+    c.fillStyle = INK
+    c.fillText(l, CX, by)
+    by += 33 * 1.5
+  })
+  line(c, comp || '', { font: `700 39px ${AM}`, color: INK, x: CX, y: 451, maxW: 732, fitW: 700 })
+  line(c, ach || '', { font: `700 57px ${AM}`, x: CX, y: 518, maxW: 732, fitW: 700, gradStops: RANK_G, gradHalf: 39.9 })
+  line(c, 'مع أطيب تمنياتنا بدوام النجاح والتفوق', { font: `400 29px ${AM}`, color: INK2, x: CX, y: 581 })
+  line(c, 'ومزيد من التقدم والإنجاز في كل خطواتك القادمة', { font: `400 29px ${AM}`, color: INK2, x: CX, y: 619 })
+  rosette(c, 705, 640)
+  line(c, dateText || '', { font: `700 30px ${AM}`, color: INK, x: CX, y: 708, maxW: 320 })
+
+  // إمضاء راعي الأسرة في آخر العمود الشمال، وسطر الإمضاء تحته
+  c.font = `400 15px ${AM}`
+  c.letterSpacing = '1.5px'
+  c.fillStyle = '#e3c274'
+  c.fillText('راعي الأسرة', 200, 571)
+  c.letterSpacing = '0px'
+  // ڤ لازم تتقري: الاسم في خط بلكس
+  line(c, 'ابونا ديڤيد وليم', { font: `700 32px ${PX}`, color: '#f3dda2', x: 200, y: 615, maxW: 300 })
+  line(c, 'كاهن كنيسة مارمينا بالحواويش بالكوثر', { font: `400 14.5px ${AM}`, color: INK2, x: 200, y: 648, maxW: 300 })
+  c.fillStyle = grad(c, 88, 0, 312, 0, [[0, 'rgba(216,185,104,0)'], [0.14, GOLD], [0.86, GOLD], [1, 'rgba(216,185,104,0)']])
+  c.fillRect(88, 680.7, 224, 1.6)
+
   return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('تعذر رسم الشهادة'))), 'image/jpeg', 0.93))
-}
+                      }
