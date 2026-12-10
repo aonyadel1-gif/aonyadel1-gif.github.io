@@ -3,6 +3,8 @@
 // من غير برواز ولا إطار، وإمضاءة أبونا في آخر العمود الشمال وتحتها سطر الإمضاء.
 const AM = "'AvaAmiri', 'Amiri', serif"
 const PX = "'AvaPlex', 'IBM Plex Sans Arabic', sans-serif"
+// العريض الحقيقي (Bold) للخط ده، عشان الكسرة والسطر يتطابقوا مع التصميم
+const PXB = "'AvaPlexB', 'AvaPlex', 'IBM Plex Sans Arabic', sans-serif"
 
 const GOLD = '#d8b968'
 const INK = '#f5ecd6'
@@ -43,14 +45,24 @@ function loadFonts() {
     ['AvaAmiri', 'Amiri-Regular.ttf', '400'],
     ['AvaAmiri', 'Amiri-Bold.ttf', '700'],
     ['AvaPlex', 'IBMPlexSansArabic-Medium.ttf', '400 700'],
+    ['AvaPlexB', 'IBMPlexSansArabic-Bold.ttf', '700'],
   ]
-  fontsP = Promise.all(defs.map(async ([fam, file, w]) => {
-    try {
-      const f = new FontFace(fam, `url(${b}${file})`, { weight: w })
-      await f.load()
-      document.fonts.add(f)
-    } catch { /* نكمل بالخط الاحتياطي */ }
-  }))
+  // لازم نعرّف الخطوط بـ CSS @font-face مش بـ FontFace API:
+  // كروم بيرسم همزة «أ» (وأخواتها إ آ) في الكانفس بشكل مختلف لما الخط يتحمّل بالـ API
+  // فبتطلع قرن كبير فوق الألف بيدخل في سطر المقدمة ويغطي الكسرة.
+  const css = defs.map(([fam, file, w]) =>
+    `@font-face{font-family:'${fam}';src:url('${b}${file}') format('truetype');font-weight:${w};font-style:normal;font-display:block}`,
+  ).join('\n')
+  let st = document.getElementById('ava-cert-fonts')
+  if (!st) {
+    st = document.createElement('style')
+    st.id = 'ava-cert-fonts'
+    document.head.appendChild(st)
+  }
+  st.textContent = css
+  fontsP = Promise.all(defs.map(([fam, , w]) =>
+    document.fonts.load(`${w.split(' ')[0]} 16px '${fam}'`, '\u0623\u0645').catch(() => null),
+  )).then(() => document.fonts.ready).catch(() => null)
   return fontsP
 }
 
@@ -131,6 +143,57 @@ function rosette(c, x, y) {
   c.restore()
 }
 
+// كانفس كروم بيرسم «أ» بقرن كبير فوق الألف بيرتفع ~27px وبيغطي السطر اللي فوقه،
+// والتصميم المعتمد بيرسمها همزة صغيرة لازقة في الألف. فبنرسم الحرف بألف عادية
+// وبنحط الهمزة/المدة بنفسنا بمقاس وموضع ثابتين، وده بيشتغل مع أي اسم.
+const TALL = {
+  '\u0623': { base: '\u0627', mark: '\u0621', above: true },
+  '\u0625': { base: '\u0627', mark: '\u0621', above: false },
+  '\u0622': { base: '\u0627', mark: '\u0653', above: true, wide: true },
+}
+const TALL_RE = /[\u0623\u0625\u0622]/
+
+function plainTxt(txt) {
+  return TALL_RE.test(txt) ? txt.replace(/[\u0623\u0625\u0622]/g, (ch) => TALL[ch].base) : txt
+}
+
+// بترسم علامات الهمزة/المدة فوق (أو تحت) الألف في نفس مكان الحرف المرسوم.
+// بنرسمها شكل صغير مسطّح (مش جليف الخط) عشان تطلع زي التصميم المعتمد في كل الأجهزة.
+function tallMarks(c, txt, x, y) {
+  const full = c.measureText(txt)
+  const W = full.width
+  const size = parseFloat((c.font.match(/(\d+(?:\.\d+)?)px/) || [0, 0])[1]) || 0
+  if (!size) return
+  const baseY = y + (full.fontBoundingBoxAscent - full.fontBoundingBoxDescent) / 2
+  const alef = c.measureText('\u0627')
+  const aTop = baseY - (alef.actualBoundingBoxAscent || size * 0.7)
+  const aBot = baseY - (alef.actualBoundingBoxDescent || 0)
+  const fill = c.fillStyle
+  let i = 0
+  for (const ch of txt) {
+    const spec = TALL[ch]
+    if (spec) {
+      const P = c.measureText(txt.slice(0, i)).width
+      const wc = c.measureText(ch).width
+      const cx = x + W / 2 - P - wc / 2
+      const w = size * (spec.wide ? 0.26 : 0.17)
+      const h = size * 0.055
+      const gap = size * 0.02
+      const top = spec.above ? aTop - gap - h : aBot + gap + h
+      c.save()
+      c.beginPath()
+      c.moveTo(cx - w / 2, top - h * 0.1)
+      c.quadraticCurveTo(cx, top - h * 1.15, cx + w / 2, top - h * 0.5)
+      c.lineWidth = h
+      c.lineCap = 'round'
+      c.strokeStyle = fill
+      c.stroke()
+      c.restore()
+    }
+    i += ch.length
+  }
+}
+
 // نص في منتصف عمود، مع إمكانية تدرّج ذهبي وتصغير تلقائي لو طويل
 function line(c, txt, { font, color, x, y, maxW, gradStops, fitW, gradHalf }) {
   if (!txt) return
@@ -151,7 +214,9 @@ function line(c, txt, { font, color, x, y, maxW, gradStops, fitW, gradHalf }) {
     g1 = y + desc
   }
   c.fillStyle = gradStops ? grad(c, 0, g0, 0, g1, gradStops) : color
-  c.fillText(txt, x, y, maxW)
+  const plain = plainTxt(txt)
+  c.fillText(plain, x, y, maxW)
+  if (plain !== txt) tallMarks(c, txt, x, y)
 }
 
 export async function certBlob({ name, comp, ach, dateText, photo, intro }) {
@@ -242,8 +307,8 @@ export async function certBlob({ name, comp, ach, dateText, photo, intro }) {
 
   // العمود اليمين (النص)
   const CX = 722
-  line(c, 'تتشرف أسرة آڤا مينا بمنح هذه الشهادة إلى', { font: `700 34px ${PX}`, color: INK, x: CX, y: 225 })
-  line(c, name || '', { font: `700 88px ${AM}`, x: CX, y: 292, maxW: 732, fitW: 700, gradStops: NAME_G, gradHalf: 50.6 })
+  line(c, 'تتشرف أسرة آڤا مينا بمنح هذه الشهادة إلى', { font: `700 34px ${PXB}`, color: INK, x: CX, y: 225 })
+  line(c, name || '', { font: `700 88px ${AM}`, x: CX, y: 303.5, maxW: 732, fitW: 700, gradStops: NAME_G, gradHalf: 50.6 })
   ruleSmall(c, 522, 361)
   c.font = `400 33px ${AM}`
   let by = 401
@@ -266,10 +331,10 @@ export async function certBlob({ name, comp, ach, dateText, photo, intro }) {
   c.fillText('راعي الأسرة', 200, 571)
   c.letterSpacing = '0px'
   // ڤ لازم تتقري: الاسم في خط بلكس
-  line(c, 'ابونا ديڤيد وليم', { font: `700 32px ${PX}`, color: '#f3dda2', x: 200, y: 615, maxW: 300 })
+  line(c, 'ابونا ديڤيد وليم', { font: `700 32px ${PXB}`, color: '#f3dda2', x: 200, y: 615, maxW: 300 })
   line(c, 'كاهن كنيسة مارمينا بالحواويش بالكوثر', { font: `400 14.5px ${AM}`, color: INK2, x: 200, y: 648, maxW: 300 })
   c.fillStyle = grad(c, 88, 0, 312, 0, [[0, 'rgba(216,185,104,0)'], [0.14, GOLD], [0.86, GOLD], [1, 'rgba(216,185,104,0)']])
   c.fillRect(88, 680.7, 224, 1.6)
 
   return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('تعذر رسم الشهادة'))), 'image/jpeg', 0.93))
-                      }
+}
