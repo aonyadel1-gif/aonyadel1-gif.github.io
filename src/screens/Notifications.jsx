@@ -106,7 +106,6 @@ export default function Notifications({ onBack, onOpen, onNotify }) {
           <span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}><Icon name="back" /></span>
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p className="eyebrow" style={{ margin: 0 }}>{t('الإشعارات')}</p>
           <h1 className="title" style={{ fontSize: 26, margin: 0 }}>{t('الإشعارات')}</h1>
         </div>
       </header>
