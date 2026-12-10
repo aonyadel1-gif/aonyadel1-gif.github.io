@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { FormDialog, Modal, Item, Btn, Tag, ask, cairoDay, upImg, pubUrl } from './kit.jsx'
+import { saveManualNotifications } from '../../lib/notif.js'
 
 const VARS = [['{verse}', 'نص آية اليوم'], ['{ref}', 'مرجع الآية'], ['{story}', 'عنوان قصة اليوم'], ['{story_ref}', 'مرجع القصة'], ['{summary}', 'ملخص القصة'], ['{lesson}', 'درس القصة'], ['{question}', 'تنبيه سؤال اليوم (لو فيه)'], ['{events}', 'فعاليات النهارده (لو فيه)']]
 const EXTRA = { library: [['{item}', 'اسم الملف الجديد'], ['{section}', 'اسم القسم']], birthday: [['{name}', 'الاسم الأول']] }
@@ -33,7 +34,12 @@ function ManualSend({ onClose }) {
     if (!ids.length) return
     if (!(await ask(`إرسال التهنئة لـ ${ids.length} شخص (${withDev} منهم عنده التطبيق ومفعّل الإشعارات)؟`))) return
     setBusy(true); setRes('')
+    const one = (id) => (ms.find((m) => m.id === id) || {})
+    const ttl = (id) => title.trim() || ('🎂 كل سنة وإنت طيب يا ' + String(one(id).full_name || '').trim().split(' ')[0])
+    const bdy = body.trim() || 'أسرة آڤا مينا بتحبك وبتتمنالك سنة سعيدة'
     const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', member_ids: ids, title: title.trim() || undefined, body: body.trim() || undefined } })
+    // نفس التهنئة بتتحفظ في صندوق إشعارات كل عضو اتبعتله (لو الإرسال للموبايل فشل، الصندوق بيفضل شغال)
+    for (const id of ids) await saveManualNotifications({ memberIds: [id], title: ttl(id), body: bdy, go: 'birthdays' })
     setBusy(false)
     if (r.error) setRes('ماتبعتش: ' + r.error.message)
     else setRes(`تم الإرسال ✓ وصل لـ ${r.data?.sent ?? 0} جهاز (${r.data?.with_device ?? 0} شخص)`)
@@ -85,22 +91,34 @@ async function testOnMe(key) {
 
 const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
 
-function Preview({ title, body, image }) {
+// معاينة الشكل الجديد: نفس كارت صندوق الإشعارات اللي العضو هيشوفه
+const PK = {
+  daily: ['📖', 'آية اليوم', '#e6c98d'],
+  verse: ['📖', 'آية اليوم', '#e6c98d'],
+  event: ['📅', 'فعالية', '#9fb2ff'],
+  birthday: ['🎂', 'عيد ميلاد', '#ffaec6'],
+  library: ['📚', 'المكتبة', '#8fd9b8'],
+}
+
+function Preview({ title, body, image, kind = 'daily' }) {
+  const [emo, lab, col] = PK[kind] || ['🔔', 'إشعار', '#e6c98d']
   return (
-    <div style={{ background: '#e9e6df', borderRadius: 18, padding: 10 }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: 12, boxShadow: '0 1px 4px #0002', direction: 'rtl', color: '#1c2433' }}>
-        <div className="row gap8" style={{ alignItems: 'center', marginBottom: 6 }}>
-          <img src="./logo-192.png" alt="" width="20" height="20" style={{ borderRadius: 10 }} />
-          <span className="small" style={{ color: '#5e6474' }}>أسرة آڤا مينا · الآن</span>
-        </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-          <div style={{ flex: 1 }}>
-            <b style={{ fontSize: 15 }}>{title || '—'}</b>
-            <div className="small" style={{ whiteSpace: 'pre-line', marginTop: 2 }}>{cut(body || '', 220)}</div>
+    <div className="stack gap8">
+      <span className="small muted">ده شكل الإشعار في صندوق الإشعارات جوه التطبيق (على الوضع الليلي/نيو القاهرة؛ الفاتح نفس الشكل بألوان فاتحة)</span>
+      <div style={{ background: '#0b0f18', borderRadius: 22, padding: 12 }}>
+        <div style={{ display: 'flex', gap: 12, padding: '13px 14px', borderRadius: 20, background: 'linear-gradient(160deg, rgba(255,255,255,.065), rgba(255,255,255,.018))', border: '1px solid rgba(255,255,255,.1)', direction: 'rtl', color: '#f3efe4' }}>
+          <span style={{ width: 40, height: 40, borderRadius: 13, display: 'grid', placeItems: 'center', fontSize: 18, flex: 'none', background: 'rgba(255,255,255,.07)', color: col }}>{emo}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '.4px', color: col }}>{lab}</span>
+              <span style={{ fontSize: 10, color: '#8b93a3' }}>الآن</span>
+            </div>
+            <div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.45, marginTop: 4 }}>{title || '—'}</div>
+            <div style={{ fontSize: 11.5, lineHeight: 1.6, color: '#98a0ae', marginTop: 2, whiteSpace: 'pre-line' }}>{cut(body || '', 220)}</div>
+            <span style={{ display: 'inline-flex', marginTop: 8, fontSize: 11, fontWeight: 700, padding: '5px 11px', borderRadius: 999, background: 'rgba(255,255,255,.07)', color: '#f3efe4' }}>افتح</span>
           </div>
-          <img src="./logo-192.png" alt="" width="44" height="44" style={{ borderRadius: 8 }} />
         </div>
-        {image && <img src={image} alt="" style={{ width: '100%', borderRadius: 10, marginTop: 8, maxHeight: 140, objectFit: 'cover' }} />}
+        {image && <img src={image} alt="" style={{ width: '100%', borderRadius: 12, marginTop: 8, maxHeight: 140, objectFit: 'cover' }} />}
       </div>
     </div>
   )
@@ -167,7 +185,7 @@ export function PushCfgTab() {
               {c.key === 'daily' && <Btn onClick={() => setDdlg({ key: c.key, day: cairoDay() })}>نص ليوم معين</Btn>}
             </>}>
             <div className="stack gap8">
-              <Preview title={t} body={b} image={c.image_url ? pubUrl(c.image_url) : ''} />
+              <Preview title={t} body={b} image={c.image_url ? pubUrl(c.image_url) : ''} kind={c.key} />
               {ds.map((d) => (
                 <div key={d.day + d.key} className="small row between">
                   <span>📅 {d.day}: {d.title || ''} {d.body ? '· ' + cut(d.body, 40) : ''}</span>

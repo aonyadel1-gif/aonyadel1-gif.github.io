@@ -8,6 +8,7 @@ import { Icon, Logo, Skeleton, Toast, BackBtn, useOnline } from './components/ui
 import { OfflineScreen, OfflineBar } from './components/Offline.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
 import { startMemberSession } from './lib/data.js'
+import { seedNotifications, refreshUnread } from './lib/notif.js'
 import { startPresence, stopPresence } from './lib/presence.js'
 import Home from './screens/Home.jsx'
 import { PrivacyPage, TermsPage } from './screens/Legal.jsx'
@@ -36,6 +37,7 @@ const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ defa
 const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
 const Forms = lazy(() => import('./screens/Forms.jsx').then((m) => ({ default: m.Forms })))
 const Assistant = lazy(() => import('./screens/Assistant.jsx'))
+const Notifications = lazy(() => import('./screens/Notifications.jsx'))
 const AdminGate = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminGate })))
 const AdminPanel = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminPanel })))
 
@@ -302,6 +304,17 @@ function AppInner() {
   )
   const notify = useCallback((text) => setToast(text), [])
 
+  // إشعارات النهارده: السيرفر بيجهّزها لو مش موجودة، وبعدها بنحدّث الرقم اللي على الجرس
+  useEffect(() => {
+    if (!isMember || !ready) return
+    let dead = false
+    ;(async () => {
+      await seedNotifications()
+      if (!dead) refreshUnread()
+    })()
+    return () => { dead = true }
+  }, [isMember, ready])
+
   // بعد الدخول نحمّل باقي الشاشات في الخلفية، عشان تفتح فوراً لما الشخص يضغط
   useEffect(() => {
     if (!isMember) return
@@ -389,6 +402,18 @@ function AppInner() {
   else if (current === 'privacy') screen = <PrivacyPage onBack={back} />
   else if (current === 'search') screen = <Search onBack={back} />
   else if (current === 'assistant') screen = <Assistant onBack={back} onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} />
+  else if (current === 'notifications')
+    screen = (
+      <Notifications
+        onBack={back}
+        onNotify={notify}
+        onOpen={(dest) => {
+          if (GO_PAGES[dest]) push(GO_PAGES[dest])
+          else if (GO_TABS.includes(dest) && dest !== 'home') pickTab(dest)
+          else go({ tab: 'home', stack: [], sheet: false })
+        }}
+      />
+    )
   else if (current === 'events') screen = <Events onBack={back} />
   else if (current === 'attendance') screen = <Attendance onBack={back} />
   else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />

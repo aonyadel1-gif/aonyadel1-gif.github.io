@@ -13,6 +13,8 @@ import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { makeVersePoster, POSTER_STYLES } from '../lib/versePoster.js'
 import { makeWishCard } from '../lib/wishCard.js'
+import { useUnread, refreshUnread } from '../lib/notif.js'
+import NotifPrompt from '../components/NotifPrompt.jsx'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -606,6 +608,8 @@ export default function Home({ onOpen, onNotify }) {
   const { t, S, session, lang, isAdmin } = useStore()
   const { me, photo } = useMe()
   const online = useOnline()
+  const unread = useUnread()
+  useEffect(() => { refreshUnread() }, [])
   const verse = useVerseOfDay(S.hide_verse === '1')
   const [events, setEvents] = useState(() => {
     const saved = readCache('events')
@@ -688,6 +692,15 @@ export default function Home({ onOpen, onNotify }) {
           </div>
         </div>
         <div className="row gap8" style={{ paddingTop: 4 }}>
+          <button
+            type="button"
+            className={`ibtn nbell${unread ? ' on' : ''}`}
+            aria-label={t('الإشعارات')}
+            onClick={() => onOpen('notifications')}
+          >
+            <Icon name="bell" />
+            {unread > 0 && <span className="nbadge">{unread > 9 ? '9+' : unread}</span>}
+          </button>
           <button type="button" className="ibtn" aria-label={t('search')} onClick={() => onOpen('search')}>
             <Icon name="search" />
           </button>
@@ -702,6 +715,8 @@ export default function Home({ onOpen, onNotify }) {
           <Icon name="wifi" size="sm" /> <span className="small">{t('offline')}</span>
         </div>
       )}
+
+      <NotifPrompt onNotify={onNotify} />
 
       <div style={{ marginTop: 12 }}>
         <StoriesBar />
