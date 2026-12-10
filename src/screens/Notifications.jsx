@@ -39,7 +39,7 @@ function Card({ n, onOpen, index }) {
         {n.go && (
           <span className="nopen">
             {t('افتح')}
-            <span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}><Icon name="back" size="sm" /></span>
+            <Icon name="back" size="sm" />
           </span>
         )}
       </span>
