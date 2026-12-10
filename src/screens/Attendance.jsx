@@ -2,11 +2,19 @@ import { Cd } from '../components/Countdown.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { Head } from './Main.jsx'
+import { Icon } from '../components/ui.jsx'
 import { attStats, attBadges } from '../lib/attendance.js'
 import { useStore } from '../lib/store.jsx'
 
 const KIND = { meeting: 'اجتماع', trip: 'رحلة', carnival: 'كرنفال', day: 'يوم أسرة', service: 'خدمة', other: 'فعالية' }
-const fd = (d) => new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
+// التاريخ ممكن يجي 'YYYY-MM-DD' أو تايم ستامب كامل، ولو ضفنا 'T12:00:00' على التاني
+// النتيجة تبقى Invalid Date (اللي كانت بتظهر في سجل الحضور).
+const fd = (d) => {
+  if (!d) return ''
+  const day = String(d).slice(0, 10)
+  const dt = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(day + 'T12:00:00') : new Date(d)
+  return Number.isNaN(dt.getTime()) ? '' : dt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
+}
 
 function OpenCard({ s, onDone }) {
   const [code, setCode] = useState('')
@@ -84,9 +92,9 @@ export default function Attendance({ onBack }) {
           </div>
           <div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><div style={{ width: s.pct + '%', height: '100%', background: 'var(--gold)' }} /></div>
           <div className="row gap12 small">
-            <span>✅ حضرت {s.pres}</span>
-            <span>❌ غبت {s.missed}</span>
-            <span>{t('🔥 متتالي')} {s.streak}</span>
+            <span className="row gap4" style={{ alignItems: 'center', color: 'var(--ok, #1e8449)' }}><Icon name="check" size="sm" />{t('حضرت')} {s.pres}</span>
+            <span className="row gap4" style={{ alignItems: 'center', color: '#c0392b' }}><Icon name="alert" size="sm" />{t('غبت')} {s.missed}</span>
+            <span className="row gap4" style={{ alignItems: 'center' }}><Icon name="sparkle" size="sm" />{t('متتالي')} {s.streak}</span>
           </div>
           {!!s.missRun && s.missRun >= 2 && <div className="small muted">غبت آخر {s.missRun} مرات. وحشتنا، تعالى المرة الجاية 🤍</div>}
         </div>
@@ -101,7 +109,7 @@ export default function Attendance({ onBack }) {
         <p className="eyebrow" style={{ margin: '4px 0 0' }}>{t('سجل الحضور')}</p>
         {!loading && !mine.length && <p className="small muted">لسه مفيش اجتماعات أو فعاليات متسجل لها حضور.</p>}
         {mine.map((r) => {
-          const st = r.status === 'present' ? ['✅ حضرت', 'var(--ok, #1e8449)'] : r.status === 'excused' ? ['🟡 بعذر', 'var(--muted)'] : r.event_date >= new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) ? ['⏳ لسه', 'var(--muted)'] : ['❌ غبت', '#c0392b']
+          const st = r.status === 'present' ? [t('حضرت'), 'var(--ok, #1e8449)'] : r.status === 'excused' ? [t('بعذر'), 'var(--muted)'] : r.event_date >= new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) ? [t('لسه'), 'var(--muted)'] : [t('غبت'), '#c0392b']
           return (
             <div key={r.event_id} className="card row between" style={{ padding: 12, alignItems: 'center' }}>
               <div><b>{r.title}</b><div className="small muted">{KIND[r.kind] || 'فعالية'} · {fd(r.event_date)}</div></div>
