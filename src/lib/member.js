@@ -118,8 +118,7 @@ export function useMe() {
   return { ...state, reload: () => setTick((n) => n + 1) }
 }
 
-async function uploadPhoto(id, file, upsert) {
-  const path = `${id}/photo.jpg`
+async function uploadTo(path, file, upsert) {
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
     contentType: file.type || 'image/jpeg',
     upsert,
@@ -128,10 +127,22 @@ async function uploadPhoto(id, file, upsert) {
   return path
 }
 
+async function uploadPhoto(id, file, upsert) {
+  return uploadTo(`${id}/photo.jpg`, file, upsert)
+}
+
+// التسجيل الأول: سياسة التخزين بتسمح للزائر (اللي لسه مش عضو) يرفع على forms/<uuid>.<ext> بس،
+// مش على مجلد العضو، لأن العضو لسه ماتعملش. بعد ما الأمين يقبل، الصورة بتتقري بمكانها ده.
+function formPhotoPath(id, file) {
+  const t = String((file && file.type) || '')
+  const ext = t.includes('png') ? 'png' : t.includes('webp') ? 'webp' : 'jpg'
+  return `forms/${id}.${ext}`
+}
+
 // التسجيل: الصورة الأول، وبعدين صف العضو. نفس الترتيب اللي في الموقع الحالي.
 export async function registerMember(row, photoFile) {
   if (!isConfigured || !supabase) return { demo: true }
-  const photo_path = await uploadPhoto(row.id, photoFile, false)
+  const photo_path = await uploadTo(formPhotoPath(row.id, photoFile), photoFile, false)
   const { error } = await supabase.from('members').insert({ ...row, photo_path })
   if (error) throw error
   return { demo: false }
