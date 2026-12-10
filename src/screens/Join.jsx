@@ -67,6 +67,8 @@ function check(step, f, photo, t) {
 function explain(err, t) {
   if (err?.code === '23505') return t('jnErrDup')
   const m = String(err?.message || err || '')
+  // رفع الصورة بيرجع 403 من سياسة التخزين، ومعناه نفس الحكاية: قاعدة البيانات رافضة التسجيل
+  if (err?.statusCode === '403' || err?.statusCode === 403) return t('jnErrRls')
   if (/row-level|policy|permission/i.test(m)) return t('jnErrRls')
   return t('jnErrGeneric')
 }
