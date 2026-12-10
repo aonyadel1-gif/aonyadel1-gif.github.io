@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { isConfigured } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { registerMember, newMemberId, GENDER_TO_DB } from '../lib/member.js'
+import { startMemberSession } from '../lib/data.js'
 import { triName } from '../lib/names.js'
 import { RULES } from '../lib/rules.js'
 import { EGY } from '../lib/egy.js'
@@ -62,10 +63,11 @@ function check(step, f, photo, t) {
   return ''
 }
 
-function explain(err) {
+// لازم t تتبعت هنا: الدالة دي برة الكومبوننت، ومن غيرها الرسالة ما بتظهرش خالص
+function explain(err, t) {
   if (err?.code === '23505') return t('jnErrDup')
   const m = String(err?.message || err || '')
-  if (/row-level|policy/i.test(m)) return t('jnErrRls')
+  if (/row-level|policy|permission/i.test(m)) return t('jnErrRls')
   return t('jnErrGeneric')
 }
 
@@ -127,11 +129,19 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     e.preventDefault()
     if (step < LAST) return next()
     if (f.website) return // خانة مصيدة للبوتات: لو اتملت نوقف بهدوء
-    const msg = check(LAST, f, photo)
+    const msg = check(LAST, f, photo, t)
     if (msg) return setError(msg)
 
     setBusy(true)
     setError('')
+
+    // رفع الصورة مسموح بس لجلسة داخلة: بنضمن جلسة (ولو مجهولة) قبل ما نرفع
+    try {
+      await startMemberSession()
+    } catch {
+      setBusy(false)
+      return setError(t('jnErrGeneric'))
+    }
     const nh = f.nh
     const row = {
       id: newMemberId(),
@@ -169,7 +179,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
       setDone(true)
       onNotify?.(t('jnReceived'))
     } catch (err) {
-      setError(explain(err))
+      setError(explain(err, t))
     } finally {
       setBusy(false)
     }
