@@ -425,10 +425,6 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
 
         {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0 }} role="alert">{error}</p>}
 
-        {dup && (
-          <button type="button" className="btn btn-p" onClick={onBack}>{t('haveAccount')}</button>
-        )}
-
         <div className="row gap12">
           {step > 0 && (
             <button type="button" className="btn btn-d" onClick={back} style={{ flex: 1 }}>{t('back')}</button>
@@ -437,6 +433,10 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
             {isLast ? (busy ? t('jnBusy') : t('jnSubmit')) : t('jnNext')}
           </button>
         </div>
+
+        {dup && (
+          <button type="button" className="btn btn-p" onClick={onBack}>{t('haveAccount')}</button>
+        )}
 
         {!isConfigured && (
           <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{t('jnDemo')}</p>
