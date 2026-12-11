@@ -4,19 +4,8 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon } from './ui.jsx'
 import { pushSupported, pushState, pushEnable } from '../lib/push.js'
+import { readState, writeState, onPromptChange, isModalOpen, isDismissed, ASK_AGAIN, NEVER } from '../lib/pushPrompt.js'
 import '../styles/notif.css'
-
-const KEY = 'ava_push_prompt.v1'
-const DAY = 86400000
-const ASK_AGAIN = 10 * DAY // لو قال مش دلوقتي، نسأله تاني بعد 10 أيام
-const NEVER = 3650 * DAY // لو رفض من إعدادات الموبايل، مانزنش عليه
-
-function readState() {
-  try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {} } catch { return {} }
-}
-function writeState(v) {
-  try { localStorage.setItem(KEY, JSON.stringify(v)) } catch { /* مفيش تخزين */ }
-}
 
 const isIOS = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -33,7 +22,8 @@ export default function NotifPrompt({ onNotify }) {
   useEffect(() => {
     let dead = false
     const st = readState()
-    if (st.until && Date.now() < st.until) return
+    if (st.done || (st.until && Date.now() < st.until)) return
+    if (isModalOpen() || isDismissed()) return
     const check = async () => {
       const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default'
       if (pushSupported()) {
@@ -41,6 +31,8 @@ export default function NotifPrompt({ onNotify }) {
         if (dead) return
         if (s === 'on') { writeState({ done: true }); setMode(''); return }
         if (perm === 'denied') { setMode('blocked'); return }
+        // المودال اللي بعد الدخول فتح أو العضو قال «مش دلوقتي»: الكارت مايظهرش
+        if (isModalOpen() || isDismissed()) return
         setMode('on')
         return
       }
@@ -52,6 +44,12 @@ export default function NotifPrompt({ onNotify }) {
     const id = setTimeout(check, 1200)
     return () => { dead = true; clearTimeout(id) }
   }, [])
+
+  // لو المودال اللي بعد الدخول مفتوح أو العضو قال «مش دلوقتي» فيه، الكارت يختفي فوراً
+  useEffect(() => onPromptChange(() => {
+    const st = readState()
+    if (st.done || (st.until && Date.now() < st.until) || isModalOpen() || isDismissed()) setMode('')
+  }), [])
 
   if (!mode) return null
 
