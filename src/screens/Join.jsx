@@ -37,7 +37,6 @@ function check(step, f, photo, t) {
     if (!f.g) return t('jnErrGov')
     if (EGY[f.g]?.length && !f.m) return t('jnErrDist')
     if (f.v.trim().length < 2) return t('jnErrVillage')
-    if (!photo) return t('jnErrPhoto')
   }
   if (step === 1) {
     if (!f.y) return t('jnErrYear')
@@ -130,7 +129,12 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
   async function submit(e) {
     e.preventDefault()
     if (step < LAST) return next()
-    if (f.website) return // خانة مصيدة للبوتات: لو اتملت نوقف بهدوء
+    // خانة مصيدة للبوتات: لو اتملت منفعش نسجّل، بس لازم العضو يشوف رسالة بدل ما يقف ساكت
+    if (f.website) {
+      setF((x) => ({ ...x, website: '' }))
+      setBusy(false)
+      return setError(t('jnErrBot'))
+    }
     const msg = check(LAST, f, photo, t)
     if (msg) return setError(msg)
 
