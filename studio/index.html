@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عَون · مواقع وتطبيقات ومشروعات تخرج</title>
+<meta name="description" content="عَون: مواقع تعريفية، مواقع بلوحة تحكم، تطبيقات أسر وخدمات، ومشروعات تخرج: تصميم وبرمجة وتسليم جاهز.">
+<meta name="theme-color" content="#07090F">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="عَون · مواقع وتطبيقات ومشروعات تخرج">
+<meta property="og:description" content="مواقع تعريفية، مواقع بلوحة تحكم، تطبيقات أسر وخدمات، ومشروعات تخرج.">
+<meta property="og:url" content="https://aonyadel1-gif.github.io/studio/">
+<meta property="og:image" content="https://aonyadel1-gif.github.io/studio/3-app-about.png">
+<meta property="og:locale" content="ar_EG">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307090F'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23C9FF3D' font-family='sans-serif'%3E%D8%B9%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07090F;
+    --card:#0C111B;
+    --line:rgba(255,255,255,.09);
+    --text:#F2F5FA;
+    --soft:#D9DEE9;
+    --muted:#98A0B3;
+    --accent:#C9FF3D;
+    --radius:20px;
+    --max:1040px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:'Alexandria',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+    font-size:16px;line-height:1.75;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  img{max-width:100%;display:block}
+  ::selection{background:var(--accent);color:#0A0D12}
+  a{color:inherit;text-decoration:none}
+  .shell{width:100%;max-width:var(--max);margin:0 auto;padding:0 22px}
+
+  /* header */
+  .site-head{position:sticky;top:0;z-index:30;background:rgba(7,9,15,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .site-head .row{display:flex;align-items:center;justify-content:space-between;gap:12px;height:62px}
+  .brand{display:flex;align-items:baseline;gap:9px;font-weight:800;font-size:21px;line-height:1}
+  .brand b{font-weight:800}
+  .brand small{font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.2em}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:999px;font-weight:700;transition:transform .18s ease,opacity .18s ease}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--accent);color:#0A0D12;padding:15px 26px;font-size:16px}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-ghost{border:1px solid var(--line);padding:8px 16px;font-size:13.5px;font-weight:600;color:var(--soft)}
+  .btn svg{width:19px;height:19px;flex:0 0 auto}
+  .btn-ghost svg{width:16px;height:16px}
+
+  /* hero */
+  .hero{position:relative;padding:54px 0 64px;overflow:hidden}
+  .hero::before{content:'';position:absolute;top:-220px;right:2%;width:520px;height:520px;border-radius:50%;background:rgba(201,255,61,.13);filter:blur(100px);pointer-events:none}
+  .hero > *{position:relative}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;font-size:12.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 13px}
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:block}
+  .hero h1{margin:0;font-size:clamp(74px,25vw,150px);line-height:.92;font-weight:800}
+  .lead{margin:20px 0 8px;font-size:clamp(19px,5vw,27px);font-weight:600;line-height:1.5;color:#fff}
+  .sub{margin:0 0 30px;max-width:36ch;color:var(--muted);font-size:clamp(15px,4vw,16.5px)}
+  .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+
+  /* sections */
+  section{padding:54px 0}
+  .label{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:12.5px;font-weight:700;color:var(--accent)}
+  .label::before{content:'';width:22px;height:2px;border-radius:2px;background:var(--accent);display:block}
+  h2{margin:0 0 24px;font-size:clamp(25px,6.2vw,38px);line-height:1.3;font-weight:800}
+  h2 em{font-style:normal;color:var(--accent)}
+
+  /* services */
+  .grid{display:grid;gap:13px}
+  .card{background:linear-gradient(180deg,#101623,#0B101A);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card .num{display:block;font-size:12px;font-weight:700;color:var(--accent);margin-bottom:12px}
+  .card h3{margin:0 0 7px;font-size:18.5px;font-weight:700;color:#fff}
+  .card p{margin:0;font-size:15px;color:var(--muted)}
+
+  /* proof */
+  .proof{display:grid;gap:26px;align-items:center}
+  .proof h2{margin-bottom:10px}
+  .proof > div > p{margin:0;color:var(--soft);font-size:15.5px;max-width:44ch}
+  .ticks{list-style:none;margin:18px 0 22px;padding:0;display:grid;gap:9px}
+  .ticks li{position:relative;padding-right:24px;font-size:15px;color:var(--soft)}
+  .ticks li::before{content:'';position:absolute;right:2px;top:10px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .link{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:15px;color:var(--accent);border-bottom:1px solid rgba(201,255,61,.35);padding-bottom:2px}
+  .phones{display:flex;gap:12px;justify-content:center}
+  .phone{margin:0;flex:1 1 0;max-width:186px;min-width:0}
+  .phone img{width:100%;height:auto;border-radius:18px;border:5px solid #151A26;background:#000;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .phone figcaption{margin-top:7px;font-size:11px;color:#6F7787;text-align:center}
+
+  /* prices */
+  .prices{display:grid;gap:13px}
+  .price{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .price h3{margin:0;font-size:16.5px;font-weight:700;color:#fff}
+  .amount{margin:10px 0 0;font-size:29px;font-weight:800;line-height:1.15;color:#fff;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .amount span{font-size:13.5px;font-weight:600;color:var(--muted)}
+  .was{margin:2px 0 0;font-size:13px;color:#6F7787}
+  .was s{text-decoration-thickness:1.5px}
+  .inc{margin:11px 0 0;font-size:14.5px;color:var(--muted)}
+  .split{margin:12px 0 0;padding-top:12px;border-top:1px dashed rgba(255,255,255,.10);display:grid;gap:8px;font-size:14px;color:var(--soft)}
+  .split b{font-weight:700;color:#fff}
+  .note{margin:16px 0 0;font-size:13.5px;color:#6F7787}
+
+  /* steps */
+  .steps{display:grid;gap:20px;background:#0A0F19;border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .step span{display:block;font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:7px;letter-spacing:.06em}
+  .step p{margin:0;font-size:15px;color:var(--soft)}
+
+  /* contact */
+  .contact{border:1px solid var(--line);border-radius:26px;padding:36px 22px;text-align:center;background:radial-gradient(120% 130% at 78% 0%,rgba(201,255,61,.12),transparent 62%),#0C111B}
+  .contact h2{margin:0 0 10px}
+  .contact p{margin:0 auto 24px;max-width:30ch;color:var(--muted);font-size:15.5px}
+  .contact .tel{display:block;margin-top:14px;font-size:13.5px;color:#8A93A6;font-weight:600}
+
+  /* footer */
+  .site-foot{margin-top:30px;border-top:1px solid var(--line);padding:28px 0 90px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center;font-size:12.5px;color:#6F7787}
+
+  /* floating whatsapp */
+  .fab{position:fixed;left:16px;bottom:16px;z-index:40;width:54px;height:54px;border-radius:50%;background:var(--accent);display:grid;place-items:center;box-shadow:0 12px 26px rgba(0,0,0,.45)}
+  .fab svg{width:26px;height:26px;fill:#0A0D12}
+
+  @media (min-width:640px){
+    .grid{grid-template-columns:repeat(3,1fr)}
+    .prices{grid-template-columns:1fr 1fr}
+  }
+  @media (min-width:820px){
+    section{padding:66px 0}
+    .hero::before{right:4%;top:-180px;width:620px;height:620px}
+    .hero{padding:74px 0 80px}
+    .proof{grid-template-columns:1.1fr .9fr;gap:44px}
+    .steps{grid-template-columns:repeat(3,1fr);gap:26px;padding:28px}
+    .contact{padding:52px 40px}
+  }
+  @media (min-width:1024px){
+    .prices{grid-template-columns:repeat(4,1fr)}
+  }
+  @media (hover:hover){
+    .card,.price{transition:border-color .2s ease,transform .2s ease}
+    .card:hover,.price:hover{border-color:rgba(201,255,61,.32);transform:translateY(-2px)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .btn{transition:none}
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="shell row">
+    <a class="brand" href="#top"><b>عَون</b><small>AWN</small></a>
+    <a class="btn btn-ghost" href="https://wa.me/201141955869" aria-label="واتساب">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.4.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3M12 21.8c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.6 1 1-3.5-.2-.4A9.8 9.8 0 0 1 2.2 12C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.8 9.8 0 0 1 2.9 7c0 5.4-4.4 9.7-9.8 9.7M12 0C5.4 0 .1 5.4.1 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9C23.9 5.4 18.6 0 12 0"/></svg>
+      واتساب
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="shell">
+      <p class="eyebrow"><i></i> سوهاج · مصر</p>
+      <h1>عَون</h1>
+      <p class="lead">مواقع، تطبيقات، ومشروعات تخرج</p>
+      <p class="sub">بنبنيها من الأول للآخر: تصميم، برمجة، وتسليم شغّال على الموبايل من أول يوم.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://wa.me/201141955869">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.4.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3M12 21.8c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.6 1 1-3.5-.2-.4A9.8 9.8 0 0 1 2.2 12C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.8 9.8 0 0 1 2.9 7c0 5.4-4.4 9.7-9.8 9.7M12 0C5.4 0 .1 5.4.1 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9C23.9 5.4 18.6 0 12 0"/></svg>
+          كلّمني على واتساب
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="work-done">
+    <div class="shell">
+      <p class="label">اللي بنعمله</p>
+      <h2>تلات حاجات، وكلها بتتسلّم <em>شغّالة</em></h2>
+      <div class="grid">
+        <article class="card">
+          <span class="num">01</span>
+          <h3>مواقع تعريفية</h3>
+          <p>صفحة أو اتنين بتعرّف بمشروعك أو خدمتك، بتفتح بسرعة على أي موبايل، ومعاها زر واتساب جاهز.</p>
+        </article>
+        <article class="card">
+          <span class="num">02</span>
+          <h3>مواقع وتطبيقات بلوحة تحكم</h3>
+          <p>الموقع ومعاه لوحة إدارة تتحكم منها في المحتوى والأعضاء والإشعارات، من غير مبرمج.</p>
+        </article>
+        <article class="card">
+          <span class="num">03</span>
+          <h3>مشروعات تخرج</h3>
+          <p>بحث وعرض تقديمي جاهز للمناقشة، أو مشروع كامل بالفكرة والكود والشرح.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="proof">
+    <div class="shell">
+      <p class="label">شغل حقيقي</p>
+      <div class="proof">
+        <div>
+          <h2>أسرة آڤا مينا</h2>
+          <p>تطبيق ويب لأسرة جامعيين بكلية العلوم المالية والإدارية بسوهاج، بيستخدمه حوالي 170 عضو، وشغّال دلوقتي على النت.</p>
+          <ul class="ticks">
+            <li>آية اليوم وسؤال اليوم وقصة يومية، بتوصلهم إشعار كل يوم</li>
+            <li>مكتبة ترانيم وألحان وكتب وملخصات لكل فرقة</li>
+            <li>فعاليات وعدادات للاجتماعات والمسابقات</li>
+            <li>أعياد ميلاد وتهاني من الأعضاء</li>
+            <li>حضور بكود QR وتسجيل دخول لكل عضو</li>
+            <li>بيتثبت على الموبايل ويفتح من غير نت</li>
+          </ul>
+          <a class="link" href="https://aonyadel1-gif.github.io/">شوف التطبيق <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="phones">
+          <figure class="phone">
+            <img src="3-app-about.png" alt="صفحة «عن الأسرة» من تطبيق أسرة آڤا مينا" width="390" height="844" loading="lazy" decoding="async">
+            <figcaption>من داخل التطبيق</figcaption>
+          </figure>
+          <figure class="phone">
+            <img src="5-app-login.png" alt="شاشة الدخول من تطبيق أسرة آڤا مينا" width="390" height="844" loading="lazy" decoding="async">
+            <figcaption>تسجيل الدخول</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="prices">
+    <div class="shell">
+      <p class="label">الأسعار</p>
+      <h2>باقات واضحة من الأول</h2>
+      <div class="prices">
+        <article class="price">
+          <h3>موقع تعريفي</h3>
+          <p class="amount">5,000 <span>ج.م</span></p>
+          <p class="was">بدل <s>7,000</s></p>
+          <p class="inc">صفحة تعريفية بتصميم خاص، سرعة وموبايل، وزر واتساب.</p>
+        </article>
+        <article class="price">
+          <h3>موقع + لوحة تحكم</h3>
+          <p class="amount">9,000 <span>ج.م</span></p>
+          <p class="was">بدل <s>14,000</s></p>
+          <p class="inc">الموقع ومعاه لوحة إدارة للمحتوى والأعضاء والإشعارات.</p>
+        </article>
+        <article class="price">
+          <h3>تطبيق أسرة أو خدمة</h3>
+          <p class="amount">12,000 <span>ج.م</span></p>
+          <p class="was">بدل <s>18,000 – 22,000</s></p>
+          <p class="inc">تطبيق بيتثبت على الموبايل، أعضاء وصلاحيات، ومحتوى يومي.</p>
+        </article>
+        <article class="price">
+          <h3>مشروع تخرج</h3>
+          <div class="split">
+            <span><b>2,000 – 3,000 ج.م</b> بحث وعرض تقديمي</span>
+            <span><b>6,000 – 8,000 ج.م</b> مشروع كامل شغّال</span>
+          </div>
+          <p class="inc">من اختيار الفكرة لحد التسليم والمناقشة.</p>
+        </article>
+      </div>
+      <p class="note">الأسعار بالجنيه المصري، والتفاصيل النهائية بتتحدد بعد ما نتفق على الشغل.</p>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="shell">
+      <p class="label">إزاي بنشتغل</p>
+      <div class="steps">
+        <div class="step">
+          <span>01</span>
+          <p>بنكتب الشغل في ورقة: إيه اللي هيتعمل بالظبط، وإمتى هيتسلّم.</p>
+        </div>
+        <div class="step">
+          <span>02</span>
+          <p>مقدم 50% قبل ما نبدأ.</p>
+        </div>
+        <div class="step">
+          <span>03</span>
+          <p>التسليم في الميعاد المتفق عليه.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="shell">
+      <div class="contact">
+        <h2>نبدأ منين؟</h2>
+        <p>ابعتلي اللي في دماغك على واتساب، ونكمّل هناك.</p>
+        <a class="btn btn-primary" href="https://wa.me/201141955869">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.4.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3M12 21.8c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.6 1 1-3.5-.2-.4A9.8 9.8 0 0 1 2.2 12C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.8 9.8 0 0 1 2.9 7c0 5.4-4.4 9.7-9.8 9.7M12 0C5.4 0 .1 5.4.1 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9C23.9 5.4 18.6 0 12 0"/></svg>
+          واتساب
+        </a>
+        <span class="tel" dir="ltr">+20 114 195 5869</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="shell" style="display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center">
+    <span>عَون · مواقع وتطبيقات ومشروعات تخرج</span>
+    <span>© 2026</span>
+  </div>
+</footer>
+
+<a class="fab" href="https://wa.me/201141955869" aria-label="كلّمني على واتساب">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.4.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3M12 21.8c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.6 1 1-3.5-.2-.4A9.8 9.8 0 0 1 2.2 12C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.8 9.8 0 0 1 2.9 7c0 5.4-4.4 9.7-9.8 9.7M12 0C5.4 0 .1 5.4.1 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9C23.9 5.4 18.6 0 12 0"/></svg>
+</a>
+
+</body>
+</html>
