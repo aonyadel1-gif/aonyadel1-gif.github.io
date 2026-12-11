@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isConfigured } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
-import { registerMember, newMemberId, GENDER_TO_DB } from '../lib/member.js'
+import { registerMember, newMemberId, memberExists, GENDER_TO_DB } from '../lib/member.js'
 import { startMemberSession } from '../lib/data.js'
 import { triName } from '../lib/names.js'
 import { RULES } from '../lib/rules.js'
@@ -86,6 +86,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
   const [photo, setPhoto] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [dup, setDup] = useState(false) // الرقم/الاسم مسجلين قبل كده
   const [done, setDone] = useState(false)
   const [reachedEnd, setReachedEnd] = useState(false)
   const rulesStart = useRef(0)
@@ -107,6 +108,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
 
   function back() {
     setError('')
+    setDup(false)
     setStep((s) => Math.max(0, s - 1))
   }
 
@@ -140,6 +142,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
 
     setBusy(true)
     setError('')
+    setDup(false)
 
     // رفع الصورة مسموح بس لجلسة داخلة: بنضمن جلسة (ولو مجهولة) قبل ما نرفع
     try {
@@ -177,6 +180,18 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
       guardian_type: f.gt,
       guardian_phone: f.gp,
       rules_read_secs: Math.max(1, Math.round((Date.now() - rulesStart.current) / 1000)),
+    }
+
+    // فحص سريع قبل الحفظ: لو الاسم/الرقم مسجلين قبل كده نوقفه هنا بدل ما يملا الفورم ويترفض في الآخر
+    try {
+      const already = await memberExists(row.phone, row.full_name, row.birth_date)
+      if (already) {
+        setBusy(false)
+        setDup(true)
+        return setError(t('jnDupPhone'))
+      }
+    } catch {
+      // الفحص نفسه فشل (شبكة مثلاً): نكمل عادي والحفظ هو اللي هيقول لو فيه تكرار
     }
 
     try {
@@ -409,6 +424,10 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
         )}
 
         {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0 }} role="alert">{error}</p>}
+
+        {dup && (
+          <button type="button" className="btn btn-p" onClick={onBack}>{t('haveAccount')}</button>
+        )}
 
         <div className="row gap12">
           {step > 0 && (
