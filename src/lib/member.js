@@ -139,6 +139,19 @@ function formPhotoPath(id, file) {
   return `forms/${id}.${ext}`
 }
 
+// فحص قبل التسجيل: هل فيه عضو مسجل بالاسم ده مع نفس الرقم أو نفس تاريخ الميلاد؟
+// دالة قراءة بس في قاعدة البيانات (member_exists)، مش بتكتب أي حاجة
+export async function memberExists(phone, name, birth) {
+  if (!isConfigured || !supabase) return false
+  const { data, error } = await supabase.rpc('member_exists', {
+    p_phone: phone,
+    p_name: name,
+    p_birth: birth || null,
+  })
+  if (error) throw error
+  return data === true
+}
+
 // التسجيل: الصورة الأول، وبعدين صف العضو. نفس الترتيب اللي في الموقع الحالي.
 export async function registerMember(row, photoFile) {
   if (!isConfigured || !supabase) return { demo: true }
