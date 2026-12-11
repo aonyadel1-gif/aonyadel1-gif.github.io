@@ -142,7 +142,8 @@ function formPhotoPath(id, file) {
 // التسجيل: الصورة الأول، وبعدين صف العضو. نفس الترتيب اللي في الموقع الحالي.
 export async function registerMember(row, photoFile) {
   if (!isConfigured || !supabase) return { demo: true }
-  const photo_path = await uploadTo(formPhotoPath(row.id, photoFile), photoFile, false)
+  // الصورة اختيارية: لو العضو مارفعش صورة، بنسجّله من غيرها والتطبيق بيوريه أول حرف من اسمه
+  const photo_path = photoFile ? await uploadTo(formPhotoPath(row.id, photoFile), photoFile, false) : null
   const { error } = await supabase.from('members').insert({ ...row, photo_path })
   if (error) throw error
   return { demo: false }
