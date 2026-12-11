@@ -63,6 +63,10 @@ const STAFF_STEPS = [
   { ico: '✅', h: 'مراجعة الطلبات', p: 'أي عضو جديد أو موبايل جديد بيظهر في "الأعضاء > الكل > طلبات المراجعة"، وانت اللي تقبل أو ترفض.' },
   { ico: '🔔', h: 'فعّل الإشعارات', p: 'من "حسابي" فعّل إشعارات آية اليوم وسؤال اليوم عشان توصلك كل يوم.' },
 ]
+// الشاشات اللي بتتفتح من شيت «المزيد»: الشريط السفلي يعلّم تبويب «المزيد» مش «الرئيسية»
+// كل الشاشات الفرعية (اللي بتتفتح فوق تبويب) الشريط السفلي يعلّم «المزيد» — ما عدا تبويبات الشريط نفسها
+const MORE_TAB_SCREENS = ['about', 'account', 'adminGate', 'adminPanel', 'attendance', 'birthdays', 'comps', 'contact', 'events', 'exam', 'first', 'forms', 'gallery', 'notifications', 'poll', 'prayers', 'privacy', 'profile', 'search', 'settings', 'terms', 'training']
+
 function Onboarding({ onDone, staff }) {
   const { t } = useStore()
   const [i, setI] = useState(0)
@@ -459,7 +463,7 @@ function AppInner() {
       }}>⟳</button>
 
       <Dock
-        active={tab}
+        active={current === 'assistant' ? null : MORE_TAB_SCREENS.includes(current) ? 'more' : tab}
         onTab={pickTab}
         onMore={() => go({ sheet: true })}
         onAssistant={() => push('assistant')}
