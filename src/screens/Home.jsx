@@ -15,6 +15,7 @@ import { makeVersePoster, POSTER_STYLES } from '../lib/versePoster.js'
 import { makeWishCard } from '../lib/wishCard.js'
 import { useUnread, refreshUnread } from '../lib/notif.js'
 import NotifPrompt from '../components/NotifPrompt.jsx'
+import PushOnboard from '../components/PushOnboard.jsx'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -717,6 +718,7 @@ export default function Home({ onOpen, onNotify }) {
       )}
 
       <NotifPrompt onNotify={onNotify} />
+      <PushOnboard onNotify={onNotify} />
 
       <div style={{ marginTop: 12 }}>
         <StoriesBar />
