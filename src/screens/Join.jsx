@@ -66,10 +66,40 @@ function check(step, f, photo, t) {
 function explain(err, t) {
   if (err?.code === '23505') return t('jnErrDup')
   const m = String(err?.message || err || '')
+  // التخزين: صيغة مش مدعومة (زي HEIC) أو حجم أكبر من المسموح
+  if (err?.statusCode === 415 || err?.statusCode === '415' || /invalid_mime_type|mime type .* not supported/i.test(m)) return t('jnErrPhotoType')
+  if (err?.statusCode === 413 || err?.statusCode === '413' || /too large|exceeded the maximum/i.test(m)) return t('jnErrPhotoSize')
   // رفع الصورة بيرجع 403 من سياسة التخزين، ومعناه نفس الحكاية: قاعدة البيانات رافضة التسجيل
   if (err?.statusCode === '403' || err?.statusCode === 403) return t('jnErrRls')
   if (/row-level|policy|permission/i.test(m)) return t('jnErrRls')
   return t('jnErrGeneric')
+}
+
+// صور الآيفون بتيجي HEIC والتخزين بيرفضها (415). بنحوّل أي صورة لـ JPEG في المتصفح قبل الرفع،
+// ولو المتصفح نفسه مش قادر يقراها (زي HEIC على كروم) بنقول للعضو بكلام واضح بدل رسالة عامة.
+const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+async function toUploadable(file) {
+  if (OK_TYPES.includes(file.type) && file.size <= 1_200_000) return file
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image()
+      i.onload = () => res(i)
+      i.onerror = () => rej(new Error('decode'))
+      i.src = url
+    })
+    const max = 1400
+    const scale = Math.min(1, max / Math.max(img.width || max, img.height || max))
+    const c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round((img.width || max) * scale))
+    c.height = Math.max(1, Math.round((img.height || max) * scale))
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85))
+    if (!blob) throw new Error('encode')
+    return new File([blob], 'photo.jpg', { type: 'image/jpeg' })
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 // القاعدة بتتكتب بـ <br> في النص الأصلي، بنحولها لسطر جديد
@@ -112,12 +142,17 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     setStep((s) => Math.max(0, s - 1))
   }
 
-  function pickPhoto(e) {
+  async function pickPhoto(e) {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > MAX_PHOTO) return setError(t('jnErrPhotoSize'))
     setError('')
-    setPhoto(file)
+    try {
+      setPhoto(await toUploadable(file))
+    } catch {
+      setPhoto(null)
+      setError(t('jnErrPhotoType'))
+    }
   }
 
   function checkRulesEnd(el) {
@@ -186,9 +221,16 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     try {
       const already = await memberExists(row.phone, row.full_name, row.birth_date)
       if (already) {
+        // نفصل الحالتين عشان الكلام يبقى صح: رقم مسجل، ولا اسم وتاريخ ميلاد متطابقين
+        let byPhone = false
+        try {
+          byPhone = await memberExists(row.phone, row.full_name, null)
+        } catch {
+          byPhone = true
+        }
         setBusy(false)
         setDup(true)
-        return setError(t('jnDupPhone'))
+        return setError(byPhone ? t('jnDupPhone') : t('jnDupIdentity'))
       }
     } catch {
       // الفحص نفسه فشل (شبكة مثلاً): نكمل عادي والحفظ هو اللي هيقول لو فيه تكرار
