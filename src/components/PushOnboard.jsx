@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { pushSupported, pushState, pushEnable } from '../lib/push.js'
-import { readState, writeState, isDismissed, setModalOpen, dismissThisOpen } from '../lib/pushPrompt.js'
+import { readState, writeState, isDismissed, setModalOpen, dismissThisOpen, resetDismiss } from '../lib/pushPrompt.js'
 import { Icon } from './ui.jsx'
 import '../styles/pushonb.css'
 
@@ -20,6 +20,7 @@ export default function PushOnboard({ onNotify }) {
   const uid = session?.user?.id || (demoMember ? 'demo' : '')
   const [mode, setMode] = useState('') // '' | on | ios | android-install | blocked
   const [busy, setBusy] = useState(false)
+  const [tick, setTick] = useState(0) // بيتغير كل ما التطبيق يرجع للمقدمة، فنعيد السؤال
 
   useEffect(() => {
     if (!uid) return
@@ -62,7 +63,22 @@ export default function PushOnboard({ onNotify }) {
       dead = true
       clearTimeout(id)
     }
-  }, [uid])
+  }, [uid, tick])
+
+  // كل مرة التطبيق يرجع من الخلفية (فتحة جديدة) نسأله تاني لو الإشعارات لسه مقفولة
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return
+      resetDismiss()
+      setTick((x) => x + 1)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('focus', onVis)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('focus', onVis)
+    }
+  }, [])
 
   // المودال مفتوح: الكارت الصغير في الرئيسية يستخبى
   useEffect(() => {
