@@ -55,3 +55,10 @@ export function dismissThisOpen() {
   dismissed = true
   setModalOpen(false)
 }
+
+// العضو رجع للتطبيق من جديد (فتحه من الخلفية): نعتبر دي فتحة جديدة
+export function resetDismiss() {
+  if (!dismissed) return
+  dismissed = false
+  notify()
+}
