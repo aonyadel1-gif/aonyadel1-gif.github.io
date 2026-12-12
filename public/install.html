@@ -50,7 +50,25 @@ ol li{margin:3px 0;font-size:13.5px;color:var(--ink)}
 .note{font-size:12px;color:var(--muted);margin:16px 4px 0;text-align:center}
 .note b{color:var(--navy)}
 .hi{border-color:var(--gold);box-shadow:0 0 0 2px #d9b45a44, var(--shadow)}
+.install{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px 0 0;padding:19px;border:0;border-radius:18px;background:linear-gradient(180deg,#c99a45,#a8803a);color:#20180a;font:800 19px Plex,sans-serif;box-shadow:0 12px 26px -14px rgba(168,128,58,.9)}
+.install:active{transform:scale(.99)}
+.install[disabled]{opacity:.65}
+.ios1{display:none;text-align:center}
+.ios1.on{display:block}
+.ios1 .big{font-size:52px;line-height:1}
+.flash{animation:fl 1.2s ease-out 2}
+@keyframes fl{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 0 3px #a8803a66, var(--shadow)}}
 </style>
+<script>
+  /* بنمسك حدث التثبيت بدري جدًا قبل أي سكربت تاني عشان ما يضيعش */
+  window.__bip = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    window.__bip = e;
+    var b = document.getElementById('instbtn');
+    if (b) { b.disabled = false; b.textContent = 'ثبّت التطبيق دلوقتي'; }
+  });
+</script>
 </head>
 <body>
 <main>
@@ -59,6 +77,14 @@ ol li{margin:3px 0;font-size:13.5px;color:var(--ink)}
     <h1>أسرة آڤا مينا</h1>
     <p class="sub">تطبيق الأسرة على موبايلك — آية اليوم، سؤال اليوم، الفعاليات، المكتبة والحضور</p>
   </div>
+
+  <button id="instbtn" class="install" type="button">ثبّت التطبيق على موبايلك</button>
+
+  <section class="card ios1" id="ios-onestep">
+    <b>خطوة واحدة بس على الآيفون</b>
+    <div class="big" aria-hidden="true">⬆️</div>
+    <p class="small muted" style="margin:6px 0 0">دوس على زرار المشاركة تحت في سفاري ← اختار «إضافة إلى الشاشة الرئيسية» ← «إضافة».</p>
+  </section>
 
   <a class="open" href="https://aonyadel1-gif.github.io/">
     <span>افتح التطبيق</span>
@@ -131,7 +157,33 @@ ol li{margin:3px 0;font-size:13.5px;color:var(--ink)}
   card.classList.add('hi');
   var tag = card.querySelector('.tag');
   if (tag) tag.hidden = false;
-  try { card.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) { /* ignore */ }
+
+  var btn = document.getElementById('instbtn');
+  if (isIOS && btn) btn.textContent = 'إزاي تثبّته على الآيفون';
+  btn && btn.addEventListener('click', async function () {
+    if (window.__bip) {
+      var ev = window.__bip;
+      window.__bip = null;
+      try {
+        ev.prompt();
+        var ch = await ev.userChoice;
+        if (ch && ch.outcome === 'accepted') { btn.textContent = 'اتثبت ✔'; btn.disabled = true; return }
+      } catch (e) { /* ignore */ }
+    }
+    if (isIOS) {
+      var one = document.getElementById('ios-onestep');
+      if (one) { one.classList.add('on'); try { one.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) {} }
+    }
+    card.classList.remove('flash');
+    void card.offsetWidth;
+    card.classList.add('flash');
+    try { card.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) { /* ignore */ }
+  });
+
+  window.addEventListener('appinstalled', function () {
+    var b = document.getElementById('instbtn');
+    if (b) { b.textContent = 'اتثبت ✔ افتحه من شاشة موبايلك'; b.disabled = true }
+  });
 })();
 </script>
 </body>
