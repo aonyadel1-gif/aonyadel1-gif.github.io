@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { isConfigured } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { registerMember, newMemberId, memberExists, GENDER_TO_DB } from '../lib/member.js'
+import { diag } from '../lib/diag.js'
 import { startMemberSession } from '../lib/data.js'
 import { triName } from '../lib/names.js'
 import { RULES } from '../lib/rules.js'
@@ -22,14 +23,23 @@ const EMPTY = {
   y: '', d: '', s2: '', j: '', x: 'لا', s: '',
   nh: false, h1: '', h2: '', ln: '', lp: '',
   cn: '', cp: '', gt: '', gp: '',
-  ok: false, website: '',
+  ok: false,
+}
+
+// أرقام الموبايل بتتكتب بأشكال كتير: مسافات، شرط، +20، 0020. بنظّفها قبل التحقق بدل ما نرفض العضو.
+export function normPhone(v) {
+  let d = String(v || '').replace(/\D/g, '')
+  if (d.startsWith('0020')) d = d.slice(4)
+  else if (d.startsWith('20') && d.length > 10) d = d.slice(2)
+  if (d && d[0] !== '0') d = '0' + d
+  return d.slice(0, 11)
 }
 
 // رسالة الخطأ لكل خطوة (فاضية = تمام)
 function check(step, f, photo, t) {
   if (step === 0) {
     if (f.n.trim().length < 3 || f.n.trim().split(/\s+/).length < 2) return t('jnErrName')
-    if (!PHONE_RE.test(f.p)) return t('jnErrPhone')
+    if (!PHONE_RE.test(normPhone(f.p))) return t('jnErrPhone')
     if (!f.gn) return t('jnErrGender')
     if (!EMAIL_RE.test(f.e.trim())) return t('jnErrEmail')
     if (!f.b) return t('jnErrDob')
@@ -50,13 +60,13 @@ function check(step, f, photo, t) {
     if (!f.h1.trim()) return t('jnErrHomeName')
     if (!f.h2.trim()) return t('jnErrHomeDesc')
     if (!f.ln.trim()) return t('jnErrOwner')
-    if (!PHONE_RE.test(f.lp)) return t('jnErrOwnerPhone')
+    if (!PHONE_RE.test(normPhone(f.lp))) return t('jnErrOwnerPhone')
   }
   if (step === 3) {
     if (f.cn.trim().length < 3) return t('jnErrConf')
-    if (!PHONE_RE.test(f.cp)) return t('jnErrConfPhone')
+    if (!PHONE_RE.test(normPhone(f.cp))) return t('jnErrConfPhone')
     if (!f.gt) return t('jnErrGuard')
-    if (!PHONE_RE.test(f.gp)) return t('jnErrGuardPhone')
+    if (!PHONE_RE.test(normPhone(f.gp))) return t('jnErrGuardPhone')
   }
   if (step === 4 && !f.ok) return t('jnErrRules')
   return ''
@@ -130,7 +140,10 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
 
   function next() {
     const msg = check(step, f, photo, t)
-    if (msg) return setError(msg)
+    if (msg) {
+      diag('join_block', { step, msg: String(msg).slice(0, 90) })
+      return setError(msg)
+    }
     setError('')
     if (step + 1 === LAST) rulesStart.current = Date.now()
     setStep((s) => s + 1)
@@ -150,13 +163,15 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     try {
       setPhoto(await toUploadable(file))
     } catch {
+      diag('join_photo_bad', { type: String(file.type || '').slice(0, 40), size: file.size })
       setPhoto(null)
       setError(t('jnErrPhotoType'))
     }
   }
 
   function checkRulesEnd(el) {
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setReachedEnd(true)
+    // هامش ٢٨ بكسل: سفاري على الآيفون بيرجع أرقام كسرية والـbounce بيخلي الوصول صعب
+    if (el.scrollHeight <= el.clientHeight + 4 || el.scrollTop + el.clientHeight >= el.scrollHeight - 28) setReachedEnd(true)
   }
 
   useEffect(() => {
@@ -166,12 +181,6 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
   async function submit(e) {
     e.preventDefault()
     if (step < LAST) return next()
-    // خانة مصيدة للبوتات: لو اتملت منفعش نسجّل، بس لازم العضو يشوف رسالة بدل ما يقف ساكت
-    if (f.website) {
-      setF((x) => ({ ...x, website: '' }))
-      setBusy(false)
-      return setError(t('jnErrBot'))
-    }
     const msg = check(LAST, f, photo, t)
     if (msg) return setError(msg)
 
@@ -182,7 +191,8 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     // رفع الصورة مسموح بس لجلسة داخلة: بنضمن جلسة (ولو مجهولة) قبل ما نرفع
     try {
       await startMemberSession()
-    } catch {
+    } catch (e) {
+      diag('join_fail', { where: 'session', msg: String(e && (e.message || e)).slice(0, 140), status: e && e.status })
       setBusy(false)
       return setError(t('jnErrGeneric'))
     }
@@ -193,7 +203,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
       agreed: true,
       gender: GENDER_TO_DB[f.gn],
       full_name: triName(f.n),
-      phone: f.p,
+      phone: normPhone(f.p),
       email: f.e.trim(),
       birth_date: f.b,
       denomination: f.dn,
@@ -209,11 +219,11 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
       housing_name: nh ? 'لا يوجد سكن' : f.h1.trim(),
       housing_desc: nh ? null : f.h2.trim(),
       landlord_name: nh ? null : f.ln.trim(),
-      landlord_phone: nh ? null : f.lp,
+      landlord_phone: nh ? null : normPhone(f.lp),
       confessor_name: f.cn.trim(),
-      confessor_phone: f.cp,
+      confessor_phone: normPhone(f.cp),
       guardian_type: f.gt,
-      guardian_phone: f.gp,
+      guardian_phone: normPhone(f.gp),
       rules_read_secs: Math.max(1, Math.round((Date.now() - rulesStart.current) / 1000)),
     }
 
@@ -238,10 +248,20 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
 
     try {
       await registerMember(row, photo)
+      diag('join_ok', { photo: photo ? 1 : 0 })
       onRegistered?.({ name: row.full_name, phone: row.phone })
       setDone(true)
       onNotify?.(t('jnReceived'))
     } catch (err) {
+      // بنسجّل سبب الرفض الحقيقي عشان نعرف الأعضاء بيقفوا فين (الجدول ava_diag)
+      diag('join_fail', {
+        where: 'insert',
+        code: String((err && err.code) || ''),
+        status: (err && err.statusCode) || (err && err.status) || '',
+        msg: String((err && (err.message || err.error_description || err.details)) || err).slice(0, 180),
+        photo: photo ? 1 : 0,
+        step: LAST,
+      })
       setError(explain(err, t))
     } finally {
       setBusy(false)
@@ -287,17 +307,6 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
       </div>
 
       <form className="stack gap16" onSubmit={submit} noValidate>
-        {/* خانة مصيدة للبوتات، الإنسان مش بيشوفها */}
-        <input
-          type="text"
-          name="website"
-          value={f.website}
-          onChange={set('website')}
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden="true"
-          style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }}
-        />
 
         {step === 0 && (
           <>
