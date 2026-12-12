@@ -35,6 +35,22 @@ export function normPhone(v) {
   return d.slice(0, 11)
 }
 
+// للتشخيص: بنسجّل كود الخطوة بس، مش نص رسالة فيه بيانات العضو
+const ERR_KEYS = ['jnErrName', 'jnErrPhone', 'jnErrGender', 'jnErrEmail', 'jnErrDob', 'jnErrDenom', 'jnErrGov', 'jnErrDist', 'jnErrVillage', 'jnErrYear', 'jnErrDept', 'jnErrSection', 'jnErrJoinYear', 'jnErrSkills', 'jnErrHomeName', 'jnErrHomeDesc', 'jnErrOwner', 'jnErrOwnerPhone', 'jnErrConf', 'jnErrConfPhone', 'jnErrGuard', 'jnErrGuardPhone', 'jnErrRules', 'jnErrPhoto', 'jnErrPhotoSize', 'jnErrPhotoType', 'jnErrBot']
+const codeOf = (m, t) => ERR_KEYS.find((k) => t(k) === m) || 'other'
+// تصنيف رسالة الخطأ لكود قصير (من غير أي قيمة من العضو)
+const clsOf = (m) => {
+  const x = String((m && (m.message || m.error_description || m.details)) || m || '')
+  if (/duplicate key|23505/.test(x)) return 'duplicate'
+  if (/row-level security|permission denied|42501/.test(x)) return 'rls'
+  if (/rate|too many/i.test(x)) return 'rate'
+  if (/jwt|session|auth|refresh|token/i.test(x)) return 'auth'
+  if (/mime|415|413|payload|bucket|storage/i.test(x)) return 'storage'
+  if (/fetch|network|load failed|timeout|offline/i.test(x)) return 'network'
+  if (/null value|not-null|22|23/.test(x)) return 'invalid'
+  return 'other'
+}
+
 // رسالة الخطأ لكل خطوة (فاضية = تمام)
 function check(step, f, photo, t) {
   if (step === 0) {
@@ -141,7 +157,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
   function next() {
     const msg = check(step, f, photo, t)
     if (msg) {
-      diag('join_block', { step, msg: String(msg).slice(0, 90) })
+      diag('join_block', { step, k: codeOf(msg, t) })
       return setError(msg)
     }
     setError('')
@@ -192,7 +208,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     try {
       await startMemberSession()
     } catch (e) {
-      diag('join_fail', { where: 'session', msg: String(e && (e.message || e)).slice(0, 140), status: e && e.status })
+      diag('join_fail', { where: 'session', cls: clsOf(e), status: (e && e.status) || '' })
       setBusy(false)
       return setError(t('jnErrGeneric'))
     }
@@ -258,7 +274,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
         where: 'insert',
         code: String((err && err.code) || ''),
         status: (err && err.statusCode) || (err && err.status) || '',
-        msg: String((err && (err.message || err.error_description || err.details)) || err).slice(0, 180),
+        cls: clsOf(err),
         photo: photo ? 1 : 0,
         step: LAST,
       })
