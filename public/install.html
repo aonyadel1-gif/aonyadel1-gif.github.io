@@ -159,14 +159,21 @@ ol li{margin:3px 0;font-size:13.5px;color:var(--ink)}
   if (tag) tag.hidden = false;
 
   var btn = document.getElementById('instbtn');
-  if (isIOS && btn) btn.textContent = 'إزاي تثبّته على الآيفون';
+  var iosNow = function () { return /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) };
+  if (iosNow() && btn) btn.textContent = 'إزاي تثبّته على الآيفون';
   btn && btn.addEventListener('click', async function () {
+    // الآيفون ماعندهوش برومبت تثبيت أصلًا: نوديه على الخطوة الواحدة على طول
+    if (iosNow()) {
+      var one0 = document.getElementById('ios-onestep');
+      if (one0) { one0.classList.add('on'); try { one0.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) {} }
+      return;
+    }
     if (window.__bip) {
       var ev = window.__bip;
       window.__bip = null;
       try {
         ev.prompt();
-        var ch = await ev.userChoice;
+        var ch = await Promise.race([ev.userChoice, new Promise(function (r) { setTimeout(function () { r(null) }, 4000) })]);
         if (ch && ch.outcome === 'accepted') { btn.textContent = 'اتثبت ✔'; btn.disabled = true; return }
       } catch (e) { /* ignore */ }
     }
