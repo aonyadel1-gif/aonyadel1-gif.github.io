@@ -26,6 +26,7 @@ export const GO_PAGES = {
   terms: 'terms',
   privacy: 'privacy',
   profile: 'profile',
+  posters: 'posters',
 }
 
 // القايمة اللي بتظهر في صفحة الروابط (اللينكات اللي بتتبعت للأعضاء)
