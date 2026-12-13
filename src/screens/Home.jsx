@@ -483,73 +483,44 @@ function MemberGreetings() {
   )
 }
 
-// بوسترات عامة بيوجّهها الأمين لأعضاء معينين (جدول member_posters)
-function MemberPosters({ onNotify }) {
+// الشهادات والبوسترات اللي وصلت للعضو: بند واحد مدمج بيفتح قايمة كاملة، بدل كروت كبيرة في الرئيسية
+function MemberPostersEntry({ onOpen }) {
   const { t } = useStore()
-  const [rows, setRows] = useState([])
+  const [n, setN] = useState(0)
   useEffect(() => {
     if (!isConfigured) return
     let alive = true
-    ;(async () => {
-      try {
-        const { data, error } = await supabase.rpc('my_posters')
-        if (error || !data?.length || !alive) return
-        const withUrls = []
-        for (const rw of data.filter((x) => x.image_path)) {
-          const { data: s2, error: se } = await supabase.storage.from('member-posters').createSignedUrl(rw.image_path, 300)
-          if (!se && s2?.signedUrl) withUrls.push({ ...rw, url: s2.signedUrl })
-        }
-        if (alive) setRows(withUrls)
-      } catch {
-        /* لا يوجد بوسترات */
-      }
-    })()
+    supabase.rpc('my_posters').then(
+      (r) => {
+        if (alive) setN(((r && r.data) || []).filter((x) => x.image_path).length)
+      },
+      () => {},
+    )
     return () => {
       alive = false
     }
   }, [])
-  if (!rows.length) return null
-  const share = async (rw) => {
-    const msg = rw.caption || ''
-    try {
-      const blob = await (await fetch(rw.url)).blob()
-      const file = new File([blob], 'poster.jpg', { type: 'image/jpeg' })
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: t('posterTitle'), text: msg })
-        return
-      }
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = 'poster.jpg'
-      a.click()
-      if (msg) {
-        try {
-          await navigator.clipboard.writeText(msg)
-          onNotify?.(t('posterSavedCopied'))
-        } catch {
-          onNotify?.(t('posterSaved'))
-        }
-      } else {
-        onNotify?.(t('posterSaved'))
-      }
-    } catch {
-      /* المستخدم لغى المشاركة */
-    }
-  }
+  if (!n) return null
   return (
     <section style={{ marginTop: 18 }}>
-      <p className="eyebrow" style={{ margin: '0 0 8px' }}>{t('memberPosterTitle')}</p>
-      <div style={{ display: 'grid', gap: 12 }}>
-        {rows.map((rw) => (
-          <div key={rw.id} className="card" style={{ padding: 14 }}>
-            <div style={{ position: 'relative' }}><img src={rw.url} alt={rw.caption || t('memberPosterTitle')} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', borderRadius: 12, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }} /><span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,.55)', textShadow: '0 1px 4px rgba(0,0,0,.6)', fontWeight: 800, fontSize: 22, transform: 'rotate(-24deg)', letterSpacing: 1 }}>أسرة آڤا مينا</span></div>
-            {rw.caption ? <p className="small" style={{ whiteSpace: 'pre-line', margin: '8px 0' }}>{rw.caption}</p> : null}
-            <button type="button" className="btn btn-gold btn-sm" onClick={() => share(rw)}>
-              📤 {t('posterShare')}
-            </button>
-          </div>
-        ))}
-      </div>
+      <button
+        type="button"
+        className="card row between"
+        onClick={() => onOpen('posters')}
+        style={{ padding: 14, width: '100%', textAlign: 'start', alignItems: 'center', gap: 10 }}
+      >
+        <span className="row" style={{ gap: 10, alignItems: 'center', minWidth: 0 }}>
+          <span style={{ fontSize: 20 }}>🎓</span>
+          <span style={{ minWidth: 0 }}>
+            <b className="small" style={{ display: 'block' }}>{t('الشهادات والبوسترات')}</b>
+            <span className="small muted" style={{ display: 'block' }}>{t('كل اللي وصلّك في مكان واحد')}</span>
+          </span>
+        </span>
+        <span className="row" style={{ gap: 8, alignItems: 'center', flex: '0 0 auto' }}>
+          <span className="tag">{n}</span>
+          <span aria-hidden="true" style={{ color: 'var(--muted)', fontSize: 18 }}>‹</span>
+        </span>
+      </button>
     </section>
   )
 }
@@ -842,10 +813,10 @@ export default function Home({ onOpen, onNotify }) {
         <BirthdayPosters onNotify={onNotify} />
         {isAdmin && <StaffReminders onOpen={onOpen} />}
         <MemberGreetings />
-        <MemberPosters onNotify={onNotify} />
+        <MemberPostersEntry onOpen={onOpen} />
 
       </div>
       {poster && <PosterSheet verse={verse} onClose={() => setPoster(false)} onNotify={onNotify} t={t} />}
     </div>
   )
-}
+                                         }
