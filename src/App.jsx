@@ -38,6 +38,7 @@ const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.E
 const Forms = lazy(() => import('./screens/Forms.jsx').then((m) => ({ default: m.Forms })))
 const Assistant = lazy(() => import('./screens/Assistant.jsx'))
 const Notifications = lazy(() => import('./screens/Notifications.jsx'))
+const Posters = lazy(() => import('./screens/Posters.jsx'))
 const AdminGate = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminGate })))
 const AdminPanel = lazy(() => import('./screens/Admin.jsx').then((m) => ({ default: m.AdminPanel })))
 
@@ -65,7 +66,7 @@ const STAFF_STEPS = [
 ]
 // الشاشات اللي بتتفتح من شيت «المزيد»: الشريط السفلي يعلّم تبويب «المزيد» مش «الرئيسية»
 // كل الشاشات الفرعية (اللي بتتفتح فوق تبويب) الشريط السفلي يعلّم «المزيد» — ما عدا تبويبات الشريط نفسها
-const MORE_TAB_SCREENS = ['about', 'account', 'adminGate', 'adminPanel', 'attendance', 'birthdays', 'comps', 'contact', 'events', 'exam', 'first', 'forms', 'gallery', 'notifications', 'poll', 'prayers', 'privacy', 'profile', 'search', 'settings', 'terms', 'training']
+const MORE_TAB_SCREENS = ['about', 'account', 'adminGate', 'adminPanel', 'attendance', 'birthdays', 'comps', 'contact', 'events', 'exam', 'first', 'forms', 'gallery', 'notifications', 'poll', 'posters', 'prayers', 'privacy', 'profile', 'search', 'settings', 'terms', 'training']
 
 function Onboarding({ onDone, staff }) {
   const { t } = useStore()
@@ -423,6 +424,7 @@ function AppInner() {
   else if (current === 'prayers') screen = <Prayers onBack={back} onNotify={notify} />
   else if (current === 'birthdays') screen = <Birthdays onBack={back} />
   else if (current === 'library') screen = <Library onBack={back} />
+  else if (current === 'posters') screen = <Posters onBack={back} onNotify={notify} />
   else if (current === 'about') screen = <About onBack={back} />
   else if (current === 'first') screen = <First onBack={back} onJoin={() => go({ tab: 'join', stack: [] })} />
   else if (current === 'contact') screen = <Contact onBack={back} onNotify={notify} />
