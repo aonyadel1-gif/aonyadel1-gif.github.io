@@ -5,7 +5,8 @@ import { useStore } from '../lib/store.jsx'
 // خيارات الفورم: نفس القيم اللي في الموقع الحالي والداتابيز
 export const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 export const DAYS = Array.from({ length: 31 }, (_, i) => i + 1)
-export const YEARS = Array.from({ length: 2026 - 1950 + 1 }, (_, i) => 2026 - i)
+// سنة الميلاد: من 2012 (أصغر سن معقول لعضو) لـ1950 — عشان أول اختيار في القايمة ما يكونش السنة الحالية بالغلط
+export const YEARS = Array.from({ length: 2012 - 1950 + 1 }, (_, i) => 2012 - i)
 export const STUDY_YEARS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة']
 export const DEPARTMENTS = ['نظم معلومات الأعمال (BIS)', 'محاسبة والتمويل دولي (IAF)', 'الأسواق والمنشآت المالية (FMI)']
 export const SECTIONS = ['عربي', 'إنجليزي']
