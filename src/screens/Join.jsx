@@ -38,6 +38,26 @@ export function normPhone(v) {
 // للتشخيص: بنسجّل كود الخطوة بس، مش نص رسالة فيه بيانات العضو
 const ERR_KEYS = ['jnErrName', 'jnErrPhone', 'jnErrGender', 'jnErrEmail', 'jnErrDob', 'jnErrDenom', 'jnErrGov', 'jnErrDist', 'jnErrVillage', 'jnErrYear', 'jnErrDept', 'jnErrSection', 'jnErrJoinYear', 'jnErrSkills', 'jnErrHomeName', 'jnErrHomeDesc', 'jnErrOwner', 'jnErrOwnerPhone', 'jnErrConf', 'jnErrConfPhone', 'jnErrGuard', 'jnErrGuardPhone', 'jnErrRules', 'jnErrPhoto', 'jnErrPhotoSize', 'jnErrPhotoType', 'jnErrBot']
 const codeOf = (m, t) => ERR_KEYS.find((k) => t(k) === m) || 'other'
+// لما التسجيل يتوقف: نودّي العضو للحقل اللي ناقص، بدل ما الزرار يبان إنه مش شغال
+const FIELD_OF = {
+  jnErrName: '#j-n', jnErrPhone: '#j-p', jnErrEmail: '#j-e', jnErrDenom: '#j-dn', jnErrGov: '#j-g',
+  jnErrDist: '#j-m', jnErrVillage: '#j-v', jnErrYear: '#j-y', jnErrDept: '#j-d', jnErrSection: '#j-s2',
+  jnErrJoinYear: '#j-j', jnErrSkills: '#j-sk', jnErrHomeName: '#j-h1', jnErrHomeDesc: '#j-h2',
+  jnErrOwner: '#j-ln', jnErrOwnerPhone: '#j-lp', jnErrConf: '#j-cn', jnErrConfPhone: '#j-cp',
+  jnErrGuard: '#j-gt', jnErrGuardPhone: '#j-gp',
+}
+function showWhere(k) {
+  setTimeout(() => {
+    try {
+      const el = (FIELD_OF[k] && document.querySelector(FIELD_OF[k])) || document.querySelector('[role=alert]')
+      if (!el) return
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.focus({ preventScroll: true })
+    } catch {
+      /* ignore */
+    }
+  }, 60)
+}
 // تصنيف رسالة الخطأ لكود قصير (من غير أي قيمة من العضو)
 const clsOf = (m) => {
   const x = String((m && (m.message || m.error_description || m.details)) || m || '')
@@ -157,8 +177,11 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
   function next() {
     const msg = check(step, f, photo, t)
     if (msg) {
-      diag('join_block', { step, k: codeOf(msg, t) })
-      return setError(msg)
+      const k = codeOf(msg, t)
+      diag('join_block', { step, k })
+      setError(msg)
+      showWhere(k)
+      return
     }
     setError('')
     if (step + 1 === LAST) rulesStart.current = Date.now()
