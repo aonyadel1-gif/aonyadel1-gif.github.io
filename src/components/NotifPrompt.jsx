@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon } from './ui.jsx'
-import { pushSupported, pushState, pushEnable } from '../lib/push.js'
+import { pushSupported, pushState, pushEnable, pushHeal } from '../lib/push.js'
 import { readState, writeState, onPromptChange, isModalOpen, isDismissed, ASK_AGAIN, NEVER } from '../lib/pushPrompt.js'
 import '../styles/notif.css'
 
@@ -43,6 +43,12 @@ export default function NotifPrompt({ onNotify }) {
     }
     const id = setTimeout(check, 1200)
     return () => { dead = true; clearTimeout(id) }
+  }, [])
+
+  // تصحيح ذاتي للاشتراك: بيشتغل مع كل فتحة للتطبيق، حتى لو العضو قفل كارت الإشعارات قبل كده
+  useEffect(() => {
+    const id = setTimeout(() => { pushHeal().catch(() => false) }, 2500)
+    return () => clearTimeout(id)
   }, [])
 
   // لو المودال اللي بعد الدخول مفتوح أو العضو قال «مش دلوقتي» فيه، الكارت يختفي فوراً
