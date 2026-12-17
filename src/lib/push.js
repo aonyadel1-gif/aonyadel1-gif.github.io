@@ -53,6 +53,25 @@ export async function pushEnable() {
   return true
 }
 
+// تصحيح ذاتي: لو الإذن متاح بس الاشتراك ضايع أو معمول بمفتاح VAPID قديم، نجدده من غير ما نزعّج العضو.
+// (المفتاح بيتغير أحياناً، والاشتراك القديم بيرجع 403 من خدمة الإشعارات ومش بيوصله حاجة)
+export async function pushHeal() {
+  if (!pushSupported()) return false
+  try {
+    if (Notification.permission !== 'granted') return false
+    const reg = await navigator.serviceWorker.ready
+    const sub = await reg.pushManager.getSubscription()
+    if (sub && sameKey(sub)) return false
+    if (sub) {
+      try { await sub.unsubscribe() } catch { /* ignore */ }
+    }
+    await pushEnable()
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function pushDisable() {
   const reg = await navigator.serviceWorker.ready
   const sub = await reg.pushManager.getSubscription()
