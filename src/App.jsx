@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './lib/store.jsx'
 import { GO_TABS, GO_PAGES } from './lib/dests.js'
 import Dock from './components/Dock.jsx'
+import InstallBar from './components/InstallBar.jsx'
 import { Icon, Logo, Skeleton, Toast, BackBtn, useOnline } from './components/ui.jsx'
 import { OfflineScreen, OfflineBar } from './components/Offline.jsx'
 import { Welcome, SignIn } from './screens/Auth.jsx'
@@ -449,6 +450,7 @@ function AppInner() {
 
   return (
     <div className="shell">
+      <InstallBar />
       {!online && !(tab === 'home' && !current) && <OfflineBar />}
       {!isConfigured && (
         <div className="small muted" style={{ textAlign: 'center', padding: '4px 0', background: 'var(--gold-soft)', color: 'var(--gold-text)' }}>
