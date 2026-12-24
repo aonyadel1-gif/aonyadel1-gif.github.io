@@ -118,7 +118,7 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
         const m = error.message || ''
         if (/registered|exists/i.test(m)) return setMsg('هذا البريد مسجل من قبل. استخدم «دخول الخدام» بنفس البريد وكلمة السر.')
         // السيرفر بيعمل الحساب الأول وبعدين بيبعت إيميل التأكيد. لو الإيميل فشل، الحساب موجود بس محتاج تفعيل
-        if (/confirmation email|sending|smtp|email/i.test(m)) { remember(f.email); return setDone('activate') }
+        if (/confirmation email|error sending|smtp/i.test(m)) { remember(f.email); return setDone('activate') }
         throw error
       }
       await supabase.auth.signOut()
@@ -140,11 +140,11 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
     <Shell onBack={onBack}>
       {done ? (
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-          <p className="h3" style={{ margin: '0 0 8px' }}>{done === 'activate' ? 'طلبك وصل، والحساب محتاج تفعيل' : 'تم إرسال طلبك'}</p>
+          <p className="h3" style={{ margin: '0 0 8px' }}>{done === 'activate' ? 'طلبك وصل، بس الحساب لسه ما اتعملش' : 'تم إرسال طلبك'}</p>
           {done === 'activate' ? (
             <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
-              سجّلنا طلبك باسمك ورقمك، لكن السيرفر مش قادر يبعت إيميل التأكيد دلوقتي. كلم أمين الأسرة يفعّل حسابك، وبعدها تدخل ببريدك{' '}
-              <b dir="ltr" style={{ unicodeBidi: 'isolate', display: 'inline-block', wordBreak: 'break-all' }}>{savedEmail || f.email.trim()}</b> وكلمة السر اللي كتبتها. مفيش أي صلاحيات بتتفتح قبل موافقته.
+              سجّلنا طلبك باسمك ورقمك ووصل لأمين الأسرة، لكن إنشاء الحساب ما كمّلش لأن السيرفر مش قادر يبعت إيميل التأكيد دلوقتي. جرّب «إرسال الطلب» تاني بعد شوية، ولو المشكلة كمّلت كلم أمين الأسرة. البريد اللي هتستخدمه:{' '}
+              <b dir="ltr" style={{ unicodeBidi: 'isolate', display: 'inline-block', wordBreak: 'break-all' }}>{savedEmail || f.email.trim()}</b>
             </p>
           ) : (
             <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
