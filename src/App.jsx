@@ -354,6 +354,9 @@ function AppInner() {
     }
     return (
       <div className="shell">
+        <div style={{ width: '100%' }}>
+          <InstallBar />
+        </div>
         {authStep === 'welcome' && (
           <Welcome
             busy={starting}
