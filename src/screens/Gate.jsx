@@ -64,12 +64,16 @@ export function ReviewCard({ name, year, onRefresh, onSignOut, accepted }) {
 
 function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
   const [tab, setTab] = useState(startTab)
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', password2: '', code: initialCode })
+  const [f, setF] = useState({ name: '', phone: '', email: (() => { try { return localStorage.getItem('ava_servant_email') || '' } catch { return '' } })(), password: '', password2: '', code: initialCode })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState(false) // false | 'review' | 'activate'
+  const EMAIL_KEY = 'ava_servant_email'
+  const savedEmail = (() => { try { return localStorage.getItem(EMAIL_KEY) || '' } catch { return '' } })()
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const EM = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  // بنحفظ البريد على الجهاز عشان «دخول الخدام» يلاقيه متعبّى لوحده، ومدير كلمات المرور يعرض الحفظ
+  const remember = (email) => { try { localStorage.setItem(EMAIL_KEY, (email || '').trim()) } catch { /* ignore */ } }
 
   async function login(e) {
     e.preventDefault()
@@ -77,7 +81,7 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
     setMsg('')
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
-      if (error) { setMsg(/not confirmed/i.test(error.message || '') ? 'بريدك لسه ما اتأكدش. كلم الأمين.' : /invalid/i.test(error.message || '') ? 'كلمة السر أو البريد غير صحيح. لو نسيت كلمة السر اطلب من الأمين يعيّنلك كلمة جديدة.' : 'تعذر الدخول، حاول مرة أخرى'); return }
+      if (error) { setMsg(/not confirmed/i.test(error.message || '') ? 'حسابك موجود بس محتاج تفعيل من أمين الأسرة.' : /invalid/i.test(error.message || '') ? 'كلمة السر أو البريد غير صحيح. لو نسيت كلمة السر اطلب من الأمين يعيّنلك كلمة جديدة.' : 'تعذر الدخول، حاول مرة أخرى'); return }
       const { data: isStaff } = await supabase.rpc('is_staff')
       if (isStaff === true) return
       // ليس أميناً (أو لم يقبله الأمين بعد): نخرجه ولا تُفتح له أي صلاحية
@@ -110,11 +114,23 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
       if (r === 'already_staff') return setMsg('هذا البريد أمين بالفعل. استخدم دخول الخدام.')
       if (r !== 'ok' && r !== 'exists') return setMsg('تعذر إرسال الطلب، راجع بياناتك وحاول مرة أخرى')
       const { error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password })
-      if (error && !/registered|exists/i.test(error.message || '')) throw error
+      if (error) {
+        const m = error.message || ''
+        if (/registered|exists/i.test(m)) return setMsg('هذا البريد مسجل من قبل. استخدم «دخول الخدام» بنفس البريد وكلمة السر.')
+        // السيرفر بيعمل الحساب الأول وبعدين بيبعت إيميل التأكيد. لو الإيميل فشل، الحساب موجود بس محتاج تفعيل
+        if (/confirmation email|sending|smtp|email/i.test(m)) { remember(f.email); return setDone('activate') }
+        throw error
+      }
       await supabase.auth.signOut()
-      setDone(true)
+      remember(f.email)
+      setDone('review')
     } catch (er) {
-      setMsg(/registered|exists/i.test(er?.message || '') ? 'هذا البريد مسجل من قبل. استخدم تسجيل الدخول.' : 'تعذر التسجيل، حاول مرة أخرى')
+      const m = er?.message || ''
+      setMsg(/registered|exists/i.test(m)
+        ? 'هذا البريد مسجل من قبل. استخدم «دخول الخدام» بنفس البريد وكلمة السر.'
+        : /network|fetch|timeout/i.test(m)
+          ? 'النت فصل والطلب مش اتأكد. جرّب تاني لما النت يرجع.'
+          : 'تعذر التسجيل، حاول مرة أخرى. لو المشكلة كررت، كلم أمين الأسرة.')
     } finally {
       setBusy(false)
     }
@@ -124,10 +140,21 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
     <Shell onBack={onBack}>
       {done ? (
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-          <p className="h3" style={{ margin: '0 0 8px' }}>طلبك قيد المراجعة</p>
-          <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>طلبك بانتظار موافقة أمين الأسرة. أكّد بريدك من الرسالة التي وصلتك، ولن تُفتح لك أي صلاحيات قبل الموافقة. وإلى ذلك الحين انضم إلى الجروب العام وجروب دفعتك:</p>
+          <p className="h3" style={{ margin: '0 0 8px' }}>{done === 'activate' ? 'طلبك وصل، والحساب محتاج تفعيل' : 'تم إرسال طلبك'}</p>
+          {done === 'activate' ? (
+            <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
+              سجّلنا طلبك باسمك ورقمك، لكن السيرفر مش قادر يبعت إيميل التأكيد دلوقتي. كلم أمين الأسرة يفعّل حسابك، وبعدها تدخل ببريدك{' '}
+              <b dir="ltr" style={{ unicodeBidi: 'isolate', display: 'inline-block', wordBreak: 'break-all' }}>{savedEmail || f.email.trim()}</b> وكلمة السر اللي كتبتها. مفيش أي صلاحيات بتتفتح قبل موافقته.
+            </p>
+          ) : (
+            <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>
+              طلبك وصل وبانتظار موافقة أمين الأسرة. مش هتفتح لك أي صلاحيات قبل الموافقة. بنحفظ بريدك{' '}
+              <b dir="ltr" style={{ unicodeBidi: 'isolate', display: 'inline-block', wordBreak: 'break-all' }}>{savedEmail || f.email.trim()}</b> على الجهاز، فأول ما تدخل هتلاقيه متعبّى وتكتب كلمة السر بس.
+            </p>
+          )}
           <GroupLinks />
-          <button className="btn btn-p" type="button" style={{ marginTop: 14 }} onClick={onBack}>رجوع</button>
+          <button className="btn btn-p" type="button" style={{ marginTop: 14, width: '100%' }} onClick={() => { setDone(false); setTab('login'); setMsg(''); setF((v) => ({ ...v, password: '', password2: '', code: '' })) }}>دخول الخدام</button>
+          <button className="btn btn-ghost" type="button" style={{ marginTop: 8, width: '100%' }} onClick={onBack}>رجوع</button>
         </div>
       ) : (
         <form className="stack gap12" onSubmit={tab === 'login' ? login : register} noValidate>
@@ -137,14 +164,14 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
           </div>
           {tab === 'reg' && (
             <>
-              <input className="input" value={f.name} onChange={set('name')} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" />
-              <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={f.phone} onChange={set('phone')} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
-              <input className="input" type="password" dir="ltr" autoComplete="off" value={f.code} onChange={set('code')} placeholder="كود الخدام (يعطيه لك الأمين)" aria-label="كود الخدام" />
+              <input className="input" id="sv-name" name="name" autoComplete="name" value={f.name} onChange={set('name')} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" />
+              <input className="input" id="sv-phone" name="phone" type="tel" inputMode="numeric" maxLength={11} dir="ltr" autoComplete="tel-national" value={f.phone} onChange={set('phone')} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
+              <input className="input" id="sv-code" name="servant-code" type="password" dir="ltr" autoComplete="off" value={f.code} onChange={set('code')} placeholder="كود الخدام (يعطيه لك الأمين)" aria-label="كود الخدام" />
             </>
           )}
-          <input className="input" type="email" dir="ltr" autoComplete="username" value={f.email} onChange={set('email')} placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />
-          <input className="input" type="password" dir="ltr" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} placeholder="كلمة السر" aria-label="كلمة السر" />
-          {tab === 'reg' && <input className="input" type="password" dir="ltr" autoComplete="new-password" value={f.password2 || ''} onChange={set('password2')} placeholder="أعد كتابة كلمة السر" aria-label="أعد كتابة كلمة السر" />}
+          <input className="input" id="sv-email" name="email" type="email" inputMode="email" dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.email} onChange={set('email')} placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />
+          <input className="input" id="sv-password" name="password" type="password" dir="ltr" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} placeholder="كلمة السر" aria-label="كلمة السر" />
+          {tab === 'reg' && <input className="input" id="sv-password2" name="password-confirm" type="password" dir="ltr" autoComplete="new-password" value={f.password2 || ''} onChange={set('password2')} placeholder="أعد كتابة كلمة السر" aria-label="أعد كتابة كلمة السر" />}
           {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
           <button className="btn btn-p" type="submit" disabled={busy}>{tab === 'login' ? 'دخول' : 'إرسال الطلب'}</button>
           <button className="btn btn-ghost" type="button" onClick={onBack}>رجوع</button>
