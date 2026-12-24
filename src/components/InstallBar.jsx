@@ -1,7 +1,8 @@
 // شريط تثبيت التطبيق: بيظهر لوحده لكل اللي فاتح التطبيق من المتصفح، ويفضل لحد ما يثبّته.
 // أندرويد بكروم: بيستعمل حدث التثبيت الحقيقي بتاع المتصفح (beforeinstallprompt).
 // آيفون: بيوريه خطوتين «إضافة إلى الشاشة الرئيسية».
-// أي متصفح تاني أو متصفح جوه واتساب/فيسبوك: بيوديه على صفحة التثبيت اللي بتشرح له بالظبط.
+// أندرويد من غير حدث تثبيت: بينزّل التطبيق (APK) على طول، من غير صفحة في النص.
+// متصفح جوه واتساب/فيسبوك: صفحة التثبيت اللي بتوصّله بكروم (المتصفح الجوه مش بينزّل APK).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon } from './ui.jsx'
@@ -14,6 +15,14 @@ if (typeof window !== 'undefined') {
     window.__bip = e
   })
 }
+
+// نسخة الأندرويد الجاهزة (TWA) — الزرار بينزّلها لو المتصفح مش بيعرض تثبيت فوري
+const APK =
+ 'https://github.com/aonyadel1-gif/aonyadel1-gif.github.io/releases/download/v1.0.0/ava-mena-1.0.0.apk'
+
+// متصفح جوه تطبيق (واتساب/فيسبوك/انستجرام...) — مش بينزّل APK، فبنوصّله بكروم
+const isWebView = () =>
+ /; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\/|Twitter|GSA\//i.test(navigator.userAgent)
 
 const standalone = () =>
   (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true
@@ -82,7 +91,9 @@ export default function InstallBar() {
         return
       } catch { /* بنكمّل على صفحة التثبيت */ }
     }
-    // مفيش حدث تثبيت (متصفح جوه تطبيق، أو متصفح مش بيعرض التثبيت): صفحة التثبيت بتقول له يعمل إيه
+    // أندرويد من غير حدث تثبيت: نزّل التطبيق على طول
+    if (/Android/i.test(navigator.userAgent) && !isWebView()) { window.location.href = APK; return }
+    // الباقي (متصفح جوه تطبيق): صفحة التثبيت بتوصّله بكروم
     window.location.href = '/install.html'
   }
 
@@ -111,3 +122,4 @@ export default function InstallBar() {
     </>
   )
 }
+
