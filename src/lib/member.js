@@ -193,8 +193,15 @@ export async function linkMyMemberChecked(phone, name) {
 }
 
 // الدخول بالاسم + الموبايل بس (بجلسة مجهولة على الجهاز). الدالة بترجع كلمة حالة: ok / not_found / locked ...
-export async function memberEnter(phone, name) {
+export async function memberEnter(phone, name, password) {
   if (!isConfigured || !supabase) return 'ok'
+  // المسار الجديد: اسم + رقم + كلمة سر (أول مرة بتتحفظ، وبعدها بتتحقق)
+  if (password) {
+    const { data, error } = await supabase.rpc('member_enter_pw', { p_phone: phone, p_name: name, p_password: password })
+    // لو الدالة لسه مش موجودة على السيرفر، منكمل بالمسار القديم بدل ما الدخول يقف
+    if (!error) return String(data || '')
+    if (!/PGRST202|could not find|does not exist|schema cache/i.test(error.message || '')) throw error
+  }
   const { data, error } = await supabase.rpc('member_enter', { p_phone: phone, p_name: name })
   if (error) throw error
   return String(data || '')
