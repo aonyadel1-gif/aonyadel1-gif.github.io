@@ -18,6 +18,8 @@ const ENTER_MSG = {
   bad_phone: 'اكتب رقم الموبايل كاملاً (11 رقماً)',
   bad_name: 'اكتب اسمك بالكامل',
   no_session: 'أغلق التطبيق وافتحه من جديد',
+  bad_password: 'كلمة السر غلط. لو نسيتها كلم أمين الأسرة.',
+  weak_password: 'كلمة السر 6 حروف أو أرقام على الأقل.',
 }
 
 function Shell({ children, onBack }) {
@@ -161,6 +163,7 @@ export default function Gate({ children }) {
   const [mode, setMode] = useState(() => (typeof window !== 'undefined' && /^#\/?servant/i.test(window.location.hash) ? 'servant' : 'link')) // link | register | servant
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [gate, setGate] = useState(null) // بوابة تسجيل الخدام: التاريخ لو مفتوحة
@@ -244,10 +247,11 @@ export default function Gate({ children }) {
     e.preventDefault()
     if (name.trim().length < 3) return setMsg('اكتب اسمك بالكامل')
     if (!PHONE_RE.test(phone)) return setMsg('اكتب رقم الموبايل كامل (11 رقم)')
+    if (pw.trim().length < 6) return setMsg('اكتب كلمة سر 6 حروف أو أرقام على الأقل')
     setBusy(true)
     setMsg('')
     try {
-      const r = await memberEnter(phone, name)
+      const r = await memberEnter(phone, name, pw.trim())
       if (r === 'ok') reload()
       else if (r === 'not_found') {
         setMsg('بياناتك غير مسجلة عندنا. سجّل بياناتك كاملة من هنا وسيراجعها أمين الأسرة.')
@@ -266,11 +270,12 @@ export default function Gate({ children }) {
         <div className="card" style={{ padding: 18 }}>
           <p className="h3" style={{ margin: '0 0 6px' }}>هل أنت مسجّل في الأسرة؟</p>
           <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-            اكتب اسمك ورقم هاتفك كما سجلتهما لتدخل. إن لم تسجل بعد فاضغط على التسجيل.
+            اكتب اسمك ورقم هاتفك وكلمة السر. أول مرة تختار كلمة السر بنفسك وبتتحفظ لك، وبعد كده أي دخول بيطلبها. إن لم تسجل بعد فاضغط على التسجيل.
           </p>
         </div>
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
-        <input className="input" type="tel" inputMode="numeric" maxLength={11} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
+        <input className="input" id="mb-name" name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم بالكامل" aria-label="الاسم بالكامل" autoComplete="name" />
+        <input className="input" id="mb-phone" name="phone" type="tel" inputMode="numeric" maxLength={11} dir="ltr" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" aria-label="رقم الموبايل" />
+        <input className="input" id="mb-password" name="password" type="password" dir="ltr" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة السر (أول مرة تختارها)" aria-label="كلمة السر" />
         {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
         <button className="btn btn-p" type="submit" disabled={busy}>دخول</button>
         <button className="btn btn-d" type="button" onClick={() => setMode('register')}>لم تسجل بعد؟ سجّل الآن</button>
