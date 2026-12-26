@@ -1,4 +1,7 @@
 import ScreenGuard from './components/ScreenGuard.jsx'
+import Profile from './screens/Profile.jsx'
+import { About, First, Contact, Gallery } from './screens/Sections.jsx'
+import { Events, Archive, Search, Quiz } from './screens/Main.jsx'
 import { ensureGuard, reGuard, useBackClose } from './lib/backnav.js'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './lib/store.jsx'
@@ -16,23 +19,14 @@ import { PrivacyPage, TermsPage } from './screens/Legal.jsx'
 import Gate from './screens/Gate.jsx'
 
 // الشاشات التانية بتتحمل لما الشخص يفتحها، عشان التطبيق يفتح أسرع على النت الضعيف
-const Quiz = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Quiz })))
-const Events = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Events })))
 const Library = lazy(() => import('./screens/Library.jsx').then((m) => ({ default: m.Library })))
-const Archive = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Archive })))
-const Search = lazy(() => import('./screens/Main.jsx').then((m) => ({ default: m.Search })))
 const Attendance = lazy(() => import('./screens/Attendance.jsx'))
 const Join = lazy(() => import('./screens/Join.jsx'))
-const Profile = lazy(() => import('./screens/Profile.jsx'))
 const Training = lazy(() => import('./screens/Training.jsx'))
 const Account = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Account })))
 const Settings = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Settings })))
 const Prayers = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Prayers })))
 const Birthdays = lazy(() => import('./screens/Account.jsx').then((m) => ({ default: m.Birthdays })))
-const About = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.About })))
-const First = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.First })))
-const Contact = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Contact })))
-const Gallery = lazy(() => import('./screens/Sections.jsx').then((m) => ({ default: m.Gallery })))
 const Poll = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Poll })))
 const Competitions = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Competitions })))
 const Exam = lazy(() => import('./screens/Play.jsx').then((m) => ({ default: m.Exam })))
@@ -325,7 +319,6 @@ function AppInner() {
   useEffect(() => {
     if (!isMember) return
     const id = setTimeout(() => {
-      import('./screens/Main.jsx')
       import('./screens/Join.jsx')
       import('./screens/Account.jsx')
     }, 1500)
