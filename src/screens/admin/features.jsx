@@ -153,12 +153,9 @@ export function FeaturesTab({ go }) {
 
             {on && key === FT.top && (
               <div className="ft-body">
-                <Num label="وزن الافتقاد" value={num(S, 'ft_top_fu', 40)} onChange={(v) => put('ft_top_fu', v)} min={0} max={100} />
-                <Num label="وزن حضور المخدومين" value={num(S, 'ft_top_att', 40)} onChange={(v) => put('ft_top_att', v)} min={0} max={100} />
-                <Num label="وزن التاسكات" value={num(S, 'ft_top_task', 20)} onChange={(v) => put('ft_top_task', v)} min={0} max={100} />
-                <p className="ft-hint">الترتيب بيظهر للأمين بس لحد ما تشغّل «أظهر الترتيب للخدامين» من اللوحة نفسها.</p>
+                <p className="ft-hint">البنود والأوزان والمصادر واختيار الشهر كلهم جوه الصفحة نفسها. الترتيب بيظهر للأمين بس لحد ما تشغّل «أظهر الترتيب للخدامين» من هناك.</p>
                 <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-                  <button type="button" className="btn btn-p btn-sm" onClick={() => go('top')}>افتح لوحة أشطر خادم</button>
+                  <button type="button" className="btn btn-p btn-sm" onClick={() => go('top')}>افتح نقاط الخدامين</button>
                 </div>
               </div>
             )}
