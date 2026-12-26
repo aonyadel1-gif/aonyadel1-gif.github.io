@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { adminPasswordLogin, adminPanelUrl } from '../lib/data.js'
-import { EmptyState, Icon } from '../components/ui.jsx'
+import { Icon } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { ADMIN_TABS } from './admin/index.jsx'

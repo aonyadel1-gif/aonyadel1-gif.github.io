@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { GateCard, useSrvPass } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { CrudTab, FormDialog, Modal, Item, Btn, Tag, Loading, useTable, ask, upImg, rmImg, pubUrl, cairoDay, dt } from './kit.jsx'
-import { useMembers, bdi, YEARS } from './members.jsx'
+import { useMembers, bdi } from './members.jsx'
 import { DESTS, DEST_GROUPS } from '../../lib/dests.js'
 
 /* ---------- إعدادات الموقع (site_settings) ---------- */
@@ -176,98 +176,9 @@ function audioDur(file) {
   })
 }
 
-function Audio_() {
-  const { rows, reload, loading } = useTable('audio_items')
-  const [dlg, setDlg] = useState(false)
-  return (
-    <Section title={`🎧 مكتبة الصوتيات (${rows.length})`}>
-      <Btn kind="p" onClick={() => setDlg(true)}>＋ إضافة مقطع صوتي</Btn>
-      {loading && <span className="small muted">بيحمّل...</span>}
-      {rows.map((a) => (
-        <div key={a.id} className="row between small" style={{ gap: 8, alignItems: 'center' }}>
-          <span><b>{a.title}</b> · {a.kind}{a.speaker ? ' · ' + a.speaker : ''}</span>
-          <Btn onClick={async () => { if (!(await ask('حذف هذا المقطع؟'))) return; const r = await supabase.from('audio_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
-        </div>
-      ))}
-      {dlg && (
-        <FormDialog
-          title="مقطع صوتي جديد"
-          fields={[
-            { name: 'title', label: 'العنوان', required: true },
-            { name: 'kind', label: 'النوع', type: 'select', options: [['ترنيمة', 'ترنيمة'], ['عظة', 'عظة'], ['أخرى', 'أخرى']], def: 'ترنيمة' },
-            { name: 'title_en', label: 'العنوان بالإنجليزي (اختياري)' },
-            { name: 'speaker', label: 'المتحدث / المرتل (اختياري)' },
-            { name: 'file__file', label: 'الملف (mp3)', type: 'file', required: true },
-          ]}
-          onSave={async (v) => {
-            const file = v.file__file
-            if (!file) throw new Error('اختار الملف')
-            const dur = await audioDur(file)
-            const ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3'
-            const path = `audio/${crypto.randomUUID()}.${ext}`
-            const up = await supabase.storage.from('site-media').upload(path, file, { contentType: file.type || 'audio/mpeg' })
-            if (up.error) throw up.error
-            const ins = await supabase.from('audio_items').insert({ title: v.title.trim(), title_en: (v.title_en || '').trim() || null, kind: v.kind, speaker: (v.speaker || '').trim() || null, duration_sec: Math.round(dur), path })
-            if (ins.error) { await rmImg(path); throw ins.error }
-            reload()
-          }}
-          onClose={() => setDlg(false)}
-        />
-      )}
-    </Section>
-  )
-}
 
 const RC = { notes: 'مذكرات وملخصات', pdf: 'ملفات PDF', courses: 'كورسات تعليمية', spiritual: 'محتوى روحي ودراسي', videos: 'فيديوهات ومصادر مفيدة' }
 
-function Resources() {
-  const { rows, reload, loading } = useTable('resource_items')
-  const [dlg, setDlg] = useState(false)
-  return (
-    <Section title={`📚 المكتبة (${rows.length})`}>
-      <Btn kind="p" onClick={() => setDlg(true)}>＋ إضافة للمكتبة</Btn>
-      {loading && <span className="small muted">بيحمّل...</span>}
-      {rows.map((a) => (
-        <div key={a.id} className="row between small" style={{ gap: 8, alignItems: 'center' }}>
-          <span><b>{a.title}</b> · {RC[a.category] || a.category}</span>
-          <Btn onClick={async () => { if (!(await ask('حذف هذا العنصر؟'))) return; const r = await supabase.from('resource_items').delete().eq('id', a.id); if (r.error) return window.alert(r.error.message); await rmImg(a.path); reload() }}>حذف</Btn>
-        </div>
-      ))}
-      {dlg && (
-        <FormDialog
-          title="إضافة للمكتبة"
-          fields={[
-            { name: 'category', label: 'القسم', type: 'select', options: Object.entries(RC), def: 'notes' },
-            { name: 'title', label: 'العنوان', required: true },
-            { name: 'title_en', label: 'العنوان بالإنجليزي (اختياري)' },
-            { name: 'description', label: 'وصف قصير (اختياري)', type: 'textarea', rows: 2 },
-            { name: 'description_en', label: 'الوصف بالإنجليزي (اختياري)', type: 'textarea', rows: 2 },
-            { name: 'url', label: 'رابط https (اختياري)', type: 'url', dir: 'ltr' },
-            { name: 'file__file', label: 'أو ملف (PDF أو مستند)', type: 'file' },
-          ]}
-          onSave={async (v) => {
-            const url = (v.url || '').trim()
-            const file = v.file__file
-            if (!url && !file) throw new Error('لازم تكتب رابط أو ترفع ملف')
-            if (url && !/^https:\/\//i.test(url)) throw new Error('الرابط لازم يبدأ بـ https://')
-            let path = null
-            if (file) {
-              const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf'
-              path = `resources/${crypto.randomUUID()}.${ext}`
-              const up = await supabase.storage.from('site-media').upload(path, file, { contentType: file.type || 'application/octet-stream' })
-              if (up.error) throw up.error
-            }
-            const n = (k) => (v[k] || '').trim() || null
-            const ins = await supabase.from('resource_items').insert({ category: v.category, title: v.title.trim(), title_en: n('title_en'), description: n('description'), description_en: n('description_en'), url: url || null, path })
-            if (ins.error) { if (path) await rmImg(path); throw ins.error }
-            reload()
-          }}
-          onClose={() => setDlg(false)}
-        />
-      )}
-    </Section>
-  )
-}
 
 function Backup() {
   const [busy, setBusy] = useState(false)

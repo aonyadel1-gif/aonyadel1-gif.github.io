@@ -2,7 +2,7 @@
 // كلها بتظهر حسب مفاتيح لوحة الأمين، وبتفتح في شيت ورق من تحت.
 import { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { supabase, isConfigured } from '../lib/supabase.js'
+import { supabase } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { useMe } from '../lib/member.js'
 import { useVerseOfDay } from '../lib/verses.js'

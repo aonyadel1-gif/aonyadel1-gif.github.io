@@ -43,7 +43,7 @@ export function occasionTarget(o) {
   const y = new Date().getFullYear()
   for (const yy of [y, y + 1]) {
     const s = startsAtOf(`${yy}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, o.target_time)
-    if (s && s.ts > now - 86400e3 * 0) return s
+    if (s && s.ts > now) return s
   }
   return st
 }

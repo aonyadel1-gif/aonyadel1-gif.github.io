@@ -5,7 +5,7 @@ import { useStore } from '../lib/store.jsx'
 import { isConfigured, supabase } from '../lib/supabase.js'
 import { media } from '../lib/settings.js'
 import { Icon, BackBtn } from '../components/ui.jsx'
-import { Head, List, useData } from './Main.jsx'
+import { Head, useData } from './Main.jsx'
 import { QZ } from '../lib/deut.js'
 import { useMe } from '../lib/member.js'
 
