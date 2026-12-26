@@ -129,10 +129,14 @@ export function timeLeft(expiresAt) {
 }
 
 export function sinceText(iso) {
-  const ms = Date.now() - new Date(iso).getTime()
+  const t = new Date(iso).getTime()
+  // لو التاريخ مش موجود أو مش صالح (صف قديم أو بيانات ناقصة) منطلعش «NaN»
+  if (!Number.isFinite(t)) return 'من قليل'
+  const ms = Math.max(0, Date.now() - t)
   const m = Math.floor(ms / 60000)
   if (m < 1) return 'الآن'
   if (m < 60) return `${m} د`
   const h = Math.floor(m / 60)
+  if (h >= 24) return `${Math.floor(h / 24)} ي`
   return `${h} س`
 }
