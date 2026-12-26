@@ -1,0 +1,73 @@
+/* ============================================================
+   16. ورقة الافتقاد الأسبوعي جوه صفحة الافتقاد — ورقة وشريط وأختام
+   ============================================================ */
+.fu-sheet {
+  position: relative;
+  background: var(--c-paper2, var(--surface));
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 16px 22px 16px 24px / 22px 16px 24px 16px;
+  box-shadow: 4px 5px 0 var(--c-shadow, rgba(0, 0, 0, 0.22));
+  padding: 18px 16px 14px;
+  transform: rotate(-0.25deg);
+  box-sizing: border-box;
+}
+.fu-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  width: 104px;
+  height: 24px;
+  background: rgba(201, 242, 77, 0.6);
+  border-inline: 1px solid rgba(27, 26, 19, 0.16);
+  pointer-events: none;
+}
+.fu-h { font-family: var(--f-disp, inherit); font-size: 21px; }
+.fu-wave { display: block; width: 140px; height: 9px; margin: 2px 0 10px; color: var(--gold-text); }
+.fu-wave path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+.fu-stamps { display: flex; gap: 8px; flex-wrap: wrap; }
+.fu-stamp {
+  display: inline-block;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 10px 12px 10px 14px / 12px 10px 14px 10px;
+  background: var(--c-paper, var(--surface2, var(--surface)));
+  transform: rotate(-1deg);
+}
+.fu-stamp.ok { background: var(--c-lime, var(--gold)); color: #1b1a13; }
+.fu-stamp.no { color: var(--danger, #b23a1c); background: var(--danger-bg, #f7ddd2); }
+
+.fu-bar { height: 12px; margin-top: 10px; border: 2px solid var(--c-edge, var(--line)); border-radius: 8px 10px 8px 12px / 10px 8px 12px 8px; background: var(--c-paper, var(--surface2, var(--surface))); overflow: hidden; }
+.fu-bar i { display: block; height: 100%; background: var(--c-lime, var(--gold)); }
+.fu-bar.sm { height: 8px; margin-top: 6px; }
+
+.fu-link {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 9px 11px 9px 13px / 11px 9px 13px 9px;
+  background: var(--c-paper, var(--surface2, var(--surface)));
+  color: inherit;
+  box-shadow: 2px 2px 0 var(--c-shadow, rgba(0, 0, 0, 0.2));
+  cursor: pointer;
+}
+.fu-link.lime { background: var(--c-lime, var(--gold)); color: #1b1a13; }
+
+.fu-rep { margin-top: 10px; display: grid; gap: 10px; border-top: 2px dashed var(--c-edge, var(--line)); padding-top: 10px; }
+.fu-rep-row { padding-bottom: 6px; border-bottom: 1px dashed rgba(27, 26, 19, 0.16); }
+.fu-rep-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+.fu-dist { margin-top: 10px; padding-top: 8px; border-top: 2px dashed var(--c-edge, var(--line)); }
+.fu-miss { margin-top: 10px; padding: 8px 10px; border: 2px solid var(--danger, #b23a1c); border-radius: 10px 12px 10px 14px / 12px 10px 14px 10px; background: var(--danger-bg, #f7ddd2); }
+
+/* قايمة التعيين جوه المودال */
+.fu-asg-list { max-height: 46vh; overflow-y: auto; display: grid; gap: 6px; padding: 4px 2px; }
+.fu-asg-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 2px solid transparent; border-radius: 10px 12px 10px 14px / 12px 10px 14px 10px; }
+.fu-asg-row.on { border-color: var(--c-edge, var(--line)); background: var(--gold-soft); }
+.fu-asg-nm { display: flex; flex-direction: column; min-width: 0; }
+.fu-asg-nm small { color: var(--muted); }

@@ -19,7 +19,6 @@ import { PushCfgTab } from './pushcfg.jsx'
 import { BroadcastTab } from './broadcast.jsx'
 import { StoriesFeedTab } from './storiesFeed.jsx'
 import { GalleryTab } from './gallery.jsx'
-import { AssignTab } from './assign.jsx'
 import { NumbersTab } from './numbers.jsx'
 import { FeaturesTab } from './features.jsx'
 
@@ -72,6 +71,5 @@ export const ADMIN_TABS = {
   tsk: TaskSubmitTab,
   cert: withM(CertA4Tab),
   feat: FeaturesTab,
-  asg: withM(AssignTab),
   num: withM(NumbersTab),
 }
