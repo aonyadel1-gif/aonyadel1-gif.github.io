@@ -8,7 +8,8 @@ import { memberRows, attStats, cairoToday } from '../../lib/attendance.js'
 import { supabase } from '../../lib/supabase.js'
 import { useStore } from '../../lib/store.jsx'
 import { FT, isOn } from '../../lib/features.js'
-import { monthAtt, scoreServants, DEF_W } from '../../lib/servantScore.js'
+import { monthAtt } from '../../lib/servantScore.js'
+import { scoreItems, loadScoreData, readItems, readManual, monthOf } from '../../lib/scoreItems.js'
 import { makeMonthReport } from '../../lib/monthReport.js'
 import { shareImage } from '../../lib/shareImage.js'
 import PrintSheet from '../../components/PrintSheet.jsx'
@@ -275,10 +276,26 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
     try {
       const month = cairoToday().slice(0, 7)
       const att = monthAtt(ad, members, month)
-      const rep = weeklyReport({ members, notes, st, staff, days: 30 })
-      const contacted = rep.reduce((s2, r) => s2 + r.contacted.length, 0)
-      const all = rep.reduce((s2, r) => s2 + r.members.length, 0)
-      const sc = scoreServants({ members, st, notes, ad, staff, tasks: [], subs: [], subsOk: false, weights: { fu: DEF_W.fu, att: DEF_W.att, task: 0 }, days: 30 })
+      // نفس بنود النقاط اللي في صفحة «نقاط الخدامين»، عشان التقرير والترتيب يبقوا حاجة واحدة
+      const sd = await loadScoreData(supabase)
+      const assigned = sd.members.filter((m) => sd.st[m.id]?.assigned_email)
+      const contacted = assigned.filter((m) => sd.notes.some((n) => n.member_id === m.id && monthOf(n.created_at) === month)).length
+      const all = assigned.length
+      const sc = scoreItems({
+        items: readItems(S),
+        manual: readManual(S),
+        month,
+        members: sd.members,
+        st: sd.st,
+        notes: sd.notes,
+        ad,
+        staff: sd.staff,
+        tasks: sd.tasks,
+        trainItems: sd.trainItems,
+        subs: sd.subs,
+        train: sd.train,
+        avail: sd.avail,
+      })
       const blob = await makeMonthReport({
         month: new Date().toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }),
         attPct: att.pct,
@@ -287,7 +304,7 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
         fuPct: all ? Math.round((100 * contacted) / all) : 0,
         contacted,
         members: all,
-        top: sc.rows.filter((r) => !r.bare).slice(0, 3),
+        top: sc.rows.filter((r) => !r.bare).slice(0, 3).map((r) => ({ name: r.name, score: r.score, fuPct: r.src.fu || 0, attPct: r.src.att || 0, taskPct: r.src.task })),
         date: new Date().toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }),
       })
       const res = await shareImage(blob, 'report-elshar.png', `تقرير شهر ${new Date().toLocaleDateString('ar-EG-u-nu-latn', { month: 'long' })} — أسرة آڤا مينا`)

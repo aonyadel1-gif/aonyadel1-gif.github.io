@@ -99,3 +99,20 @@
 .sb-set-row input { text-align: center; }
 .sb-rank-list { display: grid; gap: 6px; }
 .sb-rank-li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; }
+
+/* ---------- محرر بنود النقاط + النقاط اليدوية ---------- */
+.sb-item {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 11px 13px 11px 15px / 13px 11px 15px 11px;
+  background: var(--c-paper, var(--surface2, var(--surface)));
+}
+.sb-item-top { display: flex; gap: 8px; align-items: center; }
+.sb-item-name { flex: 1; min-width: 0; }
+.sb-item-row { display: grid; grid-template-columns: 1fr 74px 46px; gap: 8px; align-items: center; }
+.sb-item-w { text-align: center; }
+.sb-man { display: grid; gap: 4px; padding: 8px 0 0; border-top: 1px dashed rgba(27, 26, 19, 0.18); }
+.sb-man-row { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; font-size: 13px; }
+.sb-man-row input { text-align: center; }
