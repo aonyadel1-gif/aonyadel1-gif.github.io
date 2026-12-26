@@ -139,6 +139,13 @@ export function FeaturesTab({ go }) {
               </div>
             )}
 
+            {on && key === FT.att && (
+              <div className="ft-body">
+                <Num value={num(S, 'att_remind_min', 60)} onChange={(v) => put('att_remind_min', v)} min={5} max={240} label="تنبيه قبل الاجتماع بـ" suffix="دقيقة" />
+                <p className="ft-hint">التنبيه بيظهر للعضو في الرئيسية لو لسه مسجلش حضوره. الخادم كمان بيشوف الغايبين ويسجل حضورهم من شاشة الحضور.</p>
+              </div>
+            )}
+
             {on && (key === FT.card || key === FT.daily) && (
               <div className="ft-body">
                 <p className="ft-hint">

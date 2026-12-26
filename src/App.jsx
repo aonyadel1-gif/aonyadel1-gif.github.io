@@ -445,6 +445,7 @@ function AppInner() {
   else {
     if (tab === 'home') screen = <Home onOpen={(n) => (n === 'quiz' ? pickTab('quiz') : push(n))} onNotify={notify} />
     else if (tab === 'quiz') screen = <Quiz onNotify={notify} onBack={back} />
+    else if (tab === 'attendance') screen = <Attendance onBack={() => pickTab('home')} />
     else if (tab === 'join') screen = <Join onNotify={notify} onBack={back} onDone={() => pickTab('home')} />
     else if (tab === 'library') screen = <Library onBack={back} />
     else if (tab === 'archive') screen = <Archive onBack={back} />

@@ -806,3 +806,173 @@
   .lockbtn { transition: none; }
   .lockcard { transform: none; }
 }
+
+/* ============================================================
+   15. الحضور والغياب — ورقة كولاج، حلقة نسبة مرسومة، وأختام
+   ============================================================ */
+.att-card,
+.att-hero,
+.att-open {
+  position: relative;
+  background: var(--c-paper2, var(--surface));
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 16px 22px 16px 24px / 22px 16px 24px 16px;
+  box-shadow: 4px 5px 0 var(--c-shadow, rgba(0, 0, 0, 0.22));
+  padding: 14px 16px;
+  box-sizing: border-box;
+}
+.att-hero { display: flex; align-items: center; gap: 14px; padding: 18px 16px 16px; transform: rotate(-0.3deg); }
+.att-hero-side { flex: 1; min-width: 0; }
+.att-hero-h { display: block; font-family: var(--f-disp, inherit); font-size: 20px; }
+.att-hero-line { margin: 6px 0 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.att-hero-line b { color: var(--ink); font-size: 15px; }
+
+.att-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  width: 96px;
+  height: 24px;
+  background: rgba(201, 242, 77, 0.6);
+  border-inline: 1px solid rgba(27, 26, 19, 0.16);
+  pointer-events: none;
+}
+
+/* حلقة النسبة */
+.att-ring { width: 104px; height: 104px; flex: 0 0 auto; }
+.att-ring-track { fill: none; stroke: var(--line); stroke-opacity: 0.22; stroke-width: 11; }
+.att-ring-val { fill: none; stroke: var(--c-lime, var(--gold)); stroke-width: 11; stroke-linecap: round; filter: drop-shadow(1px 1px 0 rgba(27, 26, 19, 0.45)); transition: stroke-dasharray 0.5s ease; }
+.att-ring-num { font-family: var(--f-disp, inherit); font-size: 34px; fill: var(--ink); }
+.att-ring-pct { font-family: var(--f-body, inherit); font-size: 13px; fill: var(--muted); }
+
+/* شريط النسبة */
+.att-bar { height: 12px; border: 2px solid var(--c-edge, var(--line)); border-radius: 8px 10px 8px 12px / 10px 8px 12px 8px; background: var(--c-paper, var(--surface2, var(--surface))); overflow: hidden; margin: 8px 0 2px; }
+.att-bar i { display: block; height: 100%; background: var(--c-lime, var(--gold)); }
+
+.att-dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--c-edge, var(--line)); display: inline-block; }
+.att-dot.ok { background: var(--c-lime, var(--gold)); }
+.att-dot.bad { background: var(--c-red, #e2532f); }
+.att-dot.fire { background: #f0a24b; }
+
+.att-full {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  background: var(--c-lime, var(--gold));
+  color: #1b1a13;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 10px 12px 10px 14px / 12px 10px 14px 10px;
+  box-shadow: 2px 2px 0 var(--c-shadow, rgba(0, 0, 0, 0.22));
+  font-size: 13px;
+  font-weight: 700;
+  transform: rotate(-1.4deg);
+}
+
+.att-note { background: var(--warn-bg); color: var(--warn); border: 2px dashed var(--c-edge, var(--line)); border-radius: 12px; padding: 10px 14px; font-size: 13px; }
+
+.att-h { font-family: var(--f-disp, inherit); font-size: 19px; }
+.att-badge { display: inline-block; padding: 3px 10px; border: 2px solid var(--c-edge, var(--line)); border-radius: 10px; font-size: 13px; background: var(--c-paper, var(--surface2, var(--surface))); }
+
+/* تسجيل الحضور المفتوح */
+.att-open { padding: 20px 16px 16px; border-style: solid; }
+.att-open-t { font-family: var(--f-disp, inherit); font-size: 21px; }
+.att-code {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 13px 12px;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 12px 14px 12px 16px / 14px 12px 16px 12px;
+  background: var(--c-paper, var(--surface2, var(--surface)));
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-align: center;
+}
+.att-big-btn {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 52px;
+  font-size: 17px;
+  font-weight: 700;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 12px 14px 12px 16px / 14px 12px 16px 12px;
+  background: var(--c-lime, var(--gold));
+  color: #1b1a13;
+  box-shadow: 3px 3px 0 var(--c-shadow, rgba(0, 0, 0, 0.25));
+}
+
+/* سجل الشهر */
+.att-log { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.att-log-row { display: flex; align-items: center; gap: 8px; font-size: 14px; border-bottom: 1px dashed rgba(27, 26, 19, 0.18); padding-bottom: 7px; }
+.att-log-row:last-child { border-bottom: none; padding-bottom: 0; }
+.att-log-d { flex: 0 0 auto; font-size: 12px; color: var(--muted); min-width: 64px; }
+.att-log-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.att-stamp {
+  flex: 0 0 auto;
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid currentColor;
+  border-radius: 8px 10px 8px 12px / 10px 8px 12px 8px;
+  transform: rotate(-1deg);
+}
+.att-stamp.present { color: var(--ok, #2f6b3f); background: var(--ok-bg, #dff0d3); }
+.att-stamp.absent { color: var(--danger, #b23a1c); background: var(--danger-bg, #f7ddd2); }
+.att-stamp.excused { color: var(--muted); background: var(--surface2, #f4ecda); }
+.att-stamp.soon { color: var(--muted); background: transparent; }
+
+.att-hist { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; }
+
+/* الخادم: الغايبين */
+.att-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 10px 12px 10px 14px / 12px 10px 14px 10px;
+  background: var(--c-paper, var(--surface2, var(--surface)));
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.att-abs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+.att-abs-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; border-bottom: 1px dashed rgba(27, 26, 19, 0.16); padding-bottom: 6px; }
+.att-abs-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-mark {
+  flex: 0 0 auto;
+  padding: 5px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 9px 11px 9px 13px / 11px 9px 13px 9px;
+  background: var(--c-lime, var(--gold));
+  color: #1b1a13;
+  box-shadow: 2px 2px 0 var(--c-shadow, rgba(0, 0, 0, 0.2));
+  cursor: pointer;
+}
+.att-mark:disabled { opacity: 0.6; }
+
+/* تنبيه الاجتماع في الرئيسية */
+.att-soon {
+  position: relative;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--c-paper2, var(--surface));
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 16px 20px 16px 22px / 20px 16px 22px 16px;
+  box-shadow: 4px 5px 0 var(--c-shadow, rgba(0, 0, 0, 0.22));
+  transform: rotate(-0.4deg);
+}
+.att-soon-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; }
+.att-soon-t { margin: 6px 0 8px; font-family: var(--f-disp, inherit); font-size: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .att-hero, .att-soon { transform: none; }
+  .att-ring-val { transition: none; }
+}
