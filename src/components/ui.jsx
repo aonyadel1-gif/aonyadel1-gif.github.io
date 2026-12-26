@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import '../styles/avatar.css'
 
 const PATHS = {
-  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-  quiz: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z',
-  join: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M22 11h-6',
+  home: 'M3.4 10.6 12 3.4l8.6 7.2M5.6 9.9V20a1.2 1.2 0 0 0 1.2 1.2h10.4A1.2 1.2 0 0 0 18.4 20V9.9M9.6 21.2v-4.6a2.4 2.4 0 0 1 4.8 0v4.6',
+  quiz: 'M7.2 3.4h9.6a2 2 0 0 1 2 2v13.2a2 2 0 0 1-2 2H7.2a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2zM9.8 9.1a2.3 2.3 0 1 1 3.1 2.2c-.6.25-1 .85-1 1.5v.4M12 16.3h.01',
+  join: 'M9.6 11.4a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.4 20.6a6.2 6.2 0 0 1 12.4 0M18.4 8v5.4M21.1 10.7h-5.4',
   book: 'M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2zM6 17h13M9 7h6',
-  library: 'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z',
-  archive: 'M3 4h18v5H3zM5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4',
-  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  library: 'M12 6.6C10.3 5 7.9 4.4 5.4 4.4H3.8v13.4h1.6c2.5 0 4.9.6 6.6 2.2 1.7-1.6 4.1-2.2 6.6-2.2h1.6V4.4h-1.6c-2.5 0-4.9.6-6.6 2.2zM12 6.6v13.4',
+  archive: 'M3.6 5.2h16.8v4.2H3.6zM5.4 9.4v9.4a1.6 1.6 0 0 0 1.6 1.6h10a1.6 1.6 0 0 0 1.6-1.6V9.4M12 12.6v2.6',
+  more: 'M6.2 12a.9.9 0 1 0 1.8 0 .9.9 0 0 0-1.8 0zM11.1 12a.9.9 0 1 0 1.8 0 .9.9 0 0 0-1.8 0zM16 12a.9.9 0 1 0 1.8 0 .9.9 0 0 0-1.8 0z',
   back: 'M9 6l6 6-6 6',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5',
   share: 'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13',
@@ -47,6 +47,33 @@ export function Icon({ name, size, className = '', ...rest }) {
       <path d={PATHS[name] || ''} />
     </svg>
   )
+}
+
+// عدّاد رقمي: الرقم بيطلع من صفر للقيمة بهدوء، ولو الحركة مش متاحة بيفضل الرقم الصح ظاهر
+const counted = new Set()
+export function CountUp({ to = 0, k = 'n', ms = 650, fmt = (v) => v, className = '' }) {
+  const target = Number(to) || 0
+  const [v, setV] = useState(target)
+  useEffect(() => {
+    if (!target || counted.has(k)) { setV(target); return }
+    counted.add(k)
+    let reduce = false
+    try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* ignore */ }
+    if (reduce) { setV(target); return }
+    let raf
+    let t0 = 0
+    const step = (t) => {
+      if (!t0) t0 = t
+      const p = Math.min(1, (t - t0) / ms)
+      setV(Math.round(target * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    // شبكة أمان: لو الحركة اتوقفت لأي سبب، الرقم يوصل لقيمته الصح
+    const guard = setTimeout(() => setV(target), ms + 250)
+    return () => { cancelAnimationFrame(raf); clearTimeout(guard) }
+  }, [target, k, ms])
+  return <span className={className}>{fmt(v)}</span>
 }
 
 export function Logo({ size = 44, float = false, ring = false, className = '' }) {

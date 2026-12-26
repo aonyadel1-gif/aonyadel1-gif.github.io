@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { listStories, storyUrl, markSeen, toggleHeart, sendReply, sinceText, myStoryStats, storyPeople } from '../lib/stories.js'
 import { useStore } from '../lib/store.jsx'
+import { CountUp } from './ui.jsx'
 import { readCache, writeCache } from '../lib/net.js'
 
 // دواير الستوري في أول الرئيسية + شاشة العرض (صورة / فيديو / كلام على خلفية غامقة)
@@ -318,7 +319,7 @@ export default function StoriesBar() {
           <div className="row gap8" style={{ alignItems: 'center' }}>
             <span style={{ fontSize: 12, fontWeight: 800, color: '#f7d774' }}>{t('✨ ستوري الأسرة')}</span>
             {unseen > 0 && (
-              <span style={{ fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}>{unseen} {t('جديد')}</span>
+              <span style={{ fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}><CountUp to={unseen} k="stories" /> {t('جديد')}</span>
             )}
           </div>
           <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>{t('دوس على الدايرة')}</span>
