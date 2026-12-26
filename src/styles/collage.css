@@ -425,3 +425,30 @@
 :root.collage header .ibtn {
   border-radius: 12px 14px 12px 16px / 14px 12px 16px 12px;
 }
+
+/* الشرائح (خيارات التصويت والمسابقات) والقوايم: ستيكرات زي باقي النظام */
+:root.collage .chip {
+  border: 2px solid var(--c-edge);
+  border-radius: 999px;
+  background: var(--c-paper2);
+  box-shadow: 2px 2px 0 var(--c-shadow);
+  font-weight: 700;
+  height: auto;
+  min-height: 36px;
+  padding: 6px 14px;
+}
+:root.collage .chip.on {
+  background: var(--c-lime);
+  color: #1b1a13;
+  border-color: var(--c-edge);
+}
+:root.collage .chip:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--c-shadow);
+}
+:root.collage .select {
+  border: 2px solid var(--c-edge);
+  background: var(--c-paper2);
+  box-shadow: 2px 2px 0 var(--c-shadow);
+  color: var(--ink);
+}

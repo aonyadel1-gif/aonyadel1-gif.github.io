@@ -38,7 +38,8 @@ function StoryMedia({ row, onEnded, videoRef, onTime }) {
 }
 
 export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
-  const { t } = useStore()
+  const { t, theme } = useStore()
+  const collage = theme === 'collage' || theme === 'collage-night'
   const [i, setI] = useState(start)
   const [ppl, setPpl] = useState(null)
   const [pplOpen, setPplOpen] = useState(false)
@@ -183,7 +184,7 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
         ))}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px 8px', color: '#fff' }}>
-        <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'linear-gradient(135deg,#f7d774,#8a5cc7)', display: 'grid', placeItems: 'center', color: '#141428', fontWeight: 800, fontSize: 13 }}>آ</div>
+        <div style={collage ? { width: 30, height: 30, borderRadius: '8px 10px 8px 11px', background: 'var(--c-lime, #c9f24d)', border: '2px solid #fbf7ea', display: 'grid', placeItems: 'center', color: '#1b1a13', fontWeight: 800, fontSize: 13 } : { width: 30, height: 30, borderRadius: '50%', background: 'linear-gradient(135deg,#f7d774,#8a5cc7)', display: 'grid', placeItems: 'center', color: '#141428', fontWeight: 800, fontSize: 13 }}>آ</div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <b style={{ fontSize: 13 }}>أسرة آڤا مينا</b>
           <div style={{ fontSize: 11, opacity: 0.65 }}>{sinceText(row.created_at)}</div>
@@ -221,7 +222,7 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
           placeholder="اكتب رد على الستوري…"
           style={{ flex: 1, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.16)', color: '#fff' }}
         />
-        <button type="button" className="btn btn-sm" onClick={submitReply} style={{ background: 'rgba(247,215,116,.92)', color: '#141428', border: 0, fontWeight: 800 }}>رد</button>
+        <button type="button" className="btn btn-sm" onClick={submitReply} style={collage ? { background: 'var(--c-lime, #c9f24d)', color: '#1b1a13', border: '2px solid #fbf7ea', fontWeight: 800 } : { background: 'rgba(247,215,116,.92)', color: '#141428', border: 0, fontWeight: 800 }}>رد</button>
         {row.own && (
           <button type="button" onClick={openPeople} aria-label={t('مين شاف الستوري')} style={{ background: pplOpen ? 'rgba(247,215,116,.2)' : 'rgba(255,255,255,.08)', border: '1px solid ' + (pplOpen ? 'rgba(247,215,116,.7)' : 'rgba(255,255,255,.2)'), borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: pplOpen ? '#f7d774' : '#fff', fontSize: 16, padding: '6px 11px' }}>
             <span aria-hidden="true">👁</span>
@@ -239,10 +240,10 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
           onClick={(e) => { if (e.target === e.currentTarget) setPplOpen(false) }}
           style={{ position: 'absolute', inset: 0, background: 'rgba(7,7,13,.72)', zIndex: 6, display: 'flex', alignItems: 'flex-end' }}
         >
-          <div style={{ width: '100%', maxHeight: '72%', background: '#14101f', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid rgba(247,215,116,.22)', borderBottom: 'none', display: 'flex', flexDirection: 'column', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <div style={{ width: '100%', maxHeight: '72%', background: collage ? '#17150f' : '#14101f', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid rgba(247,215,116,.22)', borderBottom: 'none', display: 'flex', flexDirection: 'column', paddingBottom: 'env(safe-area-inset-bottom)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px 8px' }}>
               <div>
-                <b style={{ color: '#f7d774', fontSize: 14 }}>{t('مين شاف وعمل قلب')}</b>
+                <b style={{ color: collage ? '#d8f583' : '#f7d774', fontSize: 14 }}>{t('مين شاف وعمل قلب')}</b>
                 <div style={{ color: 'rgba(255,255,255,.6)', fontSize: 11, marginTop: 3 }}>
                   👁 {ppl ? ppl.views : '…'} {t('مشاهدة')} · ❤️ {ppl ? ppl.hearts : '…'} {t('قلوب')}
                 </div>
@@ -258,7 +259,7 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
                 const name = p.name || t('عضو')
                 return (
                   <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 6px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
-                    <span style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#f7d774,#8a5cc7)', color: '#141428', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flex: 'none' }}>{String(name).trim().charAt(0)}</span>
+                    <span style={collage ? { width: 32, height: 32, borderRadius: '8px 10px 8px 11px', background: 'var(--c-lime, #c9f24d)', border: '2px solid #fbf7ea', color: '#1b1a13', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flex: 'none' } : { width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#f7d774,#8a5cc7)', color: '#141428', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flex: 'none' }}>{String(name).trim().charAt(0)}</span>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{name}</div>
                       <div style={{ color: 'rgba(255,255,255,.55)', fontSize: 11, marginTop: 2 }}>{last ? sinceText(last) : ''}</div>
