@@ -108,15 +108,38 @@ export function PagePasswords({ tabs }) {
 }
 
 export function GateCard({ title, hint, label, pw, setPw, msg, busy, onSubmit, btn = 'فتح' }) {
+  // نفس شاشة كلمة السر القديمة (نفس الخصائص والسلوك)، بس بشكل كولاج:
+  // ورقة بحد مرسوم، شريط لاصق، قفل مرسوم بإيد، وخانة الكلمة بشكل ختم.
   return (
-    <div className="gate-wrap">
-      <form onSubmit={onSubmit} className="gate-card">
-        <div className="gate-ico" aria-hidden="true">🔒</div>
-        <h3>{title}</h3>
-        <p>{hint || 'اكتب كلمة السر لفتح الصفحة. 5 محاولات غلط تقفل 15 دقيقة.'}</p>
-        <input type="password" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={label || 'كلمة السر'} aria-label={label || 'كلمة السر'} />
-        {msg && <p className="gate-err" role="alert">{msg}</p>}
-        <button type="submit" disabled={busy}>{btn}</button>
+    <div className="lockwrap">
+      <form onSubmit={onSubmit} className="lockcard">
+        <span className="locktape" aria-hidden="true" />
+        <svg className="lockdoodle" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <path d="M20 28v-6a12 12 0 0 1 24 0v6" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+          <rect x="14" y="28" width="36" height="26" rx="5" fill="none" stroke="currentColor" strokeWidth="3.2" />
+          <circle cx="32" cy="39" r="2.6" fill="currentColor" />
+          <path d="M32 42v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+        </svg>
+        <p className="lockeb">لوحة الأمين</p>
+        <h3 className="locktitle">{title}</h3>
+        <svg className="lockwave" viewBox="0 0 220 8" aria-hidden="true" focusable="false">
+          <path d="M2 5c30-4 58 4 88 1s62-5 128-2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+        <p className="lockhint">{hint || 'اكتب كلمة السر لفتح الصفحة. 5 محاولات غلط تقفل 15 دقيقة.'}</p>
+        <label className="lockfield">
+          <span className="lockfield-lbl">{label || 'كلمة السر'}</span>
+          <input
+            type="password"
+            dir="ltr"
+            autoComplete="off"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            placeholder="••••••"
+            aria-label={label || 'كلمة السر'}
+          />
+        </label>
+        {msg && <p className="lockerr" role="alert">{msg}</p>}
+        <button type="submit" className="lockbtn" disabled={busy}>{busy ? '...' : btn}</button>
       </form>
     </div>
   )

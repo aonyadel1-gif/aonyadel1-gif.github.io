@@ -11,7 +11,6 @@ import { makeZip } from '../../lib/zip.js'
 import { cairoDay } from '../../lib/follow.js'
 import { useSettings } from './tabs3.jsx'
 import { computeBoard, saveBoard } from '../../lib/board.js'
-import { readTrips, countSignups, TRIP_COUNT_KEY } from '../../lib/trips.js'
 import { cacheFlag } from '../../lib/features.js'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -119,24 +118,6 @@ export function NumbersTab({ go }) {
     setBusy('')
   }
 
-  // أعداد المسجلين في الرحلات: الأعضاء مش عندهم صلاحية يقرأوا الردود، فبنحسبها هنا
-  async function refreshTrips() {
-    setBusy('trips')
-    setMsg('')
-    try {
-      const cfg = readTrips(S)
-      const out = {}
-      for (const id of Object.keys(cfg)) out[id] = await countSignups(id)
-      const val = JSON.stringify(out)
-      await save([{ key: TRIP_COUNT_KEY, value: val }])
-      cacheFlag(TRIP_COUNT_KEY, val)
-      setMsg('اتحدّثت أعداد الرحلات ✓')
-    } catch (e) {
-      setMsg(e.message || 'تعذر التحديث')
-    }
-    setBusy('')
-  }
-
   async function allCerts() {
     setBusy('certs')
     setMsg('')
@@ -224,10 +205,9 @@ export function NumbersTab({ go }) {
 
       <section className="card stack gap8" style={{ padding: 12 }}>
         <b>🔄 تحديث اللي بيظهر للأعضاء</b>
-        <p className="small muted" style={{ margin: 0 }}>ترتيب الشهر وأعداد الرحلات بيتحسبوا هنا وبيتحفظوا في إعدادات الموقع، عشان كل الأعضاء يشوفوهم.</p>
+        <p className="small muted" style={{ margin: 0 }}>ترتيب الشهر بيتحسب هنا وبيتحفظ في إعدادات الموقع، عشان كل الأعضاء يشوفوه.</p>
         <div className="row gap8" style={{ flexWrap: 'wrap' }}>
           <Btn kind="p" disabled={busy === 'board'} onClick={refreshBoard}>{busy === 'board' ? '...' : 'حدّث ترتيب الشهر'}</Btn>
-          <Btn disabled={busy === 'trips'} onClick={refreshTrips}>{busy === 'trips' ? '...' : 'حدّث أعداد الرحلات'}</Btn>
         </div>
       </section>
 

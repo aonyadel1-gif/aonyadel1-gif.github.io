@@ -21,8 +21,6 @@ import { StoriesFeedTab } from './storiesFeed.jsx'
 import { GalleryTab } from './gallery.jsx'
 import { AssignTab } from './assign.jsx'
 import { NumbersTab } from './numbers.jsx'
-import { TripsTab } from './trips.jsx'
-import { AlbumsTab } from './albums.jsx'
 import { FeaturesTab } from './features.jsx'
 
 const withM = (C) => (p) => (
@@ -76,6 +74,4 @@ export const ADMIN_TABS = {
   feat: FeaturesTab,
   asg: withM(AssignTab),
   num: withM(NumbersTab),
-  trp: TripsTab,
-  alb: AlbumsTab,
 }

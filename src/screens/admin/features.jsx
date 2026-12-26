@@ -3,121 +3,6 @@
 import { useState } from 'react'
 import { useSettings } from './tabs3.jsx'
 import { FT, FT_META, isOn, cacheFlag } from '../../lib/features.js'
-import { makePin, savePin, clearPin, readPin, pinTabs, PIN_KEY, PIN_TABS_KEY, PIN_LEN, DEFAULT_PIN_TABS } from '../../lib/pin.js'
-
-// التبويبات اللي ينفع تتقفل بالرقم السري (الاسم زي ما هو في اللوحة)
-const LOCKABLE = [
-  ['fu', 'الافتقاد'],
-  ['fn', 'غرامات الخدام'],
-  ['pm', 'صلاحيات الخدام'],
-  ['stf', 'الأمناء'],
-  ['asg', 'تعيين الافتقاد'],
-  ['num', 'لوحة الأرقام'],
-  ['tsk', 'تسليم تاسكات'],
-  ['tk', 'تاسكات الخدام'],
-  ['set', 'التحكم في الموقع'],
-]
-
-function PinCard({ S, save, put }) {
-  const has = readPin(S)
-  const on = isOn(S, FT.pin)
-  const [p1, setP1] = useState('')
-  const [p2, setP2] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
-  const tabs = pinTabs(S)
-
-  async function setIt() {
-    if (p1.length < 4) return setMsg('الرقم ٤ أرقام على الأقل')
-    if (p1 !== p2) return setMsg('الرقمين مش زي بعض')
-    setBusy(true)
-    setMsg('')
-    try {
-      const val = await makePin(p1)
-      await savePin(val)
-      cacheFlag(PIN_KEY, val)
-      if (!on) await put(FT.pin, '1')
-      setP1('')
-      setP2('')
-      setMsg('اتحفظ الرقم ✓')
-    } catch (e) {
-      setMsg(e.message || 'تعذر الحفظ')
-    }
-    setBusy(false)
-  }
-
-  async function off() {
-    setBusy(true)
-    setMsg('')
-    try {
-      await clearPin()
-      cacheFlag(PIN_KEY, '')
-      setMsg('اتلغى الرقم ✓')
-    } catch (e) {
-      setMsg(e.message || 'تعذر الإلغاء')
-    }
-    setBusy(false)
-  }
-
-  async function toggleTab(id) {
-    const next = tabs.includes(id) ? tabs.filter((x) => x !== id) : [...tabs, id]
-    const val = next.length ? next.join(',') : DEFAULT_PIN_TABS.join(',')
-    await put(PIN_TABS_KEY, val)
-  }
-
-  return (
-    <section className="ft-card">
-      <div className="ft-card-top">
-        <span className="ft-em" aria-hidden="true">🔑</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <b className="ft-title">الرقم السري لصفحات الأمين</b>
-          <p className="ft-desc">قفل إضافي على الصفحات الخاصة. بيتفتح مرة في الزيارة، وبيرجع يقفل لما تخرج من اللوحة.</p>
-        </div>
-        <Toggle on={on} label="تشغيل الرقم السري" onChange={(v) => put(FT.pin, v ? '1' : '0')} />
-      </div>
-      {on && (
-        <div className="ft-body">
-          <p className="ft-hint">{has ? `رقم مسجّل (${has.len || PIN_LEN} أرقام). تقدر تغيّره أو تلغيه.` : 'لسه مفيش رقم. حدد واحد عشان القفل يشتغل.'}</p>
-          <input
-            className="input ft-set-in"
-            type="password"
-            inputMode="numeric"
-            autoComplete="new-password"
-            maxLength={8}
-            placeholder="الرقم السري"
-            aria-label="الرقم السري الجديد"
-            value={p1}
-            onChange={(e) => setP1(e.target.value.replace(/[^0-9]/g, ''))}
-          />
-          <input
-            className="input ft-set-in"
-            type="password"
-            inputMode="numeric"
-            autoComplete="new-password"
-            maxLength={8}
-            placeholder="تأكيد الرقم"
-            aria-label="تأكيد الرقم السري"
-            value={p2}
-            onChange={(e) => setP2(e.target.value.replace(/[^0-9]/g, ''))}
-          />
-          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-p btn-sm" disabled={busy || p1.length < 4} onClick={setIt}>{has ? 'تغيير الرقم' : 'حفظ الرقم'}</button>
-            {has && <button type="button" className="btn btn-soft btn-sm" disabled={busy} onClick={off}>الغِ الرقم</button>}
-          </div>
-          <p className="ft-hint">الصفحات المقفولة:</p>
-          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-            {LOCKABLE.map(([id, label]) => (
-              <button key={id} type="button" className={'chip' + (tabs.includes(id) ? ' on' : '')} aria-pressed={tabs.includes(id)} onClick={() => toggleTab(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {msg && <p className="ft-hint" role="status" style={{ color: msg.includes('✓') ? 'var(--gold-text)' : 'var(--danger)' }}>{msg}</p>}
-        </div>
-      )}
-    </section>
-  )
-}
 
 export function Toggle({ on, onChange, label }) {
   return (
@@ -247,20 +132,6 @@ export function FeaturesTab({ go }) {
               </div>
             )}
 
-            {on && key === FT.trips && (
-              <div className="ft-body">
-                <p className="ft-hint">الرحلات بتتبني على النماذج: اعمل نموذج، وبعدين فعّله كرحلة وحدد الأماكن.</p>
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('trp')}>رحلات الخلوة</button>
-              </div>
-            )}
-
-            {on && key === FT.album && (
-              <div className="ft-body">
-                <p className="ft-hint">الصور بتتصغّر على الجهاز قبل الرفع (1400 بكسل، جودة 0.8) عشان المساحة.</p>
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('alb')}>ألبومات الفعاليات</button>
-              </div>
-            )}
-
             {on && key === FT.cert && (
               <div className="ft-body">
                 <p className="ft-hint">كل عضو يقدر يحمّل شهادته من «أدواتي» في الرئيسية، والأمين يقدر ينزّل الكل من لوحة الأرقام.</p>
@@ -282,8 +153,6 @@ export function FeaturesTab({ go }) {
           </section>
         )
       })}
-
-      <PinCard S={S} save={save} put={put} />
 
       {msg && (
         <p className="small" role="status" style={{ margin: 0, color: msg.includes('✓') ? 'var(--gold-text)' : 'var(--danger)' }}>
