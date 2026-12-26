@@ -20,6 +20,21 @@ const ENTER_MSG = {
   no_session: 'أغلق التطبيق وافتحه من جديد',
 }
 
+// سبب رفض تسجيل الخدام كما رجع من السيرفر: كود + رسالة، وكلام قصير للمستخدم
+function whyServant(er) {
+  const code = String((er && (er.code || er.status || er.statusCode)) || '')
+  const m = String((er && (er.message || er.error_description || er.details || er.hint)) || er || '')
+  const all = `${code} ${m}`.trim()
+  // رسالة عربية جاهزة من قاعدة البيانات (تريجر أو دالة) — تتعرض زي ما هي
+  if (/[\u0600-\u06FF]/.test(m)) return { msg: m, raw: all }
+  if (/already registered|user already|email_exists|duplicate key|23505/i.test(all)) return { msg: 'البريد أو الرقم مسجل بالفعل. جرّب «دخول الخدام» بنفس البريد، أو كلم أمين الأسرة.', raw: all }
+  if (/weak|password should be|at least 6|pwned|compromis/i.test(all)) return { msg: 'كلمة السر ضعيفة: استخدم 8 أحرف أو أرقام على الأقل، ومش كلمة مستخدمة قبل كده.', raw: all }
+  if (/rate|too many|over_email|for security purposes/i.test(all)) return { msg: 'محاولات كثيرة في وقت قصير. استنى دقيقة وحاول تاني.', raw: all }
+  if (/network|fetch|timeout/i.test(all)) return { msg: 'النت فصل والطلب مش اتأكد. جرّب تاني لما النت يرجع.', raw: all }
+  if (/row-level|policy|permission|42501/i.test(all)) return { msg: 'السيرفر رفض العملية (صلاحيات). كلم أمين الأسرة.', raw: all }
+  return { msg: 'السيرفر رفض التسجيل. السبب مكتوب تحت.', raw: all || 'unknown' }
+}
+
 function Shell({ children, onBack }) {
   return (
     <div className="shell">
@@ -67,6 +82,7 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
   const [f, setF] = useState({ name: '', phone: '', email: (() => { try { return localStorage.getItem('ava_servant_email') || '' } catch { return '' } })(), password: '', password2: '', code: initialCode })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [raw, setRaw] = useState('')
   const [done, setDone] = useState(false) // false | 'review' | 'activate'
   const EMAIL_KEY = 'ava_servant_email'
   const savedEmail = (() => { try { return localStorage.getItem(EMAIL_KEY) || '' } catch { return '' } })()
@@ -104,6 +120,7 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
     if (f.password !== f.password2) return setMsg('كلمتا السر غير متطابقتين')
     setBusy(true)
     setMsg('')
+    setRaw('')
     try {
       // الطلب أولاً (مع كود الخدام، والتحقق في السيرفر)، ثم إنشاء الحساب
       const { data: r, error: re } = await supabase.rpc('servant_request', { p_name: f.name.trim(), p_phone: f.phone, p_email: f.email.trim(), p_code: f.code.trim() })
@@ -112,11 +129,19 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
       if (r === 'locked') return setMsg('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.')
       if (r === 'closed') return setMsg('التسجيل للخدام غير مفتوح الآن. تواصل مع الأمين.')
       if (r === 'already_staff') return setMsg('هذا البريد أمين بالفعل. استخدم دخول الخدام.')
-      if (r !== 'ok' && r !== 'exists') return setMsg('تعذر إرسال الطلب، راجع بياناتك وحاول مرة أخرى')
+      if (r !== 'ok' && r !== 'exists') {
+        console.error('[servant-request] unexpected', r)
+        setRaw('rpc: ' + String(r || ''))
+        return setMsg('السيرفر رفض الطلب. السبب مكتوب تحت.')
+      }
       const { error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.password })
       if (error) {
         const m = error.message || ''
-        if (/registered|exists/i.test(m)) return setMsg('هذا البريد مسجل من قبل. استخدم «دخول الخدام» بنفس البريد وكلمة السر.')
+        console.error('[servant-signup]', error.code || error.status || '', m)
+        if (/registered|exists/i.test(m)) {
+          setRaw(`${error.code || ''} ${m}`.trim())
+          return setMsg('هذا البريد مسجل من قبل. استخدم «دخول الخدام» بنفس البريد وكلمة السر.')
+        }
         // السيرفر بيعمل الحساب الأول وبعدين بيبعت إيميل التأكيد. لو الإيميل فشل، الحساب موجود بس محتاج تفعيل
         if (/confirmation email|error sending|smtp/i.test(m)) { remember(f.email); return setDone('activate') }
         throw error
@@ -125,12 +150,10 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
       remember(f.email)
       setDone('review')
     } catch (er) {
-      const m = er?.message || ''
-      setMsg(/registered|exists/i.test(m)
-        ? 'هذا البريد مسجل من قبل. استخدم «دخول الخدام» بنفس البريد وكلمة السر.'
-        : /network|fetch|timeout/i.test(m)
-          ? 'النت فصل والطلب مش اتأكد. جرّب تاني لما النت يرجع.'
-          : 'تعذر التسجيل، حاول مرة أخرى. لو المشكلة كررت، كلم أمين الأسرة.')
+      const w = whyServant(er)
+      console.error('[servant-register]', er?.code || er?.status || '', er?.message || er)
+      setRaw(w.raw)
+      setMsg(w.msg)
     } finally {
       setBusy(false)
     }
@@ -173,6 +196,7 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
           <input className="input" id="sv-password" name="password" type="password" dir="ltr" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} placeholder="كلمة السر" aria-label="كلمة السر" />
           {tab === 'reg' && <input className="input" id="sv-password2" name="password-confirm" type="password" dir="ltr" autoComplete="new-password" value={f.password2 || ''} onChange={set('password2')} placeholder="أعد كتابة كلمة السر" aria-label="أعد كتابة كلمة السر" />}
           {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
+          {raw && <p className="hint muted" dir="ltr" style={{ margin: '6px 0 0', fontSize: 11, opacity: 0.8, wordBreak: 'break-word', textAlign: 'left' }}>{raw}</p>}
           <button className="btn btn-p" type="submit" disabled={busy}>{tab === 'login' ? 'دخول' : 'إرسال الطلب'}</button>
           <button className="btn btn-ghost" type="button" onClick={onBack}>رجوع</button>
         </form>
