@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase.js'
 import { useStore } from '../../lib/store.jsx'
 import { FT, isOn } from '../../lib/features.js'
 import { monthAtt } from '../../lib/servantScore.js'
+import { weekReportText, waShareLink } from '../../lib/weekReport.js'
 import { scoreItems, loadScoreData, readItems, readManual, monthOf } from '../../lib/scoreItems.js'
 import { makeMonthReport } from '../../lib/monthReport.js'
 import { shareImage } from '../../lib/shareImage.js'
@@ -269,6 +270,14 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
     [mine, last, from],
   )
 
+  // تقرير الأسبوع جاهز للواتساب: حضور، افتقاد، محتاجين، وأعياد ميلاد
+  function sendWeek() {
+    const text = weekReportText({ members, notes, st, ad })
+    const url = waShareLink(text)
+    const w = window.open(url, '_blank')
+    if (!w) window.location.href = url
+  }
+
   // تقرير الشهر كصورة (للأمين): حضور الشهر + الافتقاد + أشطر الخدامين
   async function makeReport() {
     if (repMsg) return
@@ -344,6 +353,7 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
           {amin && <button type="button" className="fu-link lime" onClick={() => setOpenAsg(true)}>🤝 عيّن مخدومين</button>}
           {isOn(S, FT.print) && <button type="button" className="fu-link" onClick={() => setPrinting(true)}>🖨️ اطبع الورقة</button>}
           {amin && isOn(S, FT.report) && <button type="button" className="fu-link" onClick={makeReport}>{repMsg || '📸 تقرير الشهر'}</button>}
+          {amin && isOn(S, FT.wrep) && <button type="button" className="fu-link" onClick={sendWeek}>📤 تقرير الأسبوع واتساب</button>}
           {!!miss3.length && <span className="fu-stamp no">🚪 غايبين {missN} مرات: {miss3.length}</span>}
         </div>
 

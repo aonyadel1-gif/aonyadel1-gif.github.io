@@ -22,6 +22,7 @@ import { GalleryTab } from './gallery.jsx'
 import { NumbersTab } from './numbers.jsx'
 import { FeaturesTab } from './features.jsx'
 import { ServantBoard } from './servantBoard.jsx'
+import { FamilyMapTab } from './familyMap.jsx'
 
 const withM = (C) => (p) => (
   <MembersProvider>
@@ -74,4 +75,5 @@ export const ADMIN_TABS = {
   feat: FeaturesTab,
   num: withM(NumbersTab),
   top: ServantBoard,
+  map: withM(FamilyMapTab),
 }

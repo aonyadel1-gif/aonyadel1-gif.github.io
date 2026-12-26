@@ -116,3 +116,63 @@
 .sb-man { display: grid; gap: 4px; padding: 8px 0 0; border-top: 1px dashed rgba(27, 26, 19, 0.18); }
 .sb-man-row { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; font-size: 13px; }
 .sb-man-row input { text-align: center; }
+
+/* ---------- خريطة الأسرة ---------- */
+.mp-map {
+  position: relative;
+  padding: 16px 14px 12px;
+  background: var(--c-paper2, var(--surface));
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 16px 22px 16px 24px / 22px 16px 24px 16px;
+  box-shadow: 4px 5px 0 var(--c-shadow, rgba(0, 0, 0, 0.22));
+}
+.mp-map-tape { position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(1.5deg); width: 100px; height: 24px; background: rgba(201, 242, 77, 0.6); border-inline: 1px solid rgba(27, 26, 19, 0.16); }
+.mp-tiles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mp-tile {
+  flex: 1 1 46%;
+  min-width: 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 12px 14px 12px 16px / 14px 12px 16px 12px;
+  background: var(--c-paper, var(--surface2, var(--surface)));
+  box-shadow: 2px 2px 0 var(--c-shadow, rgba(0, 0, 0, 0.2));
+  cursor: pointer;
+}
+.mp-tile b { font-size: 14px; }
+.mp-tile span { font-size: 12px; color: var(--muted); }
+.mp-tile.on { background: var(--c-lime, var(--gold)); }
+.mp-tile.on span { color: #1b1a13; }
+.mp-tile.sm { flex: 1 1 40%; min-width: 110px; padding: 8px 10px; }
+.mp-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.mp-row-n { font-size: 14px; }
+.mp-row-s { font-size: 12px; color: var(--muted); }
+
+/* ---------- وضع الاجتماع (بروجيكتور) ---------- */
+.mm-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: #14130d;
+  color: #f7f3ea;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+}
+.mm-top { position: absolute; top: 14px; inset-inline: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; }
+.mm-code { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.mm-code span { font-size: 15px; opacity: 0.8; }
+.mm-code b { font-size: 22vw; line-height: 1; letter-spacing: 0.08em; color: #c9f24d; font-weight: 800; }
+.mm-count { display: flex; align-items: baseline; gap: 10px; }
+.mm-count b { font-size: 12vw; line-height: 1; }
+.mm-count span { font-size: 16px; opacity: 0.85; }
+.mm-hint { font-size: 13px; opacity: 0.7; margin: 0; }

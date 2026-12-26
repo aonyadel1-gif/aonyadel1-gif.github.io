@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { supabase } from '../../lib/supabase.js'
 import { useMembers } from './members.jsx'
 import { Btn, Tag, Loading, waLink } from './kit.jsx'
 import { cairoToday, attStats, attBadges, useAttendance, memberRows } from '../../lib/attendance.js'
+import { useStore } from '../../lib/store.jsx'
+import { FT, isOn } from '../../lib/features.js'
+import '../../styles/family4.css'
 
 const KIND = { meeting: 'اجتماع', trip: 'رحلة', carnival: 'كرنفال', day: 'يوم أسرة', service: 'خدمة', other: 'فعالية' }
 const fd = (d) => new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
@@ -21,6 +25,42 @@ function QR({ ev, code }) {
   return src ? <img src={src} alt="QR الحضور" style={{ width: 220, height: 220, borderRadius: 12, background: '#fff', padding: 6 }} /> : null
 }
 
+
+// وضع الاجتماع: كود كبير للبروجيكتور + عدّاد حاضرين بيتحدث لوحده كل ١٠ ثواني
+function MeetingMode({ ev, code, onClose }) {
+  const [n, setN] = useState(0)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      const r = await supabase.from('attendance').select('member_id', { count: 'exact', head: true }).eq('event_id', ev.id).eq('status', 'present')
+      if (!alive) return
+      if (r.error) setErr(r.error.message)
+      else setN(r.count || 0)
+    }
+    load()
+    const iv = setInterval(() => { if (document.visibilityState === 'visible') load() }, 10000)
+    return () => { alive = false; clearInterval(iv) }
+  }, [ev.id])
+  return createPortal(
+    <div className="mm-wrap" role="dialog" aria-label="وضع الاجتماع">
+      <div className="mm-top">
+        <b>{ev.title}</b>
+        <button type="button" className="btn btn-soft btn-sm" onClick={onClose}>اقفل</button>
+      </div>
+      <div className="mm-code">
+        <span className="small">كود الحضور — اكتبه في التطبيق</span>
+        <b dir="ltr">{code || '—'}</b>
+      </div>
+      <div className="mm-count">
+        <b>{n}</b>
+        <span>حاضر دلوقتي</span>
+      </div>
+      <p className="mm-hint">{err || 'العدّاد بيتحدث لوحده كل ١٠ ثواني'}</p>
+    </div>,
+    document.querySelector('.shell') || document.body,
+  )
+}
 
 function wrapT(ctx, text, maxW) {
   const words = text.split(' ')
@@ -60,6 +100,8 @@ async function posterBlob(ev, code, needCode) {
 }
 
 function EventPane({ ev, c, att, reload, all }) {
+  const { S } = useStore()
+  const [meet, setMeet] = useState(false)
   const [mins, setMins] = useState(30)
   const [needCode, setNeedCode] = useState(true)
   const [tab, setTab] = useState('abs')
@@ -134,6 +176,7 @@ function EventPane({ ev, c, att, reload, all }) {
                 <div dir="ltr" style={{ fontSize: 44, fontWeight: 800, letterSpacing: 8 }}>{c.code}</div>
               </div>
             )}
+            {isOn(S, FT.meet) && <Btn onClick={() => setMeet(true)}>🎥 وضع الاجتماع (كود كبير للبروجيكتور)</Btn>}
             <Btn kind="p" disabled={busy} onClick={() => setWin(false)}>قفل التسجيل</Btn>
           </div>
         ) : (
@@ -151,6 +194,7 @@ function EventPane({ ev, c, att, reload, all }) {
         <Btn onClick={savePoster}>🖼️ حفظ صورة QR للاجتماع (للطباعة أو العرض)</Btn>
         {pv && <div className="stack gap8" style={{ alignItems: 'center' }}><img src={pv} alt="بوستر QR" style={{ width: '100%', maxWidth: 320, borderRadius: 12 }} /><Btn onClick={() => { const w = window.open(pv); w && setTimeout(() => w.print(), 400) }}>🖨️ طباعة</Btn></div>}
         {!!c && <div className="row between small"><b>حضر {pres.length} من {all.length}{exc.length ? ` (${exc.length} بعذر)` : ''}</b><b>{rate}%</b></div>}
+        {meet && <MeetingMode ev={ev} code={c?.code} onClose={() => setMeet(false)} />}
       </div>
       {!!c && (
         <>

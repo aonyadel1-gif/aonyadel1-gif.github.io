@@ -90,7 +90,7 @@ const blobOf = (c) =>
   })
 
 /* ---------- 1. كارت العضوية ---------- */
-export async function memberCardBlob({ name = '', sub = '', photo = null, qr = '', family = 'أسرة آڤا مينا', badge = '' } = {}) {
+export async function memberCardBlob({ name = '', sub = '', photo = null, qr = '', family = 'أسرة آڤا مينا', badge = '', streak = 0 } = {}) {
   await fonts()
   const W = 1080
   const H = 680
@@ -182,6 +182,23 @@ export async function memberCardBlob({ name = '', sub = '', photo = null, qr = '
     x.font = '700 26px "IBM Plex Sans Arabic", sans-serif'
     x.textAlign = 'center'
     x.fillText(badge, 125, 10)
+    x.restore()
+  }
+
+  // ستيكر السلسلة: كام مرة ورا بعض حضر
+  if (Number(streak) >= 2) {
+    x.save()
+    x.translate(px + 272, py + ps + 62)
+    x.rotate(0.05)
+    x.fillStyle = '#f3ded8'
+    x.fillRect(0, -26, 250, 52)
+    x.strokeStyle = INK
+    x.lineWidth = 4
+    x.strokeRect(0, -26, 250, 52)
+    x.fillStyle = INK
+    x.font = '700 26px "IBM Plex Sans Arabic", sans-serif'
+    x.textAlign = 'center'
+    x.fillText(`🔥 ${streak} مرات ورا بعض`, 125, 10)
     x.restore()
   }
 
