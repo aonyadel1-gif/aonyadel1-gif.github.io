@@ -1,6 +1,6 @@
 // أدواتي: كارت العضوية، صورة اليوم، الخلوة والرحلات، شهادة الحضور، وألبوم الفعاليات.
 // كلها بتظهر حسب مفاتيح لوحة الأمين، وبتفتح في شيت ورق من تحت.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
@@ -9,8 +9,6 @@ import { useVerseOfDay } from '../lib/verses.js'
 import { attStats } from '../lib/attendance.js'
 import { FT, isOn } from '../lib/features.js'
 import { memberCardBlob, dailyCardBlob, attCertBlob } from '../lib/cards.js'
-import { readTrips, readCounts } from '../lib/trips.js'
-import { pubUrl } from '../screens/admin/kit.jsx'
 
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob)
@@ -214,97 +212,6 @@ function CertSheet({ me, onClose, onNotify }) {
   )
 }
 
-/* ---------- الخلوة والرحلات ---------- */
-const TRIP_KIND = { khulwa: '⛪ خلوة', trip: '🚌 رحلة', other: '🎪 فعالية' }
-
-function TripsSheet({ S, onClose, onOpen }) {
-  const [forms, setForms] = useState(null)
-  const cfg = readTrips(S)
-  const counts = readCounts(S)
-  useEffect(() => {
-    if (!isConfigured) return
-    supabase
-      .from('forms')
-      .select('id,title,description,show_on_site,active')
-      .eq('active', true)
-      .then((r) => setForms((r.data || []).filter((f) => f.show_on_site === true)), () => setForms([]))
-  }, [])
-  const list = (forms || []).filter((f) => cfg[f.id])
-  return (
-    <Sheet title="الخلوة والرحلات" onClose={onClose}>
-      {forms === null && <p className="small muted">بيحمّل…</p>}
-      {forms && !list.length && <p className="small muted">مفيش رحلات مفتوحة للتسجيل دلوقتي.</p>}
-      {list.map((f) => {
-        const meta = cfg[f.id] || {}
-        const n = Number(counts[f.id])
-        const places = Number(meta.places) || 0
-        const left = Number.isFinite(n) ? Math.max(0, places - n) : null
-        const full = left !== null && left <= 0
-        return (
-          <article key={f.id} className="trip-card">
-            <div className="row between" style={{ alignItems: 'center' }}>
-              <b>{TRIP_KIND[meta.kind] || '🏕️'} {f.title}</b>
-              {left !== null && <span className={'tag ' + (full ? '' : 'ok')}>{full ? 'الأماكن كملت' : `باقي ${left} مكان`}</span>}
-            </div>
-            {f.description && <p className="small muted" style={{ margin: '6px 0 0' }}>{String(f.description).slice(0, 160)}</p>}
-            <button type="button" className="btn btn-p btn-sm" style={{ marginTop: 8 }} disabled={full} onClick={() => onOpen && onOpen('forms')}>
-              {full ? 'الأماكن كملت' : 'سجّل من هنا'}
-            </button>
-          </article>
-        )
-      })}
-      <p className="small muted" style={{ marginTop: 10 }}>التسجيل بيتم بنفس نموذج الأسرة، والأماكن بتتحدّث لما الأمين يفتح صفحة الرحلات.</p>
-    </Sheet>
-  )
-}
-
-/* ---------- ألبومات الفعاليات ---------- */
-function AlbumsSheet({ onClose }) {
-  const [rows, setRows] = useState(null)
-  const [zoom, setZoom] = useState('')
-  useEffect(() => {
-    if (!isConfigured) return
-    supabase
-      .from('gallery_photos')
-      .select('id,image_path,caption,created_at')
-      .order('created_at', { ascending: false })
-      .limit(400)
-      .then((r) => setRows(r.error ? [] : r.data || []), () => setRows([]))
-  }, [])
-  const groups = useMemo(() => {
-    const g = {}
-    ;(rows || []).forEach((r) => {
-      const k = (r.caption || 'صور الأسرة').trim() || 'صور الأسرة'
-      ;(g[k] = g[k] || []).push(r)
-    })
-    return Object.entries(g)
-  }, [rows])
-
-  return (
-    <Sheet title="ألبوم الفعاليات" onClose={onClose}>
-      {rows === null && <p className="small muted">بيحمّل…</p>}
-      {rows && !groups.length && <p className="small muted">مفيش صور لسه.</p>}
-      {groups.map(([g, list]) => (
-        <section key={g} style={{ marginBottom: 14 }}>
-          <b className="small">🖼️ {g} · {list.length}</b>
-          <div className="alb-grid">
-            {list.map((r) => (
-              <button key={r.id} type="button" className="alb-cell" onClick={() => setZoom(pubUrl(r.image_path))} aria-label="تكبير الصورة">
-                <img src={pubUrl(r.image_path)} alt="" loading="lazy" />
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-      {zoom && (
-        <div className="alb-zoom" role="dialog" aria-label="صورة" onClick={() => setZoom('')}>
-          <img src={zoom} alt="" />
-        </div>
-      )}
-    </Sheet>
-  )
-}
-
 /* ---------- الشريط ---------- */
 export default function MyTools({ onOpen, onNotify }) {
   const { t, S } = useStore()
@@ -314,7 +221,7 @@ export default function MyTools({ onOpen, onNotify }) {
   const [sheet, setSheet] = useState(() => {
     try {
       const v = new URLSearchParams(location.search).get('sheet') || ''
-      return ['card', 'daily', 'trips', 'cert', 'albums'].includes(v) ? v : ''
+      return ['card', 'daily', 'cert'].includes(v) ? v : ''
     } catch {
       return ''
     }
@@ -324,9 +231,7 @@ export default function MyTools({ onOpen, onNotify }) {
   const tiles = []
   if (isOn(S, FT.card) && me) tiles.push(['card', '🪪', 'كارت العضوية'])
   if (isOn(S, FT.daily)) tiles.push(['daily', '📤', 'صورة اليوم'])
-  if (isOn(S, FT.trips)) tiles.push(['trips', '🏕️', 'الخلوة والرحلات'])
   if (isOn(S, FT.cert) && me) tiles.push(['cert', '🏅', 'شهادة الحضور'])
-  if (isOn(S, FT.album)) tiles.push(['albums', '🖼️', 'ألبوم الفعاليات'])
   if (!tiles.length) return null
 
   return (
@@ -342,9 +247,7 @@ export default function MyTools({ onOpen, onNotify }) {
       </div>
       {sheet === 'card' && <CardSheet me={me} photo={photo} onClose={close} onNotify={onNotify} />}
       {sheet === 'daily' && <DailySheet verse={verse} onClose={close} onNotify={onNotify} />}
-      {sheet === 'trips' && <TripsSheet S={S} onClose={close} onOpen={onOpen} />}
       {sheet === 'cert' && <CertSheet me={me} onClose={close} onNotify={onNotify} />}
-      {sheet === 'albums' && <AlbumsSheet onClose={close} />}
     </section>
   )
 }
