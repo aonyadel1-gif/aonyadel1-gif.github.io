@@ -42,6 +42,12 @@ const G = {
       <circle cx="18.2" cy="12" r="1.7" fill="currentColor" stroke="none" />
     </>
   ),
+  check: (
+    <>
+      <circle cx="12" cy="12" r="8.8" />
+      <path d="M7.9 12.4l2.9 2.9 5.3-6.1" />
+    </>
+  ),
   sparkle: (
     <>
       <path d="M11.2 3.6l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6L4.7 10.1l4.6-1.9z" />
