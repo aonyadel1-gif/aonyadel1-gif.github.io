@@ -19,6 +19,11 @@ import { PushCfgTab } from './pushcfg.jsx'
 import { BroadcastTab } from './broadcast.jsx'
 import { StoriesFeedTab } from './storiesFeed.jsx'
 import { GalleryTab } from './gallery.jsx'
+import { AssignTab } from './assign.jsx'
+import { NumbersTab } from './numbers.jsx'
+import { TripsTab } from './trips.jsx'
+import { AlbumsTab } from './albums.jsx'
+import { FeaturesTab } from './features.jsx'
 
 const withM = (C) => (p) => (
   <MembersProvider>
@@ -68,4 +73,9 @@ export const ADMIN_TABS = {
   tk: TaskAdminTab,
   tsk: TaskSubmitTab,
   cert: withM(CertA4Tab),
+  feat: FeaturesTab,
+  asg: withM(AssignTab),
+  num: withM(NumbersTab),
+  trp: TripsTab,
+  alb: AlbumsTab,
 }
