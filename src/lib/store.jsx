@@ -6,6 +6,7 @@ import { makeT } from './i18n.js'
 import { setLang as applyAutoTranslate, retranslate } from './autoTranslate.js'
 import { loadExtraDict } from './i18n.js'
 import { loadSettings } from './settings.js'
+import { applySeason, isSeasonOff, setSeasonOff as persistSeasonOff } from './season.js'
 
 const StoreContext = createContext(null)
 
@@ -56,6 +57,8 @@ export function StoreProvider({ children }) {
   const [demoMember, setDemoMember] = useState(false)
   const [ready, setReady] = useState(!isConfigured)
   const [S, setS] = useState({})
+  const [season, setSeason] = useState('normal')
+  const [seasonOff, setOffState] = useState(() => isSeasonOff())
 
   const t = useMemo(() => makeT(lang), [lang])
 
@@ -81,6 +84,17 @@ export function StoreProvider({ children }) {
     applyAutoTranslate(lang)
     if (lang === 'en') loadExtraDict().then(() => { retranslate(); setDictTick((x) => x + 1) })
   }, [lang, theme])
+
+  // الموسم: اختيار الأمين بيغلب، وإيقاف العضو بيرجّعه عادي — بيتطبّق على <html> والـCSS بيتصرف
+  useEffect(() => {
+    const dark = theme === 'dark' || theme === 'collage-night'
+    setSeason(applySeason(S, { off: seasonOff, dark }))
+  }, [S, theme, seasonOff])
+
+  const setSeasonOff = useCallback((off) => {
+    persistSeasonOff(off)
+    setOffState(off)
+  }, [])
 
   // آخر دور اتأكدنا منه لنفس الحساب (بيتقرا من الجهاز): عشان الأمين ما ينزلش لعضو كل مرة الصفحة ترجع للشاشة
   const cachedRole = (uid) => { try { const c = JSON.parse(localStorage.getItem('ava.role.v1') || 'null'); return c && c.uid === uid ? c.role : null } catch { return null } }
@@ -156,6 +170,9 @@ export function StoreProvider({ children }) {
       setLang,
       theme,
       setTheme,
+      season,
+      seasonOff,
+      setSeasonOff,
       session,
       role,
       isMember: role === 'member' || role === 'admin',
@@ -166,7 +183,7 @@ export function StoreProvider({ children }) {
       ready,
       isConfigured,
     }),
-    [t, lang, S, setLang, theme, setTheme, session, role, demoMember, signOut, ready],
+    [t, lang, S, setLang, theme, setTheme, season, seasonOff, setSeasonOff, session, role, demoMember, signOut, ready],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

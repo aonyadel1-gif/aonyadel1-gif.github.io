@@ -185,8 +185,9 @@
   gap: 12px;
   margin-top: 10px;
   padding: 12px 14px;
-  background: #fdf6e3;
-  border: 1px solid #e6d9b8;
+  background: var(--gold-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 4px 14px 6px 12px;
   box-shadow: 2px 3px 0 rgba(0, 0, 0, .07);
   transform: rotate(-.35deg);
