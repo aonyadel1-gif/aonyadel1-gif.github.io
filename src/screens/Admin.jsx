@@ -7,6 +7,9 @@ import { supabase, isConfigured } from '../lib/supabase.js'
 import { ADMIN_TABS } from './admin/index.jsx'
 import { PermsTab } from './admin/perms.jsx'
 import { PagePasswords, PageGate } from './admin/pagepw.jsx'
+import PinPad from '../components/PinPad.jsx'
+import { readPin, pinTabs, verifyPin } from '../lib/pin.js'
+import { FT, isOn } from '../lib/features.js'
 
 // نفس أقسام admin.html الحالية (22 قسم)
 const SECTIONS = [
@@ -231,7 +234,11 @@ const PwPage = () => <PagePasswords tabs={TABS.filter((x) => x[0] !== 'pw').map(
 
 let lastTab = null // آخر تبويب اتفتح في اللوحة: بيفضل محفوظ لو الشاشة اتبنت من جديد
 export function AdminPanel({ onBack }) {
-  const { t } = useStore()
+  const { t, S } = useStore()
+  // قفل الرقم السري: بيتفتح مرة واحدة في الزيارة، وبيرجع يقفل لو خرج من اللوحة
+  const [pinOk, setPinOk] = useState(false)
+  const pin = readPin(S)
+  const guarded = (id) => !!pin && isOn(S, FT.pin) && !!id && pinTabs(S).includes(id) && !pinOk
   const [tab, setTab] = useState(() => {
     // التبويب المفتوح بيتحفظ في تاريخ المتصفح وفي الذاكرة، فلو الشاشة اتبنت تاني (تجديد الجلسة مثلاً) يفضل زي ما هو
     try { const h = (window.history.state || {}).adm; if (h) return h } catch { /* ignore */ }
@@ -315,7 +322,19 @@ export function AdminPanel({ onBack }) {
         </div>
       )}
       {hint && <div role="status" style={{ position: 'fixed', bottom: 96, left: '50%', transform: 'translateX(-50%)', background: '#10172e', color: '#fff', padding: '10px 16px', borderRadius: 14, fontSize: 14, zIndex: 60, boxShadow: '0 6px 24px #0006' }}>اضغط رجوع مرة تانية للخروج</div>}
-      {tab && (Comp ? (tab === 'pw' ? <Comp go={openTab} /> : <PageGate tab={tab}><Comp go={openTab} /></PageGate>) : (
+      {tab && Comp && guarded(tab) ? (
+        <PinPad
+          title="الرقم السري"
+          hint={`صفحة «${cur ? cur[2] : ''}» محمية. اكتب الرقم عشان تفتح.`}
+          len={Number(pin?.len) || 6}
+          onOk={async (v) => {
+            const ok = await verifyPin(pin, v)
+            if (ok) setPinOk(true)
+            return ok
+          }}
+          onCancel={() => { window.__avaBackBtn = true; window.history.back() }}
+        />
+      ) : tab && (Comp ? (tab === 'pw' ? <Comp go={openTab} /> : <PageGate tab={tab}><Comp go={openTab} /></PageGate>) : (
         <div className="card stack gap12" style={{ padding: 16 }}>
           <p className="small muted" style={{ margin: 0 }}>هذا القسم قيد النقل إلى التطبيق. يمكنك إدارته من اللوحة القديمة حالياً.</p>
           {url && <a className="btn btn-p btn-sm" href={url} target="_blank" rel="noopener noreferrer">افتح اللوحة القديمة</a>}
