@@ -1,0 +1,97 @@
+/* كارت «نشطين دلوقت» في تبويب الأعضاء — كحلي وإطار ذهبي، نفس هوية التطبيق */
+.livecard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 18px 18px 14px;
+  background: linear-gradient(160deg, #22345a 0%, #1c2b4a 45%, #16233c 100%);
+  box-shadow: 0 18px 40px -24px rgba(22, 28, 43, 0.85);
+  color: #fff;
+}
+.livecard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  pointer-events: none;
+  border: 1px solid rgba(214, 180, 110, 0.35);
+}
+.livecard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.livecard-lbl { font-size: 13px; letter-spacing: 0.1em; color: #e8c98a; font-weight: 700; }
+.livecard-upd {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: lcfade 0.6s var(--ease);
+}
+.livecard-upd i { width: 6px; height: 6px; border-radius: 50%; background: #d6b46e; display: inline-block; }
+@keyframes lcfade { from { opacity: 0.35 } to { opacity: 1 } }
+
+.livecard-pulse { position: relative; width: 10px; height: 10px; flex: none; }
+.livecard-pulse b { position: absolute; inset: 0; border-radius: 50%; background: #43c98d; animation: lcpulse 2.4s var(--ease) infinite; }
+.livecard-pulse b::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid rgba(67, 201, 141, 0.3); }
+@keyframes lcpulse {
+  0% { box-shadow: 0 0 0 0 rgba(67, 201, 141, 0.45) }
+  70% { box-shadow: 0 0 0 14px rgba(67, 201, 141, 0) }
+  100% { box-shadow: 0 0 0 0 rgba(67, 201, 141, 0) }
+}
+
+.livecard-big { display: flex; align-items: center; justify-content: flex-start; gap: 14px; margin: 12px 0 4px; }
+.livecard-big b { font-size: 56px; line-height: 0.85; font-weight: 700; color: #e8c98a; letter-spacing: -0.02em; }
+.livecard-big .t1 { font-size: 14px; font-weight: 600; color: #fff; }
+.livecard-big .t2 { font-size: 11.5px; color: rgba(255, 255, 255, 0.58); margin-top: 3px; }
+
+.livecard-rows { margin-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.livecard-r {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  transition: background 0.4s var(--ease);
+}
+.livecard-r:last-child { border-bottom: 0; }
+.livecard-r.isnew { background: linear-gradient(90deg, rgba(214, 180, 110, 0.1), rgba(214, 180, 110, 0)); margin: 0 -18px; padding: 11px 18px; }
+.livecard-ava {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 17px;
+  color: #f0dcb4;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 1.5px rgba(214, 180, 110, 0.55) inset;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+.livecard-nm { flex: 1; min-width: 0; }
+.livecard-nm b { font-weight: 600; font-size: 15px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.livecard-nm span { font-size: 11.5px; color: rgba(255, 255, 255, 0.55); }
+.livecard-badge { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #cdeee0; color: #1c5b41; white-space: nowrap; }
+.livecard-badge.away { background: rgba(246, 233, 207, 0.92); color: #7a4f10; font-weight: 600; }
+.livecard-more {
+  width: 100%;
+  height: 40px;
+  margin-top: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(214, 180, 110, 0.45);
+  color: #e8c98a;
+  font-weight: 600;
+  font-size: 13px;
+}
+.livecard-empty { margin: 16px 0 12px; }
+.livecard-empty b { font-size: 19px; font-weight: 700; display: block; }
+.livecard-empty span { font-size: 12px; color: rgba(255, 255, 255, 0.58); display: block; margin-top: 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .livecard-pulse b { animation: none; }
+  .livecard-r, .livecard-upd { transition: none; animation: none; }
+}
