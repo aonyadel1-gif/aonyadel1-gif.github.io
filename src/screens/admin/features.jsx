@@ -6,6 +6,7 @@ import { FT, FT_META, isOn, cacheFlag } from '../../lib/features.js'
 import { supabase } from '../../lib/supabase.js'
 import { media } from '../../lib/settings.js'
 import Recorder from '../../components/Recorder.jsx'
+import { SEASON_KEY, CUSTOM_KEY, allSeasons, customSeasons } from '../../lib/season.js'
 
 export function Toggle({ on, onChange, label }) {
   return (
@@ -204,6 +205,8 @@ export function FeaturesTab({ go }) {
               </div>
             )}
 
+            {on && key === FT.season && <SeasonAdmin S={S} put={put} />}
+
             {on && key === FT.vann && <VoiceAnnAdmin S={S} put={put} />}
 
             {on && key === FT.vnote && (
@@ -297,6 +300,80 @@ function VoiceAnnAdmin({ S, put }) {
       )}
       <Recorder maxSec={30} busy={busy} onSave={save} label={cur ? 'سجّل إعلان جديد بدل الحالي' : 'سجّل الإعلان'} />
       {err && <p className="small" style={{ color: 'var(--danger)', margin: '6px 0 0' }}>{err}</p>}
+    </div>
+  )
+}
+
+// الثيمات الموسمية: الأمين بيختار الموسم بنفسه، وكل الأعضاء بيشوفوه على طول.
+// ويقدر يضيف موسم جديد (اسم + إيموجي + لون) — بيتحفظ في site_settings، مفيش جدول جديد.
+function SeasonAdmin({ S, put }) {
+  const cur = String(S[SEASON_KEY] || 'normal')
+  const list = allSeasons(S)
+  const customs = customSeasons(S)
+  const [adding, setAdding] = useState(false)
+  const [name, setName] = useState('')
+  const [em, setEm] = useState('🌾')
+  const [color, setColor] = useState('#8a6d1f')
+  const [msg, setMsg] = useState('')
+
+  async function pick(id) {
+    setMsg('')
+    await put(SEASON_KEY, id)
+  }
+
+  async function addSeason() {
+    const n = name.trim()
+    if (!n) {
+      setMsg('اكتب اسم الموسم الأول')
+      return
+    }
+    const item = { id: 'c-' + Date.now().toString(36), name: n, em: (em || '🌾').trim(), color }
+    await put(CUSTOM_KEY, JSON.stringify(customs.concat([item])))
+    await put(SEASON_KEY, item.id)
+    setName('')
+    setAdding(false)
+    setMsg('')
+  }
+
+  async function delSeason(id) {
+    if (!window.confirm('تحذف الموسم ده؟')) return
+    await put(CUSTOM_KEY, JSON.stringify(customs.filter((x) => x.id !== id)))
+    if (cur === id) await put(SEASON_KEY, 'normal')
+  }
+
+  return (
+    <div className="ft-body">
+      <p className="ft-hint">اختار الموسم اللي الأسرة عايشة فيه دلوقتي. الشكل بيتغيّر لكل الأعضاء (ورق، ألوان، زينة) — الكلام وترتيب الصفحات زي ما هو.</p>
+      <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+        {list.map((x) => (
+          <span key={x.id} className="row gap8" style={{ alignItems: 'center' }}>
+            <button type="button" className={'chip' + (cur === x.id ? ' on' : '')} onClick={() => pick(x.id)}>
+              {x.em} {x.name}
+            </button>
+            {x.id.indexOf('c-') === 0 && (
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => delSeason(x.id)} aria-label={'حذف ' + x.name}>×</button>
+            )}
+          </span>
+        ))}
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => setAdding(!adding)}>＋ أضف موسم</button>
+      </div>
+
+      {adding && (
+        <div className="va-cur" style={{ marginTop: 10 }}>
+          <div className="row gap8" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+            <input className="input" style={{ flex: 1, minWidth: 140, height: 40 }} placeholder="اسم الموسم (مثلاً: عيد النيروز)" value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="input" style={{ width: 64, height: 40, textAlign: 'center' }} placeholder="🌾" value={em} onChange={(e) => setEm(e.target.value)} />
+            <input type="color" aria-label="لون الموسم" value={color} onChange={(e) => setColor(e.target.value)} style={{ width: 48, height: 40, padding: 2, border: '1px solid var(--line)', borderRadius: 8, background: 'transparent' }} />
+          </div>
+          <div className="row gap8" style={{ marginTop: 8 }}>
+            <button type="button" className="btn btn-p btn-sm" onClick={addSeason}>احفظ الموسم واختاره</button>
+            <button type="button" className="btn btn-soft btn-sm" onClick={() => setAdding(false)}>إلغاء</button>
+          </div>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>اللون ده هو لون الموسم، ومنه بنطلع ورق الصفحة والذهبي والحدود — في الفاتح والليلي.</p>
+        </div>
+      )}
+
+      {msg && <p className="small" style={{ color: 'var(--danger)', margin: '6px 0 0' }}>{msg}</p>}
     </div>
   )
 }

@@ -1,0 +1,231 @@
+/* ===== الثيمات الموسمية =====
+   بتغيّر لون الورق والحبر والذهبي والخطوط بس — مفيش أي تغيير في النصوص أو الترتيب.
+   الوضع الليلي ليه قيمه المستقلة عشان مايحصلش تعارض (الحبر في الليلي فاتح). */
+
+/* ---------- كريسماس ---------- */
+:root[data-season='christmas']:not(.dark) {
+  --c-paper: #f2e9d7;
+  --c-paper2: #fbf5e8;
+  --c-lime: #c0392b;
+  --c-red: #14342a;
+  --c-edge: #1b1a13;
+  --marble: #f2e9d7;
+  --surface: #fffdf8;
+  --surface2: #f1e7d7;
+  --ink: #16241d;
+  --muted: #5c6a60;
+  --line: #e2d3bd;
+  --navy: #14342a;
+  --on-navy: #fdf6e8;
+  --gold: #9c2b2b;
+  --gold-text: #8a2323;
+  --gold-soft: #f6e2dc;
+  --ok: #2f7457;
+  --ok-bg: #dcefe6;
+}
+:root[data-season='christmas'].dark {
+  --c-paper: #171512;
+  --c-paper2: #221f1a;
+  --c-lime: #e0837a;
+  --c-red: #e8d3a0;
+  --c-edge: #efe7d2;
+  --marble: #171512;
+  --surface: #15201b;
+  --surface2: #1d2a24;
+  --ink: #f2ece0;
+  --muted: #a8b4ab;
+  --line: #2a3a31;
+  --navy: #e8d3a0;
+  --on-navy: #14201a;
+  --gold: #e0837a;
+  --gold-text: #efa79e;
+  --gold-soft: #2b1b19;
+  --ok-bg: #173226;
+}
+
+/* ---------- صوم الميلاد ---------- */
+:root[data-season='fast']:not(.dark) {
+  --c-paper: #eceaf3;
+  --c-paper2: #f8f6fc;
+  --c-lime: #6b4f9e;
+  --c-red: #2a2350;
+  --c-edge: #1b1a2a;
+  --marble: #eceaf3;
+  --surface: #fdfcff;
+  --surface2: #ece8f2;
+  --ink: #1b1b2a;
+  --muted: #5d5c70;
+  --line: #dcd6e6;
+  --navy: #2a2350;
+  --on-navy: #f6f2ff;
+  --gold: #6b4f9e;
+  --gold-text: #57407f;
+  --gold-soft: #ece5f7;
+}
+:root[data-season='fast'].dark {
+  --c-paper: #131220;
+  --c-paper2: #1c1a2a;
+  --c-lime: #b9a1e6;
+  --c-red: #d8c9f2;
+  --c-edge: #efeaf7;
+  --marble: #131220;
+  --surface: #171622;
+  --surface2: #201e2e;
+  --ink: #f0edf7;
+  --muted: #a8a3b8;
+  --line: #2c2a3d;
+  --navy: #d8c9f2;
+  --on-navy: #17141f;
+  --gold: #b9a1e6;
+  --gold-text: #c9b4ee;
+  --gold-soft: #241f33;
+}
+
+/* ---------- عيد القيامة ---------- */
+:root[data-season='easter']:not(.dark) {
+  --c-paper: #edf2df;
+  --c-paper2: #f8fbf0;
+  --c-lime: #6f8a3f;
+  --c-red: #7d6a1f;
+  --c-edge: #1b2413;
+  --marble: #edf2df;
+  --surface: #fdfff8;
+  --surface2: #eaf0dd;
+  --ink: #1b2a1d;
+  --muted: #5b6a5c;
+  --line: #d9e2c9;
+  --navy: #1f4029;
+  --on-navy: #fbfdf2;
+  --gold: #7d6a1f;
+  --gold-text: #65551a;
+  --gold-soft: #f2efd5;
+  --ok: #2f7457;
+}
+:root[data-season='easter'].dark {
+  --c-paper: #121810;
+  --c-paper2: #1a2117;
+  --c-lime: #c3d98f;
+  --c-red: #d6c67a;
+  --c-edge: #eef3e2;
+  --marble: #121810;
+  --surface: #16201a;
+  --surface2: #1e2a22;
+  --ink: #f1f5ea;
+  --muted: #a7b3a6;
+  --line: #2a3a2d;
+  --navy: #d9e8b8;
+  --on-navy: #14201a;
+  --gold: #d6c67a;
+  --gold-text: #e2d59a;
+  --gold-soft: #262a1c;
+}
+
+/* ---------- شريط موسمي أعلى الرئيسية ---------- */
+.season-ribbon {
+  position: relative;
+  height: 10px;
+  border-radius: 6px;
+  margin: 0 2px 10px;
+  background: repeating-linear-gradient(90deg, var(--gold) 0 10px, var(--gold-soft) 10px 20px);
+  opacity: 0.75;
+}
+[data-season='christmas'] .season-ribbon {
+  background: repeating-linear-gradient(90deg, #9c2b2b 0 8px, #f6e2dc 8px 14px, #14342a 14px 22px, #f6e2dc 22px 28px);
+}
+[data-season='fast'] .season-ribbon {
+  background: repeating-linear-gradient(90deg, #57407f 0 12px, #ece5f7 12px 24px);
+}
+[data-season='easter'] .season-ribbon {
+  background: repeating-linear-gradient(90deg, #6f8a3f 0 9px, #f2efd5 9px 15px, #7d6a1f 15px 21px, #f2efd5 21px 27px);
+}
+
+/* ---------- ديكور الكولاج ---------- */
+.season-deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.season-deco span {
+  position: absolute;
+  opacity: 0.5;
+  filter: saturate(0.9);
+}
+.season-deco .s1 { top: 6px; inset-inline-start: 10px; font-size: 22px; transform: rotate(-12deg); }
+.season-deco .s2 { top: 64px; inset-inline-end: 12px; font-size: 18px; transform: rotate(9deg); opacity: 0.4; }
+.season-deco .s3 { top: 210px; inset-inline-start: 6px; font-size: 16px; transform: rotate(-6deg); opacity: 0.32; }
+.season-deco .s4 { top: 340px; inset-inline-end: 8px; font-size: 20px; transform: rotate(14deg); opacity: 0.35; }
+
+/* شريط لاصق موسمي على كروت الرئيسية */
+[data-season] .home-top .avatar,
+[data-season] .card {
+  --tape: var(--gold-soft);
+}
+[data-season='christmas'] .home-top::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  inset-inline-end: 26px;
+  width: 64px;
+  height: 14px;
+  background: rgba(156, 43, 43, 0.18);
+  transform: rotate(-4deg);
+  border-radius: 2px;
+}
+[data-season='fast'] .home-top::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  inset-inline-end: 26px;
+  width: 64px;
+  height: 14px;
+  background: rgba(87, 64, 127, 0.16);
+  transform: rotate(-4deg);
+  border-radius: 2px;
+}
+[data-season='easter'] .home-top::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  inset-inline-end: 26px;
+  width: 64px;
+  height: 14px;
+  background: rgba(111, 138, 63, 0.18);
+  transform: rotate(-4deg);
+  border-radius: 2px;
+}
+
+/* الوضع الليلي: الديكور يبان أخف عشان مايزحمش الشاشة */
+.dark .season-deco span { opacity: 0.35; }
+
+/* موسم مضاف من اللوحة: كل ألوانه بتيجي متغيرات من الاختيار نفسه */
+[data-season='custom'] .season-ribbon {
+  background: repeating-linear-gradient(90deg, var(--gold) 0 9px, var(--gold-soft) 9px 15px, var(--navy) 15px 21px, var(--gold-soft) 21px 27px);
+  opacity: 0.6;
+}
+[data-season='custom'] .home-top::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  inset-inline-end: 26px;
+  width: 64px;
+  height: 14px;
+  background: var(--gold-soft);
+  border: 1px solid var(--line);
+  transform: rotate(-4deg);
+  border-radius: 2px;
+}
+
+/* شريط الموسم أعلى الرئيسية */
+.season-top { position: relative; margin: 0 4px 12px; }
+.season-em {
+  position: absolute;
+  top: -9px;
+  inset-inline-start: 12px;
+  font-size: 14px;
+  letter-spacing: 4px;
+  opacity: 0.85;
+  background: var(--marble);
+  padding: 0 4px;
+}

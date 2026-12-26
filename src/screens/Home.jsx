@@ -113,6 +113,20 @@ function PosterSheet({ verse, onClose, onNotify, t }) {
 }
 
 // شريط إعلان من لوحة الأدمن. بيتقفل لحد ما النص يتغير (زي القديم ava_ann).
+
+// شريط وزينة الموسم: ديكور بس — مفيش أي كلام جديد ولا تغيير في ترتيب الصفحة.
+function SeasonTop() {
+  const { S, season } = useStore()
+  if (!season || season === 'normal') return null
+  const em = season === 'christmas' ? '❄️ 🎄 ❄️' : season === 'fast' ? '🕯️ ✦ 🕯️' : season === 'easter' ? '🌿 ✝️ 🌿' : ''
+  return (
+    <div className="season-top" aria-hidden="true">
+      <span className="season-ribbon" />
+      {em && <span className="season-em">{em}</span>}
+    </div>
+  )
+}
+
 // إعلان صوتي من الأمين: كارت ورقة أعلى الرئيسية لكل الأعضاء، ومفتاحه في «مميزات الأسرة».
 function VoiceAnn() {
   const { S } = useStore()
@@ -687,6 +701,7 @@ export default function Home({ onOpen, onNotify }) {
   return (
     <div className="scroll">
       <div style={{ paddingTop: 20 }}>
+        <SeasonTop />
         <AnnounceBar text={(S.announce_text || '').trim()} link={(S.announce_link || '').trim()} />
         <VoiceAnn />
       </div>

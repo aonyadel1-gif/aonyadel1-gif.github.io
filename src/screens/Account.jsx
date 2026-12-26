@@ -198,7 +198,7 @@ function InstallRow() {
 }
 
 export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) {
-  const { t, lang, setLang, theme, setTheme } = useStore()
+  const { t, lang, setLang, theme, setTheme, season, seasonOff, setSeasonOff } = useStore()
   const taps = useRef({ n: 0, timer: null })
 
   useEffect(() => () => clearTimeout(taps.current.timer), [])
@@ -273,6 +273,20 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
         </section>
       ) : (
         <PalettePicker />
+      )}
+
+      {season !== 'normal' && (
+        <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
+          <p className="eyebrow" style={{ margin: 0 }}>شكل الموسم</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+            {seasonOff
+              ? 'أنت شايف الشكل العادي. الموسم لسه شغال لباقي الأسرة، وتقدر ترجّعه لك في أي وقت.'
+              : 'التطبيق لابس شكل الموسم اللي اختاره أمين الأسرة. لو مش مرتاح له، رجّع الشكل العادي من هنا — القرار ده على جهازك بس.'}
+          </p>
+          <button type="button" className="btn btn-d btn-sm" onClick={() => setSeasonOff(!seasonOff)}>
+            {seasonOff ? 'رجّع شكل الموسم' : 'رجّع الشكل العادي'}
+          </button>
+        </section>
       )}
 
       <section className="card reveal d2" style={{ padding: '6px 16px', marginTop: 12 }}>
