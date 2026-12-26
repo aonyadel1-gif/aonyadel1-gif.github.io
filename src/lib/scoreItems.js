@@ -1,4 +1,4 @@
-// بنود نقاط الخدامين: كل بند ليه اسم ووزن ومصدر (تلقائي من الداتا أو يدوي) ومفتاح تشغيل.
+// بنود «أشطر خادم»: كل بند ليه اسم ووزن ومصدر (تلقائي من الداتا أو يدوي) ومفتاح تشغيل.
 // البنود بتتحفظ في site_settings (مفتاح score_items) والنقاط اليدوية في score_manual،
 // فمفيش أي تغيير في الجداول. الحساب كله على الجهاز لكل شهر لوحده.
 import { memberRows, cairoToday } from './attendance.js'
@@ -70,12 +70,11 @@ export const monthLabel = (m) => {
   return Number.isNaN(d.getTime()) ? String(m) : d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' })
 }
 
-export function monthList(n = 6) {
-  const out = []
-  const t = new Date()
-  for (let i = 0; i < n; i++) {
-    const d = new Date(t.getFullYear(), t.getMonth() - i, 1)
-    out.push(d.toLocaleDateString('en-CA').slice(0, 7))
+// شهور النقاط: الشهر الحالي، وبعده كل شهور 2027 و2028 (كاملة)
+export function monthList() {
+  const out = [cairoToday().slice(0, 7)]
+  for (let y = 2027; y <= 2028; y++) {
+    for (let m = 1; m <= 12; m++) out.push(y + '-' + String(m).padStart(2, '0'))
   }
   return out
 }

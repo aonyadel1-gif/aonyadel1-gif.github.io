@@ -155,7 +155,7 @@ export function FeaturesTab({ go }) {
               <div className="ft-body">
                 <p className="ft-hint">البنود والأوزان والمصادر واختيار الشهر كلهم جوه الصفحة نفسها. الترتيب بيظهر للأمين بس لحد ما تشغّل «أظهر الترتيب للخدامين» من هناك.</p>
                 <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-                  <button type="button" className="btn btn-p btn-sm" onClick={() => go('top')}>افتح نقاط الخدامين</button>
+                  <button type="button" className="btn btn-p btn-sm" onClick={() => go('top')}>افتح أشطر خادم</button>
                 </div>
               </div>
             )}
