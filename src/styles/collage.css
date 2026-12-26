@@ -452,3 +452,302 @@
   box-shadow: 2px 2px 0 var(--c-shadow);
   color: var(--ink);
 }
+
+/* ============================================================
+   13. مميزات الأسرة (تعيين الافتقاد · التذكيرات · الترتيب ·
+       لوحة الأرقام · الرحلات · الألبومات · أدواتي · الرقم السري)
+   الأساس بيتكتب بتوكنز الثيمات التانية، والكولاج بيزوّد الورق والحد.
+   ============================================================ */
+
+/* ---------- مفاتيح التشغيل في اللوحة ---------- */
+.ft-note {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface2, var(--surface));
+}
+.ft-note b { display: block; margin-bottom: 4px; }
+.ft-note p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+.ft-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); }
+.ft-card.off { opacity: 0.72; }
+.ft-card-top { display: flex; align-items: flex-start; gap: 10px; }
+.ft-em { font-size: 24px; line-height: 1; }
+.ft-title { display: block; font-size: 16px; }
+.ft-desc { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.ft-body { margin-top: 10px; display: grid; gap: 8px; justify-items: start; border-top: 1px dashed var(--line); padding-top: 10px; }
+.ft-hint { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.ft-set { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.ft-set-in { width: 76px; height: 38px; text-align: center; }
+.ft-set-suf { font-size: 12px; color: var(--muted); }
+
+.ft-sw {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface2, var(--surface));
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 92px;
+  justify-content: center;
+}
+.ft-sw-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.ft-sw.on { background: var(--gold-soft); color: var(--gold-text); border-color: currentColor; }
+.ft-sw.on .ft-sw-dot { background: var(--gold-text); }
+.ft-sw:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- تعيين الافتقاد ---------- */
+.asg-pick { display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; padding: 2px; }
+.asg-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  min-height: 48px;
+}
+.asg-row.on { border-color: var(--gold-text); background: var(--gold-soft); }
+.asg-nm { flex: 1; min-width: 0; display: grid; }
+.asg-nm b { font-size: 14px; overflow-wrap: anywhere; }
+.asg-nm small { color: var(--muted); font-size: 12px; }
+
+/* ---------- لوحة الأرقام ---------- */
+.num-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.num-tile {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--surface);
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.num-big { font-family: var(--f-disp, inherit); font-size: 30px; line-height: 1.1; }
+.num-lbl { font-size: 13px; font-weight: 700; }
+.num-sub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.num-tile.lime { background: var(--gold-soft); }
+.num-tile.bad .num-big { color: var(--danger); }
+.num-bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.num-bar span { display: block; height: 100%; background: var(--gold); }
+
+/* ---------- ترتيب الشهر في الرئيسية ---------- */
+.board { padding: 14px; display: grid; gap: 10px; }
+.board-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.board-title { font-family: var(--f-disp, inherit); font-size: 18px; }
+.board-month { font-size: 12px; color: var(--muted); margin-inline-start: auto; }
+.board-tape { display: none; }
+.board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.board-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  min-height: 44px;
+}
+.board-row.mine { border-color: var(--gold-text); background: var(--gold-soft); }
+.board-i { width: 26px; text-align: center; font-size: 15px; flex: none; }
+.board-n { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.board-p { font-weight: 700; font-size: 14px; color: var(--gold-text); }
+.board-me { margin: 0; font-size: 13px; font-weight: 700; }
+.board-me.muted { font-weight: 400; color: var(--muted); }
+.board-link {
+  justify-self: start;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-text);
+  cursor: pointer;
+}
+
+/* ---------- تذكيرات الخادم ---------- */
+.remind {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+.remind.late { border-color: var(--danger); }
+.remind-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.remind-top .small { color: var(--muted); }
+.remind-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.remind-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  min-height: 48px;
+}
+.remind-row.bad { background: var(--danger-bg); }
+.remind-t { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+.remind-s { grid-column: 1; font-size: 12px; color: var(--muted); }
+.remind-go {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0 4px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.remind-more { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+
+/* ---------- أدواتي ---------- */
+.mt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.mt-tile {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  align-content: center;
+  padding: 10px 6px;
+  min-height: 76px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mt-em { font-size: 22px; line-height: 1; }
+.mt-lbl { font-size: 12px; font-weight: 700; text-align: center; }
+.mt-card-wrap { border-radius: 12px; overflow: hidden; background: var(--surface2, var(--surface)); }
+.mt-card-wrap img { width: 100%; display: block; }
+
+/* ---------- الرحلات ---------- */
+.trip-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: var(--surface); }
+
+/* ---------- الألبومات ---------- */
+.alb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.alb-cell { position: relative; border: 0; padding: 0; background: none; margin: 0; display: block; cursor: pointer; }
+.alb-cell img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.alb-del {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.alb-zoom { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86); display: grid; place-items: center; z-index: 80; padding: 16px; }
+.alb-zoom img { max-width: 100%; max-height: 88vh; border-radius: 12px; }
+
+/* ---------- الكولاج: ورق وحدود مرسومة ---------- */
+:root.collage .ft-card,
+:root.collage .num-tile,
+:root.collage .mt-tile,
+:root.collage .remind,
+:root.collage .trip-card {
+  background: var(--c-paper2);
+  border: 2px solid var(--c-edge);
+  border-radius: 12px 16px 12px 18px / 16px 12px 18px 12px;
+  box-shadow: 2px 3px 0 var(--c-shadow);
+}
+:root.collage .ft-note {
+  background: var(--c-paper);
+  border: 2px dashed var(--c-edge);
+  border-radius: 12px;
+}
+:root.collage .ft-sw {
+  border: 2px solid var(--c-edge);
+  box-shadow: 2px 2px 0 var(--c-shadow);
+  background: var(--c-paper);
+  color: var(--ink);
+}
+:root.collage .ft-sw.on { background: var(--c-lime); color: #1b1a13; }
+:root.collage .ft-sw.on .ft-sw-dot { background: #1b1a13; }
+:root.collage .ft-sw-dot { background: var(--muted); }
+:root.collage .asg-row {
+  border: 2px solid var(--c-edge);
+  background: var(--c-paper2);
+  border-radius: 9px 12px 9px 13px;
+}
+:root.collage .asg-row.on { background: var(--c-lime); color: #1b1a13; }
+:root.collage .num-tile.lime { background: var(--c-lime); color: #1b1a13; }
+:root.collage .num-bar { border: 2px solid var(--c-edge); background: var(--c-paper); }
+:root.collage .num-bar span { background: var(--c-lime); }
+:root.collage .board {
+  position: relative;
+  background: var(--c-paper2);
+  border: 2px solid var(--c-edge);
+  border-radius: 14px 18px 15px 20px / 18px 14px 20px 15px;
+  box-shadow: 3px 4px 0 var(--c-shadow);
+}
+:root.collage .board-tape {
+  display: block;
+  position: absolute;
+  top: -9px;
+  inset-inline-end: 26px;
+  width: 58px;
+  height: 18px;
+  background: rgba(201, 242, 77, 0.6);
+  border-inline: 1px solid rgba(27, 26, 19, 0.18);
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+:root.collage .board-row { border: 2px solid var(--c-edge); background: var(--c-paper); }
+:root.collage .board-row.mine { background: var(--c-lime); color: #1b1a13; }
+:root.collage .board-row.mine .board-p { color: #1b1a13; }
+:root.collage .remind-row { border: 2px solid var(--c-edge); }
+:root.collage .remind-row.warn { background: var(--warn-bg); }
+:root.collage .remind-row.bad { background: var(--danger-bg); }
+:root.collage .mt-tile { transform: rotate(-0.6deg); }
+:root.collage .mt-tile:nth-child(2n) { transform: rotate(0.7deg); }
+:root.collage .mt-tile:active { transform: translate(1px, 1px) rotate(0deg); box-shadow: 1px 1px 0 var(--c-shadow); }
+:root.collage .mt-em {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  border-radius: 9px 11px 9px 12px;
+  border: 2px solid var(--c-edge);
+  background: var(--c-lime);
+}
+:root.collage .alb-cell img { border: 2px solid var(--c-edge); border-radius: 8px 10px 8px 11px; }
+
+/* أزرار الشيت: عمودين متساويين عشان النص ميتقصّش */
+.sheet-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.sheet-btns .btn { width: 100%; min-width: 0; white-space: normal; }
+
+/* ترتيب الشهر: رقم الترتيب ختم صغير بدل الإيموجي */
+.board-i {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+}
+.board-i.top { background: var(--gold-soft); border-color: var(--gold-text); color: var(--gold-text); }
+:root.collage .board-i { border: 2px solid var(--c-edge); background: var(--c-paper); }
+:root.collage .board-i.top { background: var(--c-lime); color: #1b1a13; }
+:root.collage .board-row.mine .board-i { background: var(--c-paper2); }
