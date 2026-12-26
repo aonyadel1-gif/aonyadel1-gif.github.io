@@ -5,6 +5,7 @@ import { Head } from './Main.jsx'
 import { attStats, attBadges, attRank, monthRows, fullAttendance, cairoToday } from '../lib/attendance.js'
 import { useStore } from '../lib/store.jsx'
 import { useMe } from '../lib/member.js'
+import MemberPage from '../components/MemberPage.jsx'
 
 const KIND = { meeting: 'اجتماع', trip: 'رحلة', carnival: 'كرنفال', day: 'يوم أسرة', service: 'خدمة', other: 'فعالية' }
 // التاريخ ممكن يجي 'YYYY-MM-DD' أو تايم ستامب كامل، ولو ضفنا 'T12:00:00' على التاني
@@ -101,6 +102,7 @@ function StaffBlock({ target }) {
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
+  const [page, setPage] = useState('')
   const evId = target?.event_id || target?.id
 
   const load = useCallback(async () => {
@@ -202,7 +204,7 @@ function StaffBlock({ target }) {
       <ul className="att-abs">
         {absent.slice(0, 40).map((m) => (
           <li key={m.id} className="att-abs-row">
-            <span className="att-abs-n">{m.full_name}</span>
+            <button type="button" className="att-abs-n" onClick={() => setPage(m.id)} style={{ border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer' }}>{m.full_name}</button>
             <button type="button" className="att-mark" disabled={busy === m.id} onClick={() => mark(m)}>
               {busy === m.id ? '…' : t('حضر')}
             </button>
@@ -210,6 +212,7 @@ function StaffBlock({ target }) {
         ))}
       </ul>
       {absent.length > 40 && <p className="small muted" style={{ margin: '6px 0 0' }}>{t('وفيه')} {absent.length - 40} {t('كمان — استخدم البحث')}</p>}
+      {!!page && <MemberPage memberId={page} onClose={() => setPage('')} />}
     </div>
   )
 }

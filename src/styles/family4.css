@@ -1,0 +1,101 @@
+/* ============================================================
+   17. صفحة المخدوم · كارت «محتاجين افتقاد» · ورقة الطباعة · لوحة أشطر خادم
+   ============================================================ */
+
+/* ---------- صفحة المخدوم ---------- */
+.mp-head { display: flex; gap: 12px; align-items: center; }
+.mp-photo { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--c-edge, var(--line)); flex: none; }
+.mp-photo.none { display: grid; place-items: center; font-size: 26px; background: var(--gold-soft); }
+.mp-name { font-family: var(--f-disp, inherit); font-size: 20px; line-height: 1.2; }
+.mp-meta { font-size: 12px; color: var(--muted); }
+.mp-stamps { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.mp-stamp { padding: 5px 11px; font-size: 13px; font-weight: 700; border: 2px solid var(--c-edge, var(--line)); border-radius: 10px 12px 10px 14px / 12px 10px 14px 10px; background: var(--c-paper, var(--surface2, var(--surface))); }
+.mp-stamp.ok { background: var(--c-lime, var(--gold)); color: #1b1a13; }
+.mp-stamp.bad { background: var(--danger-bg, #f7ddd2); color: var(--danger, #9a3b2c); }
+.mp-sec { margin-top: 14px; padding-top: 10px; border-top: 2px dashed var(--c-edge, var(--line)); }
+.mp-sec > b { display: block; font-size: 13px; margin-bottom: 6px; }
+.mp-log { display: grid; gap: 4px; }
+.mp-log-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.mp-note { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; }
+.mp-note p { margin: 2px 0 0; font-size: 13px; white-space: pre-wrap; }
+.mp-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.mp-acts a { text-decoration: none; }
+
+/* ---------- كارت «محتاجين افتقاد» في الرئيسية ---------- */
+.nd-card {
+  position: relative;
+  margin-top: 12px;
+  padding: 16px 14px 12px;
+  background: var(--c-paper2, var(--surface));
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 16px 20px 16px 22px / 20px 16px 22px 16px;
+  box-shadow: 4px 5px 0 var(--c-shadow, rgba(0, 0, 0, 0.22));
+  transform: rotate(-0.2deg);
+}
+.nd-tape { position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(2deg); width: 92px; height: 22px; background: rgba(201, 242, 77, 0.6); border-inline: 1px solid rgba(27, 26, 19, 0.16); pointer-events: none; }
+.nd-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.nd-h { font-family: var(--f-disp, inherit); font-size: 17px; }
+.nd-names { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.nd-name { font-size: 13px; font-weight: 700; padding: 4px 10px; border: 2px solid var(--c-edge, var(--line)); border-radius: 9px 11px 9px 13px / 11px 9px 13px 9px; background: var(--c-paper, var(--surface2, var(--surface))); }
+.nd-btn { margin-top: 10px; width: 100%; min-height: 44px; font: inherit; font-weight: 700; font-size: 14px; border: 2px solid var(--c-edge, var(--line)); border-radius: 12px 14px 12px 16px / 14px 12px 16px 12px; background: var(--c-lime, var(--gold)); color: #1b1a13; box-shadow: 3px 3px 0 var(--c-shadow, rgba(0, 0, 0, 0.22)); cursor: pointer; }
+
+/* ---------- ورقة الطباعة ---------- */
+#fp-print-root { position: fixed; inset: 0; z-index: 320; background: #fff; overflow: auto; color: #000; }
+.fp-bar { position: sticky; top: 0; display: flex; gap: 8px; align-items: center; padding: 10px 12px; background: #fbf7ea; border-bottom: 2px solid #1b1a13; }
+.fp-sheet { background: #fff; color: #000; padding: 16px 14px 28px; max-width: 840px; margin: 0 auto; }
+.fp-h { font-family: 'Amiri', serif; font-size: 22px; margin: 0 0 2px; }
+.fp-sub { font-size: 12px; margin: 0 0 10px; }
+.fp-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; border-block: 1px solid #000; padding: 6px 0; margin-bottom: 10px; }
+.fp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.fp-table th, .fp-table td { border: 1px solid #000; padding: 5px 6px; text-align: start; vertical-align: top; }
+.fp-table th { font-size: 11px; font-weight: 700; background: #f2f2f2; }
+.fp-table .num { width: 26px; text-align: center; }
+.fp-table .box { width: 54px; text-align: center; font-size: 15px; }
+.fp-table .note { width: 30%; }
+.fp-foot { margin-top: 14px; display: flex; justify-content: space-between; font-size: 11px; }
+
+@media print {
+  /* شهادة التقدير A4 في app.css بتخفي كل حاجة إلا ورقتها — هنا بنرجّع ورقة الافتقاد
+     وبنخفي التطبيق كله وقت الطباعة. مقاس الصفحة بيتحط وقت الطباعة بس (مش في الملف)
+     عشان ما نكسرش طباعة الشهادة اللي محتاجة عرضي. */
+  body.fp-printing, body.fp-printing html { background: #fff !important; }
+  body.fp-printing * { visibility: visible !important; }
+  body.fp-printing > *:not(#fp-print-root) { display: none !important; }
+  body.fp-printing #fp-print-root { position: static; display: block; overflow: visible; }
+  body.fp-printing .fp-bar { display: none !important; }
+  body.fp-printing .fp-sheet { padding: 0; max-width: none; }
+  body.fp-printing .fp-table th { background: #fff; }
+}
+
+/* ---------- لوحة أشطر خادم ---------- */
+.sb-hero {
+  position: relative;
+  padding: 18px 16px 14px;
+  background: var(--c-paper2, var(--surface));
+  border: 2px solid var(--c-edge, var(--line));
+  border-radius: 16px 22px 16px 24px / 22px 16px 24px 16px;
+  box-shadow: 4px 5px 0 var(--c-shadow, rgba(0, 0, 0, 0.22));
+}
+.sb-tape { position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(-2deg); width: 108px; height: 24px; background: rgba(201, 242, 77, 0.6); border-inline: 1px solid rgba(27, 26, 19, 0.16); }
+.sb-h { font-family: var(--f-disp, inherit); font-size: 20px; }
+.sb-first { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.sb-star { width: 52px; height: 52px; display: grid; place-items: center; font-size: 26px; border: 2px solid var(--c-edge, var(--line)); border-radius: 50%; background: var(--c-lime, var(--gold)); flex: none; }
+.sb-first-n { font-family: var(--f-disp, inherit); font-size: 22px; line-height: 1.2; }
+.sb-first-s { font-size: 13px; color: var(--muted); }
+.sb-score { font-weight: 700; font-size: 15px; }
+.sb-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 2px solid transparent; border-radius: 10px 12px 10px 14px / 12px 10px 14px 10px; }
+.sb-row + .sb-row { margin-top: 4px; }
+.sb-row.top { border-color: var(--c-edge, var(--line)); background: var(--gold-soft); }
+.sb-rank { width: 26px; height: 26px; display: grid; place-items: center; font-size: 12px; font-weight: 700; border: 2px solid var(--c-edge, var(--line)); border-radius: 50%; background: var(--c-paper, var(--surface2, var(--surface))); }
+.sb-nm { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-sub { font-size: 12px; color: var(--muted); }
+.sb-bars { display: grid; gap: 3px; margin-top: 4px; }
+.sb-bar-row { display: grid; grid-template-columns: 54px 1fr 34px; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+.sb-mini { height: 7px; border: 1.5px solid var(--c-edge, var(--line)); border-radius: 5px; overflow: hidden; background: var(--c-paper, var(--surface2, var(--surface))); }
+.sb-mini i { display: block; height: 100%; background: var(--c-lime, var(--gold)); }
+.sb-why { font-size: 12px; color: var(--muted); padding: 6px 2px 0; }
+.sb-set { display: grid; gap: 8px; }
+.sb-set-row { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; font-size: 13px; }
+.sb-set-row input { text-align: center; }
+.sb-rank-list { display: grid; gap: 6px; }
+.sb-rank-li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; }

@@ -21,6 +21,7 @@ import { StoriesFeedTab } from './storiesFeed.jsx'
 import { GalleryTab } from './gallery.jsx'
 import { NumbersTab } from './numbers.jsx'
 import { FeaturesTab } from './features.jsx'
+import { ServantBoard } from './servantBoard.jsx'
 
 const withM = (C) => (p) => (
   <MembersProvider>
@@ -72,4 +73,5 @@ export const ADMIN_TABS = {
   cert: withM(CertA4Tab),
   feat: FeaturesTab,
   num: withM(NumbersTab),
+  top: ServantBoard,
 }

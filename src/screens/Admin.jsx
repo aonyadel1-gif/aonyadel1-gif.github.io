@@ -7,6 +7,7 @@ import { supabase, isConfigured } from '../lib/supabase.js'
 import { ADMIN_TABS } from './admin/index.jsx'
 import { PermsTab } from './admin/perms.jsx'
 import { PagePasswords, PageGate } from './admin/pagepw.jsx'
+import { takePendingAdminTab } from '../lib/adminnav.js'
 
 // نفس أقسام admin.html الحالية (22 قسم)
 const SECTIONS = [
@@ -218,10 +219,10 @@ const TABS = [
   ['qz', '🏆', 'إنشاء مسابقة'], ['qq', '📤', 'رفع الأسئلة'], ['cp', '💌', 'تهنئة الأعضاء'], ['cert', '🏅', 'شهادات التقدير A4'], ['ar', '🗂️', 'الأرشيف'], ['pl', '🗳️', 'التصويت'], ['ph', '📸', 'الصور بالشهور'], ['gal', '🖼️', 'صور الأسرة'],
   ['fam', '👨‍👩‍👧‍👦', 'قائمة عن الأسرة (أبونا والأمناء والخدام)'], ['stf', '🛡️', 'الأمناء'], ['sv', '🙋', 'طلبات الخدام'], ['dq', '🧠', 'سؤال اليوم'], ['lk', '🔗', 'روابط للمشاركة'], ['gr', '🎓', 'المتخرجين'],
   ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'], ['trn', '🎓', 'التدريب (للأمناء)'], ['tk', '📋', 'تاسكات الخدام'], ['fn', '💸', 'غرامات الخدام'], ['pm', '🔐', 'صلاحيات الخدام'], ['tsk', '📥', 'تسليم تاسكات'], ['pw', '🔑', 'كلمات سر الصفحات'],
-  ['feat', '✨', 'مميزات الأسرة'], ['num', '📊', 'لوحة الأرقام'],
+  ['feat', '✨', 'مميزات الأسرة'], ['num', '📊', 'لوحة الأرقام'], ['top', '⭐', 'أشطر خادم'],
 ]
 // أقسام للأمناء فقط (السيرفر يرفض الخدام فيها أيضاً)
-const AMIN_ONLY = ['bc', 'stry', 'stf', 'sv', 'trn', 'tk', 'pm', 'cd', 'vs', 'stt', 'pnc', 'feat', 'num']
+const AMIN_ONLY = ['bc', 'stry', 'stf', 'sv', 'trn', 'tk', 'pm', 'cd', 'vs', 'stt', 'pnc', 'feat', 'num', 'top']
 // الخادم المقبول: صفحات ممكن الأمين يفتحها له (fn بتتطبق على السيرفر كمان). الباقي للأمين بس دايماً.
 const PM_WARN = { stf: ' ⚠️ يقدر يضيف أمناء', pm: ' ⚠️ يقدر يدي نفسه أي صلاحية' }
 const PM_TABS = TABS.filter((x) => x[0] !== 'pw').map((x) => ({ id: x[0], em: x[1], label: x[2] + (PM_WARN[x[0]] || ''), def: x[0] !== 'fn' && !AMIN_ONLY.includes(x[0]) }))
@@ -233,6 +234,9 @@ let lastTab = null // آخر تبويب اتفتح في اللوحة: بيفضل
 export function AdminPanel({ onBack }) {
   const { t } = useStore()
   const [tab, setTab] = useState(() => {
+    // لو جينا من كارت في الرئيسية (زي «افتقاد الأسبوع») بنفتح التبويب اللي طلبه على طول
+    const want = takePendingAdminTab()
+    if (want) return want
     // التبويب المفتوح بيتحفظ في تاريخ المتصفح وفي الذاكرة، فلو الشاشة اتبنت تاني (تجديد الجلسة مثلاً) يفضل زي ما هو
     try { const h = (window.history.state || {}).adm; if (h) return h } catch { /* ignore */ }
     if (lastTab) return lastTab
