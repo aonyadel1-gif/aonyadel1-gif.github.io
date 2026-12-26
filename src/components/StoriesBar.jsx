@@ -303,6 +303,7 @@ export default function StoriesBar() {
   return (
     <>
       <section
+        className="stories-card"
         style={{
           position: 'relative',
           overflow: 'hidden',

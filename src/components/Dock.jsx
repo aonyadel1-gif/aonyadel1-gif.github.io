@@ -1,9 +1,11 @@
 import { useStore } from '../lib/store.jsx'
 import { Icon } from './ui.jsx'
+import CollageIcon from './CollageIcon.jsx'
 
 // الشريط السفلي: 6 أزرار. المكتبة بتظهر بس لو الأمين فعّلها.
 export default function Dock({ active, onTab, onMore, onAssistant, assistantOn, libraryVisible, staff }) {
-  const { t } = useStore()
+  const { t, theme } = useStore()
+  const collage = theme === 'collage' || theme === 'collage-night'
   const items = [
     { id: 'home', label: t('home'), icon: 'home' },
     { id: 'quiz', label: t('quiz'), icon: 'quiz' },
@@ -28,7 +30,7 @@ export default function Dock({ active, onTab, onMore, onAssistant, assistantOn, 
             onClick={() => (it.ai ? onAssistant() : it.id === 'more' ? onMore() : onTab(it.id))}
           >
             <span className="w">
-              <Icon name={it.icon} size="sm" />
+              {collage ? <CollageIcon name={it.icon} /> : <Icon name={it.icon} size="sm" />}
             </span>
             {it.label}
           </button>

@@ -242,14 +242,26 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
 
       <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
         <p className="eyebrow" style={{ margin: 0 }}>{t('appearance')}</p>
-        <div className="row gap8">
+        <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+          {seg('collage', theme, setTheme, 'كولاج')}
+          {seg('collage-night', theme, setTheme, 'كولاج ليلي')}
           {seg('light', theme, setTheme, t('light'))}
           {seg('dark', theme, setTheme, t('dark'))}
           {seg('neo', theme, setTheme, 'نيو القاهرة')}
         </div>
       </section>
 
-      {theme === 'neo' ? (
+      {theme === 'collage' || theme === 'collage-night' ? (
+        <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
+          <p className="eyebrow" style={{ margin: 0 }}>شكل التطبيق</p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
+            كولاج هو الشكل الافتراضي: ورق، ستيكرز، وحدود مرسومة بإيد. لو حابب الشكل القديم بترجع له من هنا في أي وقت، وألوانك محفوظة.
+          </p>
+          <button type="button" className="btn btn-d btn-sm" onClick={() => setTheme('light')}>
+            رجّع الشكل الكلاسيكي
+          </button>
+        </section>
+      ) : theme === 'neo' ? (
         <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
           <p className="eyebrow" style={{ margin: 0 }}>ألوان التطبيق</p>
           <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
