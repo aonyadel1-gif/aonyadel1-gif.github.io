@@ -320,7 +320,7 @@ export function MemberCard({ m, selected, onSelect }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {pending.has(m.id) ? <Tag>{m.status === 'accepted' ? 'طلب دخول' : 'جديد'}</Tag> : <Tag tone="ok">تم القبول</Tag>}
             <div className="small muted">{[m.year, m.department, m.section].filter(Boolean).join(' / ')}</div>
-            {linked.has(m.id) && (() => {
+            {(linked.has(m.id) || !!a) && (() => {
               const live = a && a.last_ping && !a.away && Date.now() - new Date(a.last_ping).getTime() < LIVE_MS
               const seen = (a && (a.last_ping || a.last_active)) || null
               return (
@@ -382,20 +382,43 @@ function Chips({ items, cur, onPick }) {
 }
 
 function AllInner() {
-  const { all, pending, reload, devReqs, linked } = useMembers()
+  const { all, pending, reload, devReqs, linked, act } = useMembers()
   const [q, setQ] = useState('')
   const [st, setSt] = useState('all')
   const [yr, setYr] = useState('')
   const [sel, setSel] = useState(() => new Set())
   const toggle = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const list = all.filter((m) => (st === 'all' || (st === 'in' ? linked.has(m.id) : st === 'new' ? pending.has(m.id) : !pending.has(m.id))) && (!yr || nk(m.year) === nk(yr)) && (!q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim()))))
+  // آخر دخول: نفس بيانات كارت «نشطين دلوقت» (نبضة العضو كل ٤٥ ثانية) — مفيش أي تغيير في الجداول
+  const seenOf = (id) => {
+    const a = act?.[id]
+    if (!a) return 0
+    const t = new Date(a.last_ping || a.last_active || 0).getTime()
+    return Number.isFinite(t) ? t : 0
+  }
+  const seenN = all.filter((m) => seenOf(m.id) > 0).length
+  const list = all
+    .filter((m) => {
+      if (st === 'all') return true
+      if (st === 'in') return linked.has(m.id)
+      if (st === 'new') return pending.has(m.id)
+      if (st === 'seen') return seenOf(m.id) > 0
+      return !pending.has(m.id)
+    })
+    .filter((m) => !yr || nk(m.year) === nk(yr))
+    .filter((m) => !q.trim() || [m.full_name, m.phone, m.email].some((x) => (x || '').includes(q.trim())))
+  if (st === 'seen') list.sort((a, b) => seenOf(b.id) - seenOf(a.id))
   const selMembers = list.filter((m) => sel.has(m.id))
   const allOn = list.length > 0 && selMembers.length === list.length
   return (
     <div className="stack gap12">
       <ActiveNow />
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length], ['in', 'داخلين التطبيق', all.filter((m) => linked.has(m.id)).length]]} />
+      <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['seen', '🕒 آخر دخول', seenN], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length], ['in', 'داخلين التطبيق', all.filter((m) => linked.has(m.id)).length]]} />
+      {st === 'seen' && (
+        <p className="small muted" style={{ margin: 0 }}>
+          مرتبين من الأحدث للأقدم — «آخر ظهور» بيتحدّث لوحده كل ٣٠ ثانية. اللي مدخلش التطبيق ولا مرة: {all.length - seenN}
+        </p>
+      )}
       <Chips cur={yr} onPick={(k) => setYr(yr === k ? '' : k)} items={YEARS.map((y) => [y, y, all.filter((m) => nk(m.year) === nk(y)).length])} />
       {st === 'new' && devReqs.map((d) => (
         <div key={d.id} className="card stack gap8" style={{ padding: 14 }}>
