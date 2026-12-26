@@ -4,6 +4,7 @@ import { useAttendance, memberRows, attStats } from '../../lib/attendance.js'
 import { FormDialog, Modal, Item, Btn, Tag, Loading, ask, dt, waLink, shrinkImg } from './kit.jsx'
 import { GraduateDialog, ExportDialog, DeleteDialog, BulkBar } from './graduates.jsx'
 import { ungraduateOne } from '../../lib/memberData.js'
+import '../../styles/live.css'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -22,6 +23,78 @@ function devName(ua) {
   const u = ua || ''
   const os = /iPhone|iPad/.test(u) ? 'آيفون' : /Android/.test(u) ? 'أندرويد' : /Windows|Macintosh|Linux/.test(u) ? 'كمبيوتر' : ''
   return os
+}
+
+// أرقام عربية للعرض جوه كارت «نشطين دلوقت» (نفس شكل الكارت)
+const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+const LIVE_MS = 5 * 60 * 1000
+const cairoDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+const cairoHM = (t) => new Date(t).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false })
+
+function ActiveNow() {
+  const { all, act, linked } = useMembers()
+  const [open, setOpen] = useState(false)
+  const now = Date.now()
+  const today = cairoDay(now)
+  const rows = useMemo(() => {
+    const out = []
+    for (const m of all) {
+      const a = act[m.id]
+      if (!a || !linked.has(m.id)) continue
+      const t = a.last_ping ? new Date(a.last_ping).getTime() : 0
+      if (!t) continue
+      out.push({ m, a, t, live: !a.away && now - t <= LIVE_MS })
+    }
+    out.sort((x, y) => Number(y.live) - Number(x.live) || y.t - x.t)
+    return out
+  }, [all, act, linked, now])
+  const live = rows.filter((r) => r.live)
+  const shown = open ? live : live.slice(0, 5)
+  const todayCount = rows.filter((r) => cairoDay(r.t) === today).length
+  const lastExit = rows.filter((r) => !r.live && cairoDay(r.t) === today).sort((x, y) => y.t - x.t)[0]
+  const stamp = cairoHM(now)
+  return (
+    <div className="livecard">
+      <div className="livecard-top">
+        <div className="row gap8" style={{ alignItems: 'center' }}>
+          <span className="livecard-pulse" aria-hidden="true"><b /></span>
+          <span className="livecard-lbl">نشطين دلوقت</span>
+        </div>
+        <span className="livecard-upd" key={stamp}><i /> محدّث {stamp}</span>
+      </div>
+      {live.length ? (
+        <>
+          <div className="livecard-big">
+            <b>{arNum(live.length)}</b>
+            <div>
+              <div className="t1">فاتحين التطبيق حالًا</div>
+              <div className="t2">من {arNum(todayCount)} دخلوا التطبيق النهاردة</div>
+            </div>
+          </div>
+          <div className="livecard-rows">
+            {shown.map((r, i) => (
+              <div className={'livecard-r' + (i === 0 ? ' isnew' : '')} key={r.m.id}>
+                <span className="livecard-ava">{String(r.m.full_name || '؟').trim().charAt(0) || '؟'}</span>
+                <div className="livecard-nm">
+                  <b>{r.m.full_name}</b>
+                  <span>{[devName(r.a.device), r.m.year].filter(Boolean).join(' · ')}</span>
+                </div>
+                <span className="livecard-badge">فاتح دلوقت</span>
+              </div>
+            ))}
+          </div>
+          {live.length > shown.length && (
+            <button className="livecard-more" type="button" onClick={() => setOpen(true)}>عرض الكل ({arNum(live.length)})</button>
+          )}
+        </>
+      ) : (
+        <div className="livecard-empty">
+          <b>مفيش حد فاتح التطبيق دلوقت</b>
+          <span>{lastExit ? 'آخر واحد خرج الساعة ' + cairoHM(lastExit.t) : 'لسه محدش دخل التطبيق النهاردة'}</span>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function bdi(m) {
@@ -244,7 +317,7 @@ export function MemberCard({ m, selected, onSelect }) {
             <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {pending.has(m.id) ? <Tag>{m.status === 'accepted' ? 'طلب دخول' : 'جديد'}</Tag> : <Tag tone="ok">تم القبول</Tag>}
             <div className="small muted">{[m.year, m.department, m.section].filter(Boolean).join(' / ')}</div>
             {linked.has(m.id) && (() => {
-              const live = a && a.last_ping && !a.away && Date.now() - new Date(a.last_ping).getTime() < 100000
+              const live = a && a.last_ping && !a.away && Date.now() - new Date(a.last_ping).getTime() < LIVE_MS
               const seen = (a && (a.last_ping || a.last_active)) || null
               return (
                 <div className="small" style={{ marginTop: 2 }}>
@@ -316,6 +389,7 @@ function AllInner() {
   const allOn = list.length > 0 && selMembers.length === list.length
   return (
     <div className="stack gap12">
+      <ActiveNow />
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
       <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length], ['in', 'داخلين التطبيق', all.filter((m) => linked.has(m.id)).length]]} />
       <Chips cur={yr} onPick={(k) => setYr(yr === k ? '' : k)} items={YEARS.map((y) => [y, y, all.filter((m) => nk(m.year) === nk(y)).length])} />
