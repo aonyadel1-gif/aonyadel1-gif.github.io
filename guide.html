@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F4EE" />
+  <meta name="robots" content="noindex" />
+  <title>دليل التشغيل · أسرة آڤا مينا</title>
+  <link rel="icon" href="/logo-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --marble: #f7f4ee;
+      --surface: #ffffff;
+      --surface2: #f0ece3;
+      --navy: #1c2b4a;
+      --gold: #a8803a;
+      --gold-text: #7d5b22;
+      --gold-soft: #efe4cc;
+      --ink: #161c2b;
+      --muted: #5e6474;
+      --line: #e3dccd;
+      --ok: #2f6b4f;
+      --warn: #8a4b1c;
+      --f-disp: 'Amiri', serif;
+      --f-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    }
+    :root[data-theme='dark'] {
+      --marble: #0e1321;
+      --surface: #161d2d;
+      --surface2: #1b2335;
+      --navy: #e7d7a8;
+      --gold: #d6b46e;
+      --gold-text: #ecd39a;
+      --gold-soft: #2a2516;
+      --ink: #f1ecdf;
+      --muted: #aab1c2;
+      --line: #2a3349;
+      --ok: #7fc39f;
+      --warn: #e8a86f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme='light']) {
+        --marble: #0e1321;
+        --surface: #161d2d;
+        --surface2: #1b2335;
+        --navy: #e7d7a8;
+        --gold: #d6b46e;
+        --gold-text: #ecd39a;
+        --gold-soft: #2a2516;
+        --ink: #f1ecdf;
+        --muted: #aab1c2;
+        --line: #2a3349;
+        --ok: #7fc39f;
+        --warn: #e8a86f;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--marble);
+      color: var(--ink);
+      font-family: var(--f-body);
+      line-height: 1.8;
+      font-size: 16px;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(900px 500px at 90% -10%, var(--gold-soft), transparent 60%),
+        radial-gradient(700px 500px at -10% 30%, var(--gold-soft), transparent 55%);
+      opacity: 0.8;
+    }
+    a { color: var(--gold-text); }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 18px 60px; }
+
+    /* ---------- الهيدر ---------- */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: color-mix(in srgb, var(--marble) 88%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--f-disp); font-weight: 700; font-size: 18px; }
+    .brand img { width: 36px; height: 36px; border-radius: 50%; }
+    .progress { min-width: 110px; text-align: start; font-size: 13px; color: var(--muted); }
+    .bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 4px; }
+    .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--navy)); transition: width .4s ease; }
+
+    /* ---------- البطل ---------- */
+    .hero { text-align: center; padding: 44px 0 26px; }
+    .hero img {
+      width: 128px; height: 128px; border-radius: 50%;
+      animation: float 5s ease-in-out infinite;
+      filter: drop-shadow(0 12px 22px rgba(168, 128, 58, .25));
+    }
+    .eyebrow { color: var(--gold-text); font-weight: 600; font-size: 14px; letter-spacing: .02em; margin: 18px 0 4px; }
+    h1 { font-family: var(--f-disp); font-size: 40px; line-height: 1.25; margin: 0; }
+    .lead { color: var(--muted); max-width: 520px; margin: 12px auto 0; }
+
+    .site-card {
+      margin: 26px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 1px 0 var(--line), 0 18px 40px -26px rgba(22, 28, 43, .35);
+      text-align: start;
+    }
+    .site-card h2 { font-size: 18px; margin: 0 0 6px; font-family: var(--f-disp); }
+    .site-card p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 10px 18px; border-radius: 14px;
+      border: 1px solid var(--line); background: var(--surface2); color: var(--ink);
+      font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+      transition: transform .15s ease, background .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(.98); }
+    .btn-gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .btn-small { min-height: 36px; padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+    .url { direction: ltr; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; background: var(--surface2); padding: 8px 12px; border-radius: 10px; overflow-wrap: anywhere; }
+
+    /* ---------- الأقسام ---------- */
+    nav.phases { display: flex; gap: 8px; overflow-x: auto; padding: 22px 0 6px; scrollbar-width: none; }
+    nav.phases::-webkit-scrollbar { display: none; }
+    nav.phases a {
+      flex: none; text-decoration: none; font-size: 14px; font-weight: 600;
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    }
+    section.phase { margin-top: 30px; scroll-margin-top: 80px; }
+    section.phase > header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    section.phase > header .num {
+      width: 40px; height: 40px; flex: none; border-radius: 14px; display: grid; place-items: center;
+      background: var(--gold-soft); color: var(--gold-text); font-weight: 700; font-family: var(--f-disp); font-size: 18px;
+    }
+    section.phase h2 { margin: 0; font-family: var(--f-disp); font-size: 26px; line-height: 1.3; }
+    section.phase > header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      margin-bottom: 12px;
+      transition: border-color .2s ease, opacity .2s ease;
+    }
+    .step.done { opacity: .72; border-color: var(--ok); }
+    .step label { display: flex; gap: 12px; cursor: pointer; }
+    .step input[type='checkbox'] {
+      width: 22px; height: 22px; flex: none; margin-top: 3px; accent-color: var(--gold); cursor: pointer;
+    }
+    .step h3 { margin: 0 0 4px; font-size: 17px; line-height: 1.5; }
+    .step p { margin: 0 0 8px; color: var(--muted); font-size: 15px; }
+    .step ol, .step ul { margin: 6px 0 0; padding-inline-start: 20px; color: var(--ink); font-size: 15px; }
+    .step li { margin-bottom: 4px; }
+    .step code {
+      direction: ltr; unicode-bidi: isolate; display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 13.5px; background: var(--surface2); padding: 1px 7px; border-radius: 7px;
+    }
+    pre.cmd {
+      direction: ltr; text-align: left; margin: 10px 0 0; padding: 12px 14px; border-radius: 12px;
+      background: #141a2a; color: #f1ecdf; font-size: 13.5px; overflow-x: auto; position: relative;
+    }
+    pre.cmd button {
+      position: absolute; top: 8px; right: 8px; border: 0; border-radius: 8px; padding: 4px 10px;
+      background: var(--gold); color: #fff; font: inherit; font-size: 12px; cursor: pointer;
+    }
+    .note {
+      margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px;
+      background: var(--gold-soft); color: var(--gold-text); border-inline-start: 4px solid var(--gold);
+    }
+    .warn {
+      margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px;
+      background: color-mix(in srgb, var(--warn) 12%, var(--surface)); color: var(--warn); border-inline-start: 4px solid var(--warn);
+    }
+    .check-list { list-style: none; padding: 0; margin: 0; }
+    .check-list li { display: flex; gap: 10px; align-items: flex-start; }
+    .check-list li::before { content: '✓'; color: var(--ok); font-weight: 700; }
+
+    .done-card {
+      margin-top: 36px; text-align: center; padding: 26px 18px;
+      border-radius: 22px; background: linear-gradient(160deg, var(--surface), var(--gold-soft));
+      border: 1px solid var(--line);
+    }
+    .done-card h2 { font-family: var(--f-disp); margin: 0 0 6px; font-size: 26px; }
+    .done-card p { color: var(--muted); margin: 0; }
+
+    footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 13px; }
+
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .hero img { animation: none; }
+      .bar i, .btn { transition: none; }
+    }
+    @media (max-width: 480px) {
+      h1 { font-size: 32px; }
+      section.phase h2 { font-size: 22px; }
+      .progress { min-width: 90px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">
+        <img src="/logo-192.png" alt="" />
+        <span>دليل التشغيل</span>
+      </div>
+      <div class="progress" aria-live="polite">
+        <span id="count">0 من 0</span>
+        <div class="bar"><i id="bar"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section class="hero">
+      <img src="/logo.webp" alt="شعار أسرة آڤا مينا" width="128" height="128" />
+      <p class="eyebrow">أسرة آڤا مينا · علوم مالية وإدارية · سوهاج</p>
+      <h1>دليل التشغيل خطوة بخطوة</h1>
+      <p class="lead">
+        الخطوات دي بالترتيب. علّم كل خطوة بعد ما تخلّصها، والتقدم بيتحفظ على جهازك.
+      </p>
+
+      <div class="site-card">
+        <h2>🔗 لينك موقع الأسرة</h2>
+        <p>الموقع الحالي شغال ومش هيتغير. التطبيق الجديد هيتنشر بعد الخطوات دي، ولينكه هيتحط هنا.</p>
+        <div class="url" id="siteUrl">https://aonyadel1-gif.github.io/Ava-Mina-Family</div>
+        <div class="row" style="margin-top:14px">
+          <a class="btn btn-gold" href="https://aonyadel1-gif.github.io/Ava-Mina-Family" target="_blank" rel="noopener noreferrer">افتح موقع الأسرة</a>
+          <a class="btn" href="https://aonyadel1-gif.github.io/Ava-Mina-Family/app/" target="_blank" rel="noopener noreferrer">التطبيق الحالي (/app/)</a>
+          <button class="btn" type="button" data-copy="https://aonyadel1-gif.github.io/Ava-Mina-Family">نسخ اللينك</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="phases" aria-label="المراحل">
+      <a href="#p1">١ · تجهيز</a>
+      <a href="#p2">٢ · قاعدة البيانات</a>
+      <a href="#p3">٣ · دخول الأعضاء</a>
+      <a href="#p4">٤ · الكود على جهازك</a>
+      <a href="#p5">٥ · النشر</a>
+      <a href="#p6">٦ · الاختبار</a>
+      <a href="#p7">٧ · بعد الإطلاق</a>
+    </nav>
+
+    <!-- ============ المرحلة 1 ============ -->
+    <section class="phase" id="p1">
+      <header>
+        <span class="num">١</span>
+        <div><h2>التجهيز قبل أي حاجة</h2><p>اعمل ده الأول، عشان لو حصلت مشكلة ترجع.</p></div>
+      </header>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="1-1" />
+          <div>
+            <h3>1. خد نسخة احتياطية من قاعدة البيانات</h3>
+            <p>من Supabase: افتح المشروع ← Database ← Backups، واعمل نسخة الآن. اتأكد إنها ظهرت في القايمة بتاريخ النهارده.</p>
+            <div class="warn">ده أهم خطوة. من غيرها أي تعديل على الداتابيز ممكن يكون صعب الرجوع منه.</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="1-2" />
+          <div>
+            <h3>2. اتأكد إن الموقع الحالي شغال</h3>
+            <p>افتح الروابط دي من الكمبيوتر والموبايل، وتأكد إنها بتفتح من غير أخطاء:</p>
+            <ul>
+              <li><code>https://aonyadel1-gif.github.io/Ava-Mina-Family</code> الموقع</li>
+              <li><code>https://aonyadel1-gif.github.io/Ava-Mina-Family/app/</code> التطبيق القديم</li>
+            </ul>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="1-3" />
+          <div>
+            <h3>3. احفظ ملف الأسرار في مكان آمن</h3>
+            <p>ملف <code>أسرار-لا-ترفعها-على-GitHub.txt</code> فيه مفاتيح حساسة. احفظه على جهازك بس، وما تحطهوش على GitHub ولا تبعته لحد.</p>
+          </div>
+        </label>
+      </article>
+    </section>
+
+    <!-- ============ المرحلة 2 ============ -->
+    <section class="phase" id="p2">
+      <header>
+        <span class="num">٢</span>
+        <div><h2>قاعدة البيانات (Supabase)</h2><p>التعديلات دي بتتعمل بالترتيب.</p></div>
+      </header>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="2-1" />
+          <div>
+            <h3>4. اتأكد إن قاعدة البيانات الحالية متجهزة</h3>
+            <p>لو الموقع الحالي شغال، يبقى الملف <code>RUN-THIS-0025-to-0032.sql</code> اتشغّل قبل كده. لو لأ، اتبع <code>3-سوبابيز/README.md</code> وشغّل ملفات <code>migrations</code> بالترتيب الرقمي.</p>
+            <div class="note">كل الملفات بتستخدم <code>if not exists</code>، فشغّلها أكتر من مرة مش هيكسر حاجة.</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="2-2" />
+          <div>
+            <h3>5. راجع مراجعة الصلاحيات (RLS)</h3>
+            <p>المراجعة موجودة في ملف <code>reviews/rls-review-2026-11-28.md</code> داخل المشروع. الإصلاحات دي لازم تتعمل قبل ما تدخل بيانات حقيقية في التطبيق الجديد:</p>
+            <ol>
+              <li>منع رفع الصور للمجهولين في مخزن <code>member-photos</code>.</li>
+              <li>تقليل الأعمدة اللي بترجعها دالة <code>birthdays_today</code> للزوار.</li>
+              <li>ربط إجابة سؤال اليوم بحساب العضو، مش الاسم والتليفون.</li>
+            </ol>
+            <div class="warn">الإصلاحات دي بتغيّر الداتابيز، فكل واحدة تتعمل بعد نسخة احتياطية وموافقة صاحب المشروع، وتتجرب على مشروع تجريبي الأول.</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="2-3" />
+          <div>
+            <h3>6. شغّل <code>members-self-service.sql</code></h3>
+            <p>ده بيسمح للعضو يعدّل بياناته ويغيّر صورته من صفحة "بياناتي". افتح SQL Editor في Supabase، والصق محتوى الملف، واضغط Run.</p>
+            <ul class="check-list">
+              <li>عملت النسخة الاحتياطية في الخطوة 1</li>
+              <li>جربت الملف على مشروع تجريبي (أو متأكد إن الموافقة اتاخدت)</li>
+            </ul>
+            <div class="note">لو ما شغّلتهوش، التسجيل بيشتغل، بس تعديل البيانات وتغيير الصورة هيطلعوا رسالة "مش متفعّل لسه".</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="2-4" />
+          <div>
+            <h3>7. ضيف الأمين في جدول <code>staff</code></h3>
+            <p>عشان تدخل لوحة الأمين لازم يكون إيميلك في جدول الأمناء:</p>
+            <ol>
+              <li>Supabase ← Table Editor ← جدول <code>staff</code>.</li>
+              <li>ضيف صف جديد بإيميلك (بالحروف الصغيرة).</li>
+              <li>Authentication ← Users ← Add user ← Create new user، بنفس الإيميل وكلمة سر قوية.</li>
+            </ol>
+            <div class="warn">كلمة السر دي هي اللي هتدخل بيها لوحة الأمين من التطبيق. ما تشاركهاش مع حد.</div>
+          </div>
+        </label>
+      </article>
+    </section>
+
+    <!-- ============ المرحلة 3 ============ -->
+    <section class="phase" id="p3">
+      <header>
+        <span class="num">٣</span>
+        <div><h2>دخول الأعضاء بالكود</h2><p>الأعضاء بيدخلوا بإيميلهم وكود بيوصلهم، من غير كلمة سر.</p></div>
+      </header>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="3-1" />
+          <div>
+            <h3>8. خلّي الكود يوصل في الإيميل</h3>
+            <p>Supabase ← Authentication ← Email Templates ← <strong>Magic Link</strong>. لازم الرسالة تحتوي على <code>{{ .Token }}</code> عشان الكود (6 أرقام) يظهر فيها.</p>
+            <div class="warn">لو الرسالة مفيهاش <code>{{ .Token }}</code>، الكود مش هيوصل وأي عضو مش هيقدر يدخل.</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="3-2" />
+          <div>
+            <h3>9. ظبط روابط الرجوع</h3>
+            <p>Authentication ← URL Configuration:</p>
+            <ul>
+              <li><strong>Site URL</strong>: رابط التطبيق الجديد (بعد ما يتنشر).</li>
+              <li><strong>Redirect URLs</strong>: زوّد رابط التطبيق الجديد، والموقع الحالي <code>https://aonyadel1-gif.github.io/Ava-Mina-Family/**</code>.</li>
+            </ul>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="3-3" />
+          <div>
+            <h3>10. اتأكد إن الإيميل provider مفعّل</h3>
+            <p>Authentication ← Providers ← Email: لازم يكون <strong>Enabled</strong>.</p>
+          </div>
+        </label>
+      </article>
+    </section>
+
+    <!-- ============ المرحلة 4 ============ -->
+    <section class="phase" id="p4">
+      <header>
+        <span class="num">٤</span>
+        <div><h2>تشغيل الكود على جهازك</h2><p>محتاج Node.js نسخة 22 أو أحدث (من nodejs.org).</p></div>
+      </header>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="4-1" />
+          <div>
+            <h3>11. ثبّت الحزم</h3>
+            <p>افتح فولدر <code>ava-app-v2</code> في Terminal واكتب:</p>
+            <pre class="cmd"><button type="button" data-copy="npm install">نسخ</button>npm install</pre>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="4-2" />
+          <div>
+            <h3>12. ظبط ملف الإعدادات</h3>
+            <p>انسخ <code>.env.example</code> واسمه <code>.env.local</code>، وحط القيم دي:</p>
+            <ul>
+              <li><code>VITE_SUPABASE_URL</code>: من Supabase ← Project Settings ← API ← Project URL.</li>
+              <li><code>VITE_SUPABASE_ANON_KEY</code>: مفتاح <strong>anon public</strong> بس.</li>
+              <li><code>VITE_ADMIN_URL</code>: <code>https://aonyadel1-gif.github.io/Ava-Mina-Family/admin.html</code></li>
+            </ul>
+            <pre class="cmd"><button type="button" data-copy="cp .env.example .env.local">نسخ</button>cp .env.example .env.local</pre>
+            <div class="warn">ما تحطش مفتاح <code>service_role</code> أبداً في التطبيق. ده مفتاح بيتجاوز كل الصلاحيات. وملف <code>.env.local</code> ما يترفعش على GitHub.</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="4-3" />
+          <div>
+            <h3>13. جرّب محلياً قبل النشر</h3>
+            <pre class="cmd"><button type="button" data-copy="npm run dev">نسخ</button>npm run dev</pre>
+            <p style="margin-top:10px">افتح الرابط اللي هيظهر، وادخل بإيميل عضو مسجل، وتأكد إن الكود وصل.</p>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="4-4" />
+          <div>
+            <h3>14. ابني النسخة النهائية</h3>
+            <p>الأمر ده بيعمل فولدر اسمه <code>dist</code> فيه النسخة اللي هتترفع:</p>
+            <pre class="cmd"><button type="button" data-copy="npm run build">نسخ</button>npm run build</pre>
+            <div class="note">لازم تشغّل الأمر بعد ما تظبط <code>.env.local</code>، لأن القيم بتتحط في الكود وقت البناء.</div>
+          </div>
+        </label>
+      </article>
+    </section>
+
+    <!-- ============ المرحلة 5 ============ -->
+    <section class="phase" id="p5">
+      <header>
+        <span class="num">٥</span>
+        <div><h2>النشر</h2><p>التطبيق الجديد لازم يتنشر في جذر الدومين، مش في فولدر فرعي.</p></div>
+      </header>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="5-1" />
+          <div>
+            <h3>15. ارفع فولدر <code>dist</code> على استضافة</h3>
+            <p>مثلاً Netlify أو Cloudflare Pages: اسحب فولدر <code>dist</code> على الصفحة (Drag &amp; Drop)، واستنى لما يظهر رابط.</p>
+            <div class="warn">ما تنشرهوش على GitHub Pages في فولدر فرعي (زي <code>/app/</code>)، لأن ملفات <code>sw.js</code> و<code>manifest</code> بتفترض إن التطبيق في الجذر، وهتبوظ.</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="5-2" />
+          <div>
+            <h3>16. ضيف رابط التطبيق الجديد في Supabase</h3>
+            <p>ارجع لـ Authentication ← URL Configuration (زي الخطوة 9)، وزوّد الرابط الجديد في Redirect URLs، وحطه كـ Site URL.</p>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="5-3" />
+          <div>
+            <h3>17. ثبّت التطبيق على الموبايل</h3>
+            <p>افتح الرابط من Chrome (أندرويد) أو Safari (آيفون):</p>
+            <ul>
+              <li>أندرويد: ⋮ ← Install app أو Add to Home screen.</li>
+              <li>آيفون: زر المشاركة ← Add to Home Screen.</li>
+            </ul>
+            <div class="note">امسح التطبيق القديم من الموبايل قبل التثبيت، عشان ما يتلخبطش مع الجديد.</div>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="5-4" />
+          <div>
+            <h3>18. حدّث لينك الصفحة دي</h3>
+            <p>بعد ما التطبيق يتنشر، افتح ملف <code>public/guide.html</code> وغيّر الرابط في خانة "لينك موقع الأسرة" للرابط الجديد، وأعد النشر.</p>
+          </div>
+        </label>
+      </article>
+    </section>
+
+    <!-- ============ المرحلة 6 ============ -->
+    <section class="phase" id="p6">
+      <header>
+        <span class="num">٦</span>
+        <div><h2>الاختبار قبل ما تعلن</h2><p>جرّب كل نقطة على موبايل حقيقي.</p></div>
+      </header>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="6-1" />
+          <div>
+            <h3>19. الترحيب ودخول الكود</h3>
+            <ul class="check-list">
+              <li>شاشة الترحيب بتظهر وفيها الشعار والنص الصح.</li>
+              <li>عضو مسجل يطلب الكود، والكود يوصل في الإيميل.</li>
+              <li>الكود بيدخل العضو للرئيسية.</li>
+            </ul>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="6-2" />
+          <div>
+            <h3>20. التسجيل الكامل</h3>
+            <ul class="check-list">
+              <li>الخمس خطوات بتتعرض بالترتيب، والقواعد لازم تتقرا لآخرها.</li>
+              <li>بعد الإرسال تظهر رسالة "وصل تسجيلك".</li>
+              <li>الصف بيظهر في جدول <code>members</code> في Supabase بحالة <code>new</code>.</li>
+            </ul>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="6-3" />
+          <div>
+            <h3>21. "بياناتي" وتغيير الصورة</h3>
+            <ul class="check-list">
+              <li>العضو يدخل بإيميله ويربط حسابه برقم موبايله.</li>
+              <li>التعديل بيتحفظ، والتغيير يظهر بعد التحديث.</li>
+              <li>صورته تظهر في الرئيسية جنب اسمه بإطار ذهبي.</li>
+            </ul>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="6-4" />
+          <div>
+            <h3>22. لوحة الأمين</h3>
+            <ul class="check-list">
+              <li>من الإعدادات اضغط على رقم الإصدار 7 مرات، تظهر بوابة الدخول.</li>
+              <li>الدخول بإيميل الأمين وكلمة السر من الخطوة 7 يفتح اللوحة.</li>
+              <li>لو اللوحة مش بتظهر داخل التطبيق، زرار "فتح لوحة الأمين كاملة" بيفتحها في تبويب جديد.</li>
+              <li>عضو عادي ما يشوفش لوحة الأمين ولا أي قايمة للأعضاء.</li>
+            </ul>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="6-5" />
+          <div>
+            <h3>23. النت الضعيف والأوفلاين</h3>
+            <ul class="check-list">
+              <li>افتح التطبيق مرة بالنت، وبعدين اقفل النت من الموبايل وافتحه تاني.</li>
+              <li>التطبيق بيفتح، والفعاليات المحفوظة بتظهر.</li>
+            </ul>
+          </div>
+        </label>
+      </article>
+    </section>
+
+    <!-- ============ المرحلة 7 ============ -->
+    <section class="phase" id="p7">
+      <header>
+        <span class="num">٧</span>
+        <div><h2>بعد الإطلاق</h2><p>القواعد اللي تحافظ على الأسرة.</p></div>
+      </header>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="7-1" />
+          <div>
+            <h3>24. ما تغيرش الموقع الحالي من غير طلب</h3>
+            <p>الموقع <code>aonyadel1-gif.github.io/Ava-Mina-Family</code> والتطبيق القديم <code>/app/</code> بيفضلوا زي ما هم. أي تعديل عليهم يتعمل بطلب صريح.</p>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="7-2" />
+          <div>
+            <h3>25. نسخ احتياطية دورية</h3>
+            <p>خد نسخة من Supabase كل أسبوع، وقبل أي تحديث في قاعدة البيانات.</p>
+          </div>
+        </label>
+      </article>
+
+      <article class="step">
+        <label>
+          <input type="checkbox" data-id="7-3" />
+          <div>
+            <h3>26. الصلاحيات</h3>
+            <p>ما تضيفش أمين جديد في جدول <code>staff</code> إلا لواحد موثوق، وتراجع الجدول كل فترة.</p>
+          </div>
+        </label>
+      </article>
+    </section>
+
+    <div class="done-card" id="doneCard" hidden>
+      <h2>🎉 خلّصت كل الخطوات</h2>
+      <p>التطبيق جاهز. افتكر تعمل نسخة احتياطية قبل أي تغيير جديد.</p>
+    </div>
+
+    <footer>
+      <p>أسرة آڤا مينا · دليل التشغيل · التقدم بيتحفظ على الجهاز ده بس</p>
+      <p><button class="btn btn-small" type="button" id="reset">مسح التقدم</button></p>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var KEY = 'ava.guide.progress'
+      var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-id]'))
+      var count = document.getElementById('count')
+      var bar = document.getElementById('bar')
+      var doneCard = document.getElementById('doneCard')
+
+      function load() {
+        try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} }
+      }
+      function save(state) {
+        try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) { /* التخزين مقفول: بنكمل من غير حفظ */ }
+      }
+      function render() {
+        var done = 0
+        boxes.forEach(function (b) {
+          var on = !!b.checked
+          if (on) done++
+          b.closest('.step').classList.toggle('done', on)
+        })
+        count.textContent = done + ' من ' + boxes.length
+        bar.style.width = boxes.length ? Math.round((done / boxes.length) * 100) + '%' : '0%'
+        doneCard.hidden = !(boxes.length && done === boxes.length)
+      }
+
+      var state = load()
+      boxes.forEach(function (b) {
+        b.checked = !!state[b.dataset.id]
+        b.addEventListener('change', function () {
+          state[b.dataset.id] = b.checked
+          save(state)
+          render()
+        })
+      })
+      render()
+
+      document.getElementById('reset').addEventListener('click', function () {
+        if (!confirm('تمسح التقدم كله؟')) return
+        state = {}
+        save(state)
+        boxes.forEach(function (b) { b.checked = false })
+        render()
+      })
+
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault()
+          e.stopPropagation()
+          var text = btn.dataset.copy
+          var done = function () {
+            var old = btn.textContent
+            btn.textContent = 'اتنسخ ✓'
+            setTimeout(function () { btn.textContent = old }, 1400)
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () {})
+          }
+        })
+      })
+    })()
+  </script>
+</body>
+</html>
