@@ -279,7 +279,9 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
 }
 
 export default function StoriesBar() {
-  const { t } = useStore()
+  const { t, theme } = useStore()
+  // كولاج: الكارت ورقة، والدواير مرسومة بإيد مش توهج نيون
+  const collage = theme === 'collage' || theme === 'collage-night'
   const [rows, setRows] = useState(() => readCache('stories') || [])
   const [open, setOpen] = useState(-1)
   const [autoPeople, setAutoPeople] = useState(false)
@@ -303,26 +305,37 @@ export default function StoriesBar() {
   return (
     <>
       <section
+        className="stories-card"
         style={{
           position: 'relative',
           overflow: 'hidden',
-          borderRadius: 18,
+          borderRadius: collage ? '14px 18px 15px 20px' : 18,
           padding: '9px 10px 7px',
-          background: 'linear-gradient(155deg,#1b1533 0%,#0d0b16 52%,#1d1330 100%)',
-          border: '1px solid rgba(247,215,116,.22)',
-          boxShadow: '0 10px 26px rgba(18,10,38,.26)',
+          background: collage ? 'var(--c-paper2, #fbf7ea)' : 'linear-gradient(155deg,#1b1533 0%,#0d0b16 52%,#1d1330 100%)',
+          border: collage ? '2px solid var(--c-edge, #1b1a13)' : '1px solid rgba(247,215,116,.22)',
+          boxShadow: collage ? '3px 4px 0 var(--c-shadow, #1b1a13)' : '0 10px 26px rgba(18,10,38,.26)',
         }}
       >
         <span aria-hidden="true" style={{ position: 'absolute', top: -54, left: -26, width: 168, height: 168, borderRadius: '50%', background: 'radial-gradient(circle, rgba(138,92,199,.34), transparent 70%)', pointerEvents: 'none' }} />
         <span aria-hidden="true" style={{ position: 'absolute', bottom: -70, right: -30, width: 168, height: 168, borderRadius: '50%', background: 'radial-gradient(circle, rgba(247,215,116,.18), transparent 70%)', pointerEvents: 'none' }} />
         <div className="row between" style={{ alignItems: 'center', marginBottom: 7, position: 'relative' }}>
           <div className="row gap8" style={{ alignItems: 'center' }}>
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#f7d774' }}>{t('✨ ستوري الأسرة')}</span>
+            <span style={{ fontSize: 12, fontWeight: 800, color: collage ? 'var(--ink)' : '#f7d774' }}>{t('✨ ستوري الأسرة')}</span>
             {unseen > 0 && (
-              <span style={{ fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}><CountUp to={unseen} k="stories" /> {t('جديد')}</span>
+              <span
+                style={collage ? {
+                  fontSize: 10, fontWeight: 800, color: '#1b1a13',
+                  background: 'var(--c-lime, #c9f24d)',
+                  border: '2px solid var(--c-edge, #1b1a13)',
+                  borderRadius: 6, padding: '1px 6px',
+                  transform: 'rotate(-3deg)',
+                  boxShadow: '1px 2px 0 var(--c-shadow, #1b1a13)',
+                  display: 'inline-block',
+                } : { fontSize: 10, fontWeight: 800, color: '#141428', background: '#f7d774', borderRadius: 999, padding: '2px 7px' }}
+              ><CountUp to={unseen} k="stories" /> {t('جديد')}</span>
             )}
           </div>
-          <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,.5)' }}>{t('دوس على الدايرة')}</span>
+          <span style={{ fontSize: 10.5, color: collage ? 'var(--muted)' : 'rgba(255,255,255,.5)' }}>{t('دوس على الدايرة')}</span>
         </div>
         <div className="row gap12" style={{ overflowX: 'auto', paddingBottom: 0, position: 'relative' }}>
           {rows.map((r, k) => (
@@ -335,8 +348,20 @@ export default function StoriesBar() {
               style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', flex: 'none', width: 62, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
             >
               <span style={{ position: 'relative', width: 56, height: 56, display: 'block' }}>
-                <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', padding: 2.5, background: r.seen ? 'rgba(255,255,255,.22)' : RING, boxShadow: r.seen ? 'none' : '0 0 0 1px rgba(247,215,116,.25), 0 4px 12px rgba(138,92,199,.32)' }}>
-                  <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: r.kind === 'text' ? r.bg || '#1b1035' : '#101018', border: '2px solid #14101f' }}>
+                <span style={collage ? {
+                  display: 'block', width: '100%', height: '100%',
+                  borderRadius: '47% 53% 52% 48% / 52% 48% 53% 47%',
+                  padding: 2,
+                  background: 'transparent',
+                  border: r.seen ? '2px dashed var(--muted)' : '2.5px solid var(--c-edge, #1b1a13)',
+                  boxShadow: r.seen ? 'none' : '2px 2px 0 var(--c-lime, #c9f24d)',
+                } : { display: 'block', width: '100%', height: '100%', borderRadius: '50%', padding: 2.5, background: r.seen ? 'rgba(255,255,255,.22)' : RING, boxShadow: r.seen ? 'none' : '0 0 0 1px rgba(247,215,116,.25), 0 4px 12px rgba(138,92,199,.32)' }}>
+                  <span style={{
+                    display: 'block', width: '100%', height: '100%',
+                    borderRadius: '50%', overflow: 'hidden',
+                    background: r.kind === 'text' ? r.bg || '#1b1035' : '#101018',
+                    border: collage ? '2px solid var(--c-edge, #1b1a13)' : '2px solid #14101f',
+                  }}>
                     {r.kind === 'text' ? (
                       <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', color: '#fff', fontSize: 8.5, padding: 4, lineHeight: 1.2, overflow: 'hidden', textAlign: 'center' }}>{(r.text_body || '').slice(0, 18)}</span>
                     ) : (
@@ -345,7 +370,12 @@ export default function StoriesBar() {
                   </span>
                 </span>
                 {r.hearts > 0 && (
-                  <span style={{ position: 'absolute', bottom: -3, left: -3, display: 'flex', alignItems: 'center', gap: 1, background: '#14101f', border: '1px solid rgba(255,93,115,.55)', borderRadius: 999, padding: '0px 4px', fontSize: 8.5, fontWeight: 800, color: '#ff8fa0' }}>❤️ {r.hearts}</span>
+                  <span style={collage ? {
+                    position: 'absolute', bottom: -3, left: -3, display: 'flex', alignItems: 'center', gap: 1,
+                    background: 'var(--c-paper2, #fbf7ea)', border: '2px solid var(--c-edge, #1b1a13)',
+                    borderRadius: 6, padding: '0px 4px', fontSize: 8.5, fontWeight: 800,
+                    color: 'var(--c-red, #e2532f)', transform: 'rotate(-4deg)',
+                  } : { position: 'absolute', bottom: -3, left: -3, display: 'flex', alignItems: 'center', gap: 1, background: '#14101f', border: '1px solid rgba(255,93,115,.55)', borderRadius: 999, padding: '0px 4px', fontSize: 8.5, fontWeight: 800, color: '#ff8fa0' }}>❤️ {r.hearts}</span>
                 )}
                 {r.own && (
                   <span
@@ -354,15 +384,20 @@ export default function StoriesBar() {
                     aria-label={t('مين شاف الستوري')}
                     onClick={(e) => { e.stopPropagation(); setAutoPeople(true); setOpen(k) }}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setAutoPeople(true); setOpen(k) } }}
-                    style={{ position: 'absolute', bottom: -3, right: -6, display: 'flex', alignItems: 'center', gap: 1, background: '#14101f', border: '1px solid rgba(247,215,116,.6)', borderRadius: 999, padding: '0px 5px', fontSize: 8.5, fontWeight: 800, color: '#f7d774', cursor: 'pointer' }}
+                    style={collage ? {
+                      position: 'absolute', bottom: -3, right: -6, display: 'flex', alignItems: 'center', gap: 1,
+                      background: 'var(--c-lime, #c9f24d)', border: '2px solid var(--c-edge, #1b1a13)',
+                      borderRadius: 6, padding: '0px 5px', fontSize: 8.5, fontWeight: 800,
+                      color: '#1b1a13', cursor: 'pointer', transform: 'rotate(3deg)',
+                    } : { position: 'absolute', bottom: -3, right: -6, display: 'flex', alignItems: 'center', gap: 1, background: '#14101f', border: '1px solid rgba(247,215,116,.6)', borderRadius: 999, padding: '0px 5px', fontSize: 8.5, fontWeight: 800, color: '#f7d774', cursor: 'pointer' }}
                   >👁 {r.ownViews}</span>
                 )}
               </span>
-              <span style={{ fontSize: 9.5, fontWeight: 600, color: r.seen ? 'rgba(255,255,255,.45)' : '#f7d774', maxWidth: 62, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.seen ? sinceText(r.created_at) : 'جديد'}</span>
+              <span style={{ fontSize: 9.5, fontWeight: collage ? 800 : 600, color: r.seen ? 'var(--muted)' : (collage ? 'var(--ink)' : '#f7d774'), maxWidth: 62, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.seen ? sinceText(r.created_at) : 'جديد'}</span>
             </div>
           ))}
         </div>
-        <div style={{ marginTop: 7, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: 'rgba(255,255,255,.6)', position: 'relative' }}>
+        <div style={{ marginTop: 7, paddingTop: 6, borderTop: collage ? '1.5px dashed var(--muted)' : '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: collage ? 'var(--muted)' : 'rgba(255,255,255,.6)', position: 'relative' }}>
           <span aria-hidden="true">❤️</span>
           <span>{t('تقدر تعمل قلب أو تكتب رد على أي ستوري')}</span>
         </div>

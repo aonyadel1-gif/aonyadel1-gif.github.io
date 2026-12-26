@@ -31,11 +31,24 @@ export function StoreProvider({ children }) {
   const [, setDictTick] = useState(0)
   // اختيار «تلقائي» اتشال من الإعدادات، فأي حد كان عليه بيرجع «فاتح» مرة واحدة
   const [theme, setThemeState] = useState(() => {
-    const v = readPref('ava.theme', 'light')
+    let v = readPref('ava.theme', 'collage')
     if (v === 'auto') {
-      writePref('ava.theme', 'light')
-      return 'light'
+      writePref('ava.theme', 'collage')
+      return 'collage'
     }
+    // مرة واحدة بعد ما «كولاج» بقى الشكل الافتراضي: بننقله للناس اللي معملتش اختيار جديد،
+    // وبنحافظ على اختيارهم بين الفاتح والداكن.
+    try {
+      if (!localStorage.getItem('ava.skin.v1')) {
+        localStorage.setItem('ava.skin.v1', '1')
+        // اللي كان مختار «نيو القاهرة» بنسيبه: ده اختيار صريح ومالوش مقابل في الكولاج
+        const map = { light: 'collage', dark: 'collage-night' }
+        if (map[v]) {
+          v = map[v]
+          writePref('ava.theme', v)
+        }
+      }
+    } catch { /* ignore */ }
     return v
   })
   const [session, setSession] = useState(null)
@@ -51,12 +64,14 @@ export function StoreProvider({ children }) {
     const root = document.documentElement
     root.lang = lang === 'en' ? 'en' : 'ar'
     root.dir = lang === 'en' ? 'ltr' : 'rtl'
-    const dark = theme === 'dark'
+    const dark = theme === 'dark' || theme === 'collage-night'
+    const collage = theme === 'collage' || theme === 'collage-night'
     root.classList.toggle('dark', dark)
     root.classList.toggle('neo', theme === 'neo')
+    root.classList.toggle('collage', collage)
     // نيو القاهرة ليه ألوانه الثابتة، فلما يتفعّل بنشيل لون التطبيق القديم وبنرجّعه لما نرجع للكلاسيكي
     try {
-      if (theme === 'neo') root.removeAttribute('data-pal')
+      if (theme === 'neo' || collage) root.removeAttribute('data-pal')
       else {
         const p = localStorage.getItem('ava.pal') || 'lapis'
         if (p === 'lapis') root.removeAttribute('data-pal')
