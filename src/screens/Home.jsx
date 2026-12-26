@@ -17,6 +17,7 @@ import { useUnread, refreshUnread } from '../lib/notif.js'
 import NotifPrompt from '../components/NotifPrompt.jsx'
 import PushOnboard from '../components/PushOnboard.jsx'
 import MyReminders from '../components/MyReminders.jsx'
+import AttReminder from '../components/AttReminder.jsx'
 import MonthlyBoard from '../components/MonthlyBoard.jsx'
 import MyTools from '../components/MyTools.jsx'
 
@@ -765,6 +766,8 @@ export default function Home({ onOpen, onNotify }) {
         </section>
 
         <AttBanner onOpen={onOpen} />
+
+        <AttReminder onOpen={onOpen} />
 
         <MonthlyBoard onOpen={onOpen} />
 

@@ -6,7 +6,7 @@ import { supabase, isConfigured } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { useMe } from '../lib/member.js'
 import { useVerseOfDay } from '../lib/verses.js'
-import { attStats } from '../lib/attendance.js'
+import { attStats, fullAttendance } from '../lib/attendance.js'
 import { FT, isOn } from '../lib/features.js'
 import { memberCardBlob, dailyCardBlob, attCertBlob } from '../lib/cards.js'
 
@@ -54,6 +54,20 @@ function CardSheet({ me, photo, onClose, onNotify }) {
   const [url, setUrl] = useState('')
   const [blob, setBlob] = useState(null)
   const [msg, setMsg] = useState('')
+  const [badge, setBadge] = useState('')
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        const r = await supabase.rpc('att_mine')
+        const st = attStats(r.data || [])
+        if (alive && fullAttendance(st)) setBadge('حضور كامل')
+      } catch {
+        /* الشارة اختيارية */
+      }
+    })()
+    return () => { alive = false }
+  }, [me?.id])
   useEffect(() => {
     let alive = true
     let made = ''
@@ -65,6 +79,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
           sub: [me?.year, me?.department].filter(Boolean).join(' · '),
           photo: photo || null,
           qr,
+          badge,
         })
         if (!alive || !b) return
         made = URL.createObjectURL(b)
@@ -78,7 +93,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
       alive = false
       if (made) URL.revokeObjectURL(made)
     }
-  }, [me?.id, me?.full_name, me?.year, me?.department, photo])
+  }, [me?.id, me?.full_name, me?.year, me?.department, photo, badge])
 
   return (
     <Sheet title="كارت العضوية" onClose={onClose}>

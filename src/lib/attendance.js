@@ -59,3 +59,40 @@ export function memberRows(events, cfg, att, id) {
   return events.filter((e) => cfg[e.id] && e.event_date <= cairoToday()).map((e) => ({ event_date: e.event_date, status: m[e.id] || null }))
 }
 
+
+// الشهر الحالي بصيغة YYYY-MM
+export const cairoMonth = () => cairoToday().slice(0, 7)
+
+// صفوف الشهر الحالي بس (لللسجل الشهري)
+export function monthRows(rows = []) {
+  const m = cairoMonth()
+  return rows.filter((r) => String(r.event_date || '').slice(0, 7) === m)
+}
+
+// «حضور كامل»: حضر كل الاجتماعات المتتبعة (٣ على الأقل) من غير ولا غيبة
+export function fullAttendance(s) {
+  return !!s && s.total >= 3 && s.pres === s.total && s.missRun === 0
+}
+
+// ترتيب العضو في الحضور. الأعضاء العاديين الصلاحية عندهم على صفوفهم بس،
+// فلو القراءة رجّعت صفوف عضو واحد (أو مفيش بيانات) بنرجّع null والشاشة بتخفي الكارت.
+export async function attRank(myId) {
+  if (!myId) return null
+  try {
+    const { data, error } = await supabase.from('attendance').select('member_id,status').limit(20000)
+    if (error || !data) return null
+    const ids = new Set(data.map((r) => r.member_id))
+    if (ids.size < 3 || !ids.has(myId)) return null
+    const by = {}
+    data.forEach((r) => {
+      if (r.status !== 'present') return
+      by[r.member_id] = (by[r.member_id] || 0) + 1
+    })
+    const sorted = Object.entries(by).sort((a, b) => b[1] - a[1])
+    const i = sorted.findIndex(([id]) => id === myId)
+    if (i < 0) return null
+    return { rank: i + 1, total: ids.size, pres: sorted[i][1] }
+  } catch {
+    return null
+  }
+}
