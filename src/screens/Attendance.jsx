@@ -92,7 +92,11 @@ function OpenCard({ s, onDone }) {
 // الخادم: غايبين الاجتماع + تسجيل حضور بالنيابة
 function StaffBlock({ target }) {
   const { t } = useStore()
-  const [members, setMembers] = useState([])
+  const [all, setAll] = useState([])
+  const [assign, setAssign] = useState({})
+  const [amin, setAmin] = useState(null)
+  const [meEmail, setMeEmail] = useState('')
+  const [ready, setReady] = useState(false)
   const [st, setSt] = useState({})
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState('')
@@ -100,21 +104,37 @@ function StaffBlock({ target }) {
   const evId = target?.event_id || target?.id
 
   const load = useCallback(async () => {
-    if (!evId) return
-    const m = await supabase.from('members').select('id,full_name').order('full_name').limit(2000)
-    const a = await supabase.from('attendance').select('member_id,status').eq('event_id', evId)
+    const u = await supabase.auth.getUser()
+    const email = String(u.data?.user?.email || '').toLowerCase()
+    setMeEmail(email)
+    const am = await supabase.rpc('is_amin')
+    setAmin(am.data === true)
+    const fs = await supabase.from('follow_state').select('member_id,assigned_email')
     const o = {}
-    ;(a.data || []).forEach((r) => { o[r.member_id] = r.status })
-    setMembers(m.data || [])
-    setSt(o)
+    ;(fs.data || []).forEach((x) => { o[x.member_id] = String(x.assigned_email || '').toLowerCase() })
+    setAssign(o)
+    const m = await supabase.from('members').select('id,full_name').order('full_name').limit(2000)
+    setAll(m.data || [])
+    if (evId) {
+      const a = await supabase.from('attendance').select('member_id,status').eq('event_id', evId)
+      const p = {}
+      ;(a.data || []).forEach((r) => { p[r.member_id] = r.status })
+      setSt(p)
+    }
+    setReady(true)
   }, [evId])
 
   useEffect(() => { load() }, [load])
 
+  // نطاق الخادم: الأعضاء المعيّنين له بس. الأمين بيشوف الكل.
+  const scope = useMemo(() => (amin ? all : all.filter((m) => assign[m.id] && assign[m.id] === meEmail)), [all, assign, amin, meEmail])
+  const present = scope.filter((m) => st[m.id] === 'present').length
+  const excused = scope.filter((m) => st[m.id] === 'excused').length
+  const rate = scope.length - excused > 0 ? Math.round((present / (scope.length - excused)) * 100) : 0
   const absent = useMemo(() => {
     const s = q.trim()
-    return members.filter((m) => !['present', 'excused'].includes(st[m.id]) && (!s || String(m.full_name || '').includes(s)))
-  }, [members, st, q])
+    return scope.filter((m) => !['present', 'excused'].includes(st[m.id]) && (!s || String(m.full_name || '').includes(s)))
+  }, [scope, st, q])
 
   async function mark(m) {
     setBusy(m.id)
@@ -132,6 +152,26 @@ function StaffBlock({ target }) {
     setMsg(`تم تسجيل ${String(m.full_name || '').split(' ').slice(0, 2).join(' ')} ✓`)
   }
 
+  if (!ready) {
+    return (
+      <div className="att-card">
+        <b className="att-h">👥 {t('غايبين الاجتماع')}</b>
+        <p className="small muted" style={{ margin: '6px 0 0' }}>{t('بيحمّل…')}</p>
+      </div>
+    )
+  }
+
+  if (!amin && !scope.length) {
+    return (
+      <div className="att-card">
+        <b className="att-h">👥 {t('غايبين الاجتماع')}</b>
+        <p className="small" style={{ margin: '6px 0 0', lineHeight: 1.8 }}>
+          {t('الأمين لسه معيّنكش مخدومين. لما يعيّن لك أعضاء في الافتقاد هتشوفهم هنا وتعرف مين غاب.')}
+        </p>
+      </div>
+    )
+  }
+
   if (!target) {
     return (
       <div className="att-card">
@@ -147,7 +187,15 @@ function StaffBlock({ target }) {
         <b className="att-h">👥 {t('غايبين الاجتماع')}</b>
         <span className="small muted">{absent.length} {t('غايب')}</span>
       </div>
-      <p className="small" style={{ margin: '2px 0 8px' }}>{target.title}{target.event_date ? ` · ${fd(target.event_date)}` : ''}</p>
+      <p className="small" style={{ margin: '2px 0 8px' }}>
+        {target.title}{target.event_date ? ` · ${fd(target.event_date)}` : ''}
+        {!amin ? ` · ${t('مخدومينك')} (${scope.length})` : ''}
+      </p>
+      <div className="att-group">
+        <span className="att-stamp present">{t('حضر')} {present}</span>
+        <span className="att-stamp absent">{t('غاب')} {scope.length - present - excused}</span>
+        <span className="att-stamp soon">{amin ? t('حضور الأسرة') : t('حضور مجموعتك')} {rate}%</span>
+      </div>
       <input className="input att-search" placeholder={t('دوّر على اسم')} value={q} onChange={(e) => setQ(e.target.value)} />
       {msg && <p className="small" style={{ color: 'var(--ok)', margin: '6px 0' }}>{msg}</p>}
       {!absent.length && <p className="small muted" style={{ margin: '8px 0 0' }}>{t('كل الأعضاء محسوبين حاضرين أو بعذر 👌')}</p>}
