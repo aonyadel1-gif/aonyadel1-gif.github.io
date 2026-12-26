@@ -2,7 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
 import './styles/app.css'
+import './styles/polish.css'
 import App from './App.jsx'
+import Splash from './components/Splash.jsx'
 import { diag, banner, flushDiag } from './lib/diag.js'
 import { StoreProvider } from './lib/store.jsx'
 
@@ -49,6 +51,7 @@ try {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <StoreProvider>
+      <Splash />
       <App />
     </StoreProvider>
   </StrictMode>,

@@ -5,6 +5,7 @@ import { FormDialog, Modal, Item, Btn, Tag, Loading, ask, dt, waLink, shrinkImg 
 import { GraduateDialog, ExportDialog, DeleteDialog, BulkBar } from './graduates.jsx'
 import { ungraduateOne } from '../../lib/memberData.js'
 import '../../styles/live.css'
+import { CountUp } from '../../components/ui.jsx'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -65,7 +66,7 @@ function ActiveNow() {
       {live.length ? (
         <>
           <div className="livecard-big">
-            <b>{arNum(live.length)}</b>
+            <b><CountUp to={live.length} k="live" fmt={arNum} /></b>
             <div>
               <div className="t1">فاتحين التطبيق حالًا</div>
               <div className="t2">من {arNum(todayCount)} دخلوا التطبيق النهاردة</div>
