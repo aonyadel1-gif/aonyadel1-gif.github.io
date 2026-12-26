@@ -10,7 +10,7 @@
 -- اللي تحت، متكملش وشوف البديل في آخر الملف.
 --
 -- تجربة سريعة قبل التنفيذ (بعد ما تدخل التطبيق كأمين، شغّل ده في SQL Editor):
---   select public.is_amin();
+--   select public.is_staff();
 -- ============================================================
 
 -- ١) رفع/تعديل/حذف ملفات: الأمين بس، في الـbuckets دي بس.
@@ -26,7 +26,7 @@ begin
       create policy %I on storage.objects
       as restrictive
       for insert to authenticated
-      with check (bucket_id <> %L or public.is_amin())
+      with check (bucket_id <> %L or public.is_staff())
     $f$, 'only_admin_write_' || replace(b,'-','_'), b);
   end loop;
 end $$;
@@ -41,8 +41,8 @@ begin
       create policy %I on storage.objects
       as restrictive
       for update to authenticated
-      using (bucket_id <> %L or public.is_amin())
-      with check (bucket_id <> %L or public.is_amin())
+      using (bucket_id <> %L or public.is_staff())
+      with check (bucket_id <> %L or public.is_staff())
     $f$, 'only_admin_update_' || replace(b,'-','_'), b, b);
 
     execute format('drop policy if exists %I on storage.objects', 'only_admin_delete_' || replace(b,'-','_'));
@@ -50,7 +50,7 @@ begin
       create policy %I on storage.objects
       as restrictive
       for delete to authenticated
-      using (bucket_id <> %L or public.is_amin())
+      using (bucket_id <> %L or public.is_staff())
     $f$, 'only_admin_delete_' || replace(b,'-','_'), b);
   end loop;
 end $$;
@@ -65,7 +65,7 @@ end $$;
 -- ============================================================
 -- لو is_amin() مش متاحة للمستخدم المسجّل، بديل جاهز (اختر واحد بس):
 --
---   create or replace function public.is_amin()
+--   create or replace function public.is_staff()
 --   returns boolean language sql stable security definer set search_path to 'public'
 --   as $fn$
 --     select exists (
@@ -73,7 +73,7 @@ end $$;
 --       where lower(s.email) = lower(coalesce(auth.jwt() ->> 'email',''))
 --     );
 --   $fn$;
---   grant execute on function public.is_amin() to authenticated;
+--   grant execute on function public.is_staff() to authenticated;
 --
 -- الرجوع (Rollback): امسح السياسات اللي اتضافت:
 --   drop policy if exists only_admin_write_site_media on storage.objects;
