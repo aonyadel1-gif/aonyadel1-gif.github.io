@@ -1,10 +1,11 @@
 // ورقة الافتقاد الأسبوعي: بتتدمج جوه صفحة الافتقاد نفسها بدل ما تكون صفحة لوحدها.
 // فيها: مين اتكلمنا معاه ومين لسه، تقرير الأسبوع لكل خادم، الغايبين ٣ مرات،
 // وتعيين المخدومين للخدام (بالجملة) للأمين بس — كله بشكل كولاج ورقة وشريط لاصق.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Modal, Btn } from './kit.jsx'
 import { assignTo, lastNotes, weeklyReport } from '../../lib/follow.js'
 import { memberRows, attStats } from '../../lib/attendance.js'
+import { supabase } from '../../lib/supabase.js'
 import '../../styles/follow-sheet.css'
 
 const WEEK = 7 * 864e5
@@ -14,84 +15,208 @@ const dayTxt = (t) => {
   return d <= 0 ? 'النهاردة' : d === 1 ? 'من يوم' : d < 11 ? `من ${d} أيام` : `من ${d} يوم`
 }
 
-// تعيين المخدومين لخادم — نفس منطق الصفحة القديمة، جوه مودال ورقة
+// نوع الخادم (خادم/خادمة) بيتحفظ في site_settings — مفيش أي تغيير في الجداول.
+const KIND_KEY = 'staff_kind'
+const FEM_NAMES = ['مريم', 'مارينا', 'سارة', 'ساره', 'دميانة', 'مارتينا', 'ايرين', 'إيرين', 'ايريني', 'ميرا', 'نرمين', 'هبة', 'راندا', 'مونيكا', 'كارول', 'فيرينا', 'ماريان', 'مادلين', 'كريستين', 'نانسي', 'ساندي', 'ميرنا', 'تاسوني', 'مارى', 'ماريا', 'جيسيكا', 'ماريز', 'فيفيان', 'سيلفيا', 'استيفاني', 'إستيفاني', 'هند', 'مروة', 'نهى', 'منى', 'دعاء', 'شيماء', 'ايمان', 'إيمان', 'أميرة', 'اميرة', 'ماجدة', 'نيفين', 'سهر', 'بسنت', 'بسمة', 'جنى', 'حبيبة', 'روان', 'ريم', 'سلمى', 'شروق', 'صفاء', 'علا', 'فرح', 'لمياء', 'مايا', 'ندى', 'هنا', 'ياسمين']
+// تخمين النوع من أول اسم: (ة/ا/ى) في الآخر أو اسم من القايمة = خادمة
+const MALE_NAMES = ['مينا', 'كيرلس', 'شنودة', 'بولا', 'بيشوي', 'بيتر', 'ماجد', 'مجدي', 'ماريو', 'جرجس', 'ابانوب', 'أبانوب', 'بطرس', 'دميان', 'يوسف', 'رامي', 'شادي', 'عماد', 'هاني', 'نادر', 'صفوت', 'رأفت', 'رافت', 'سمير', 'فتحي', 'نبيل', 'جورج', 'عادل', 'عاطف', 'فايز', 'راضي']
+export function guessKind(name = '') {
+  const first = String(name).trim().split(/\s+/)[0] || ''
+  if (!first) return 'm'
+  if (FEM_NAMES.some((n) => first.startsWith(n))) return 'f'
+  if (MALE_NAMES.some((n) => first.startsWith(n))) return 'm'
+  return /ة$/.test(first) ? 'f' : 'm'
+}
+const YEARS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة']
+
+// ورقة التعيين: اختار الخادم الأول، وبعدها تظهر الأعضاء المناسبين لنوعه بس.
+// البنات لخادمة والأولاد لخادم، والتعيين بضغطة أو «عيّن الكل».
 function AssignSheet({ members, st, staff, me, onDone, onClose }) {
+  const [kinds, setKinds] = useState(null) // { email: 'm' | 'f' }
+  const [map, setMap] = useState(() => {
+    const o = {}
+    Object.entries(st || {}).forEach(([id, v]) => { o[id] = String(v?.assigned_email || '').toLowerCase() })
+    return o
+  })
+  const [who, setWho] = useState('')
   const [q, setQ] = useState('')
-  const [only, setOnly] = useState('none')
-  const [picked, setPicked] = useState({})
-  const [target, setTarget] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [yr, setYr] = useState('')
+  const [show, setShow] = useState('free') // free | other | all
+  const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
 
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      let saved = {}
+      try {
+        const r = await supabase.from('site_settings').select('value').eq('key', KIND_KEY).maybeSingle()
+        const v = r.data?.value
+        saved = v ? (typeof v === 'string' ? JSON.parse(v) : v) : {}
+      } catch {
+        saved = {}
+      }
+      if (!alive) return
+      const o = {}
+      staff.forEach((p) => {
+        const e = String(p.email || '').toLowerCase()
+        const k = String(saved?.[e] || '').toLowerCase()
+        o[e] = k === 'f' || k === 'm' ? k : guessKind(p.name || e)
+      })
+      setKinds(o)
+    })()
+    return () => { alive = false }
+  }, [staff])
+
   const nameOf = (e) => staff.find((p) => String(p.email).toLowerCase() === String(e || '').toLowerCase())?.name || e || ''
+  const kindOf = (e) => (kinds ? kinds[String(e).toLowerCase()] : '') || 'm'
+  const counts = useMemo(() => {
+    const o = {}
+    Object.values(map).forEach((e) => { if (e) o[e] = (o[e] || 0) + 1 })
+    return o
+  }, [map])
+
+  async function flipKind(e) {
+    const k = String(e).toLowerCase()
+    const next = kindOf(k) === 'f' ? 'm' : 'f'
+    const o = { ...(kinds || {}), [k]: next }
+    setKinds(o)
+    try {
+      await supabase.from('site_settings').upsert([{ key: KIND_KEY, value: JSON.stringify(o) }], { onConflict: 'key' })
+      setMsg('اتحفظ النوع ✓')
+    } catch {
+      setMsg('ماحصلش حفظ النوع')
+    }
+  }
+
+  // الأعضاء المناسبين لنوع الخادم المختار بس
+  const pool = useMemo(() => {
+    if (!who) return []
+    const want = kindOf(who) === 'f' ? 'بنت' : 'ولد'
+    return members.filter((m) => (m.gender || '') === want)
+  }, [members, who, kinds])
+
   const rows = useMemo(() => {
     const s = q.trim()
-    return members
+    const w = String(who).toLowerCase()
+    return pool
+      .filter((m) => !yr || (m.year || '').trim() === yr)
       .filter((m) => {
-        const a = String(st[m.id]?.assigned_email || '')
-        if (only === 'none') return !a
-        if (only === 'assigned') return !!a
+        const a = map[m.id] || ''
+        if (show === 'free') return !a || a === w
+        if (show === 'other') return a && a !== w
         return true
       })
       .filter((m) => !s || [m.full_name, m.phone].some((v) => String(v || '').includes(s)))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'ar'))
-  }, [members, st, q, only])
+  }, [pool, map, who, yr, show, q])
 
-  const chosen = Object.keys(picked).filter((k) => picked[k])
   const shown = rows.slice(0, 120)
+  const toAssign = rows.filter((m) => (map[m.id] || '') !== String(who).toLowerCase())
+  const toClear = rows.filter((m) => (map[m.id] || '') === String(who).toLowerCase())
 
-  async function apply(email) {
-    if (!chosen.length) return
-    setBusy(true)
+  async function apply(ids, email, label) {
+    if (!ids.length) return
+    setBusy('bulk')
     setMsg('')
-    const err = await assignTo(chosen, email, me)
-    setBusy(false)
+    const err = await assignTo(ids, email, me)
+    setBusy('')
     if (err) return setMsg('ماحصلش: ' + err)
-    setMsg(email ? `اتعيّن ${chosen.length} مخدوم لـ ${nameOf(email)} ✓` : `اتشال تعيين ${chosen.length} مخدوم ✓`)
-    setPicked({})
+    setMap((prev) => {
+      const o = { ...prev }
+      ids.forEach((id) => { o[id] = String(email || '').toLowerCase() })
+      return o
+    })
+    setMsg(label)
     onDone && onDone()
   }
 
   return (
-    <>
-      <div className="stack gap8">
-        <input className="input" type="search" placeholder="ابحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-          <button type="button" className={'chip' + (only === 'none' ? ' on' : '')} onClick={() => setOnly('none')}>من غير خادم</button>
-          <button type="button" className={'chip' + (only === 'all' ? ' on' : '')} onClick={() => setOnly('all')}>الكل</button>
-          <button type="button" className={'chip' + (only === 'assigned' ? ' on' : '')} onClick={() => setOnly('assigned')}>متعيّنين</button>
-        </div>
-        <div className="fu-asg-list">
-          {shown.map((m) => {
-            const a = st[m.id]?.assigned_email
-            return (
-              <label key={m.id} className={'fu-asg-row' + (picked[m.id] ? ' on' : '')}>
-                <input type="checkbox" checked={!!picked[m.id]} onChange={(e) => setPicked((p) => ({ ...p, [m.id]: e.target.checked }))} />
-                <span className="fu-asg-nm">
-                  <b>{m.full_name}</b>
-                  <small>{[m.year, a ? nameOf(a) : 'من غير خادم'].filter(Boolean).join(' · ')}</small>
-                </span>
-              </label>
-            )
-          })}
-          {!shown.length && <p className="small muted">مفيش نتائج.</p>}
-          {rows.length > shown.length && <p className="small muted">وفيه {rows.length - shown.length} كمان — استخدم البحث.</p>}
-        </div>
-        <div className="row gap8" style={{ flexWrap: 'wrap', alignItems: 'center', borderTop: '2px dashed var(--c-edge, var(--line))', paddingTop: 10 }}>
-          <select className="input" style={{ flex: 1, minWidth: 140, height: 42 }} value={target} onChange={(e) => setTarget(e.target.value)} aria-label="الخادم">
-            <option value="">اختار الخادم…</option>
-            {staff.map((p) => <option key={p.email} value={p.email}>{p.name}</option>)}
-          </select>
-          <Btn kind="p" disabled={busy || !chosen.length || !target} onClick={() => apply(target)}>{busy ? '...' : `عيّن المحدد (${chosen.length})`}</Btn>
-          <Btn disabled={busy || !chosen.length} onClick={() => apply('')}>شيل التعيين</Btn>
-        </div>
-        {msg && <p className="small" role="status" style={{ margin: 0, color: msg.includes('✓') ? 'var(--gold-text)' : 'var(--danger)' }}>{msg}</p>}
-        <div className="row between">
-          <span className="small muted">المعروض {shown.length} من {rows.length}</span>
-          <button type="button" className="btn btn-soft btn-sm" onClick={onClose}>تم</button>
-        </div>
+    <div className="stack gap10">
+      <p className="fu-step">١) اختار الخادم</p>
+      <div className="fu-who-grid">
+        {staff.map((p) => {
+          const e = String(p.email).toLowerCase()
+          const on = String(who).toLowerCase() === e
+          return (
+            <button key={e} type="button" className={'fu-who' + (on ? ' on' : '')} onClick={() => setWho(p.email)}>
+              <span className="fu-who-em">{kindOf(e) === 'f' ? '👩' : '👨'}</span>
+              <span className="fu-who-n">{p.name}</span>
+              <span className="fu-who-c">{counts[e] || 0}</span>
+            </button>
+          )
+        })}
       </div>
-    </>
+
+      {!!who && (
+        <>
+          <div className="fu-kind">
+            <span>{nameOf(who)} — {kindOf(who) === 'f' ? 'خادمة (بتعيّن البنات)' : 'خادم (بيعيّن الأولاد)'}</span>
+            <button type="button" className="fu-link" onClick={() => flipKind(who)}>
+              {kindOf(who) === 'f' ? 'خلّيها خادم' : 'خلّيه خادمة'}
+            </button>
+          </div>
+
+          <p className="fu-step">٢) عيّن الأعضاء ({kindOf(who) === 'f' ? 'البنات' : 'الأولاد'})</p>
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            <button type="button" className={'chip' + (show === 'free' ? ' on' : '')} onClick={() => setShow('free')}>من غير تعيين</button>
+            <button type="button" className={'chip' + (show === 'other' ? ' on' : '')} onClick={() => setShow('other')}>عند خادم تاني</button>
+            <button type="button" className={'chip' + (show === 'all' ? ' on' : '')} onClick={() => setShow('all')}>الكل</button>
+          </div>
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            <input className="input" type="search" style={{ flex: 1, minWidth: 120 }} placeholder="ابحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select className="input" style={{ width: 'auto' }} value={yr} onChange={(e) => setYr(e.target.value)} aria-label="الفرقة">
+              <option value="">كل الفرق</option>
+              {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </div>
+
+          <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+            <button type="button" className="fu-big" disabled={busy === 'bulk' || !toAssign.length} onClick={() => apply(toAssign.map((m) => m.id), who, `اتعيّن ${toAssign.length} لـ ${nameOf(who)} ✓`)}>
+              عيّن الكل ({toAssign.length})
+            </button>
+            {!!toClear.length && (
+              <button type="button" className="fu-big soft" disabled={busy === 'bulk'} onClick={() => apply(toClear.map((m) => m.id), '', `اتشال تعيين ${toClear.length} ✓`)}>
+                شيل تعيين الكل ({toClear.length})
+              </button>
+            )}
+          </div>
+          {msg && <p className="small" role="status" style={{ margin: 0, color: msg.includes('✓') ? 'var(--gold-text)' : 'var(--danger)' }}>{msg}</p>}
+
+          <div className="fu-asg-list">
+            {shown.map((m) => {
+              const cur = map[m.id] || ''
+              const mineNow = cur === String(who).toLowerCase()
+              return (
+                <div key={m.id} className={'fu-asg-row' + (mineNow ? ' on' : '')}>
+                  <span className="fu-asg-nm">
+                    <b>{m.full_name}</b>
+                    <small>{[m.year, cur ? nameOf(cur) : 'من غير خادم'].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className={'fu-tap' + (mineNow ? ' off' : '')}
+                    disabled={busy === m.id}
+                    onClick={() => apply([m.id], mineNow ? '' : who, mineNow ? 'اتشال التعيين ✓' : `اتعيّن لـ ${nameOf(who)} ✓`)}
+                  >
+                    {mineNow ? 'شيل' : 'عيّن'}
+                  </button>
+                </div>
+              )
+            })}
+            {!shown.length && <p className="small muted">مفيش أعضاء هنا.</p>}
+            {rows.length > shown.length && <p className="small muted">وفيه {rows.length - shown.length} كمان — استخدم البحث.</p>}
+          </div>
+        </>
+      )}
+
+      {!who && <p className="small muted" style={{ margin: 0 }}>اختار خادم أو خادمة الأول، وبعدها تظهر قايمة الأعضاء المناسبين له.</p>}
+
+      <div className="row between">
+        <span className="small muted">{who ? `${rows.length} عضو` : ''}</span>
+        <button type="button" className="btn btn-soft btn-sm" onClick={onClose}>تم</button>
+      </div>
+    </div>
   )
 }
 
