@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { useCdOn, occasionTarget } from '../lib/countdowns.js'
 import Countdown, { BigCountdown, Cd, startsAtOf } from '../components/Countdown.jsx'
@@ -18,6 +18,8 @@ import NotifPrompt from '../components/NotifPrompt.jsx'
 import PushOnboard from '../components/PushOnboard.jsx'
 import MyReminders from '../components/MyReminders.jsx'
 import NeedCard from '../components/NeedCard.jsx'
+import { FT, isOn } from '../lib/features.js'
+import { media } from '../lib/settings.js'
 import AttReminder from '../components/AttReminder.jsx'
 import MonthlyBoard from '../components/MonthlyBoard.jsx'
 import MyTools from '../components/MyTools.jsx'
@@ -111,6 +113,50 @@ function PosterSheet({ verse, onClose, onNotify, t }) {
 }
 
 // شريط إعلان من لوحة الأدمن. بيتقفل لحد ما النص يتغير (زي القديم ava_ann).
+// إعلان صوتي من الأمين: كارت ورقة أعلى الرئيسية لكل الأعضاء، ومفتاحه في «مميزات الأسرة».
+function VoiceAnn() {
+  const { S } = useStore()
+  const raw = S.voice_ann || ''
+  const [gone, setGone] = useState(false)
+  const [on, setOn] = useState(false)
+  const el = useRef(null)
+  let ann = null
+  try {
+    ann = JSON.parse(raw || 'null')
+  } catch {
+    ann = null
+  }
+  useEffect(() => {
+    setGone(!!raw && readCache('vann') === raw)
+  }, [raw])
+  if (!isOn(S, FT.vann) || !ann || !ann.path || gone) return null
+  const toggle = () => {
+    const a = el.current
+    if (!a) return
+    if (a.paused) a.play().catch(() => {})
+    else a.pause()
+  }
+  const close = () => {
+    writeCache('vann', raw)
+    setGone(true)
+  }
+  const day = ann.at ? new Date(ann.at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }) : ''
+  return (
+    <div className="vann">
+      <span className="vann-tape" aria-hidden="true" />
+      <button type="button" className={'vann-play' + (on ? ' on' : '')} onClick={toggle} aria-label={on ? 'إيقاف الإعلان' : 'تشغيل الإعلان'}>
+        {on ? '❚❚' : '▶'}
+      </button>
+      <div className="vann-txt">
+        <b>📢 إعلان من الأمين</b>
+        <span className="small">{[day, ann.dur ? ann.dur + ' ثانية' : ''].filter(Boolean).join(' · ')}</span>
+      </div>
+      <button type="button" className="vann-x" onClick={close} aria-label="إخفاء">×</button>
+      <audio ref={el} src={media(ann.path)} preload="none" onPlay={() => setOn(true)} onPause={() => setOn(false)} onEnded={() => setOn(false)} />
+    </div>
+  )
+}
+
 function AnnounceBar({ text, link }) {
   const [dismissed, setDismissed] = useState(() => readCache('ann') === text)
   if (!text || dismissed) return null
@@ -642,6 +688,7 @@ export default function Home({ onOpen, onNotify }) {
     <div className="scroll">
       <div style={{ paddingTop: 20 }}>
         <AnnounceBar text={(S.announce_text || '').trim()} link={(S.announce_link || '').trim()} />
+        <VoiceAnn />
       </div>
       <div className="row between home-top" style={{ alignItems: 'flex-start' }}>
         <div className="row gap12">

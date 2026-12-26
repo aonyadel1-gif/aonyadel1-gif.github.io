@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import { useSettings } from './tabs3.jsx'
 import { FT, FT_META, isOn, cacheFlag } from '../../lib/features.js'
+import { supabase } from '../../lib/supabase.js'
+import { media } from '../../lib/settings.js'
+import Recorder from '../../components/Recorder.jsx'
 
 export function Toggle({ on, onChange, label }) {
   return (
@@ -201,6 +204,15 @@ export function FeaturesTab({ go }) {
               </div>
             )}
 
+            {on && key === FT.vann && <VoiceAnnAdmin S={S} put={put} />}
+
+            {on && key === FT.vnote && (
+              <div className="ft-body">
+                <p className="ft-hint">الزرار جوّا ورقة الافتقاد: تحت اسم كل مخدوم «🎙️ ملاحظة صوتية». التسجيل لحد ٢٠ ثانية وبيتحفظ مع المتابعة، وبيتسمع من صفحة المخدوم.</p>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('fu')}>افتح صفحة الافتقاد</button>
+              </div>
+            )}
+
             {on && (key === FT.card || key === FT.daily) && (
               <div className="ft-body">
                 <p className="ft-hint">
@@ -221,6 +233,70 @@ export function FeaturesTab({ go }) {
           {msg}
         </p>
       )}
+    </div>
+  )
+}
+
+// إعلان صوتي من الأمين: تسجيل قصير بيرفع على bucket «site-media» العام (نفس مكان صوتيات المكتبة)،
+// والمسار بس بيتحفظ في site_settings — مفيش أي جدول جديد.
+function parseAnn(v) {
+  try {
+    const o = JSON.parse(v || 'null')
+    return o && o.path ? o : null
+  } catch {
+    return null
+  }
+}
+
+function VoiceAnnAdmin({ S, put }) {
+  const [cur, setCur] = useState(() => parseAnn(S.voice_ann))
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  async function save(blob, dur) {
+    setBusy(true)
+    setErr('')
+    try {
+      const ext = String(blob.type || '').includes('mp4') ? 'm4a' : 'webm'
+      const path = 'voice/ann-' + Date.now() + '.' + ext
+      const up = await supabase.storage.from('site-media').upload(path, blob, { contentType: blob.type || 'audio/webm', upsert: false })
+      if (up.error) throw up.error
+      const val = JSON.stringify({ path, dur, at: Date.now() })
+      await put('voice_ann', val)
+      setCur(parseAnn(val))
+    } catch (e) {
+      setErr('مقدرتش أرفع التسجيل: ' + (e && e.message ? e.message : 'اتأكد من النت وجرّب تاني'))
+    }
+    setBusy(false)
+  }
+
+  async function del() {
+    setBusy(true)
+    setErr('')
+    try {
+      await put('voice_ann', '')
+      setCur(null)
+    } catch (e) {
+      setErr(e && e.message ? e.message : 'مقدرتش أمسح الإعلان')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="ft-body">
+      <p className="ft-hint">تسجيل قصير (لحد ٣٠ ثانية) بيظهر لكل الأعضاء في الرئيسية بزرار تشغيل. سجّل من الموبايل بصوت واضح.</p>
+      {cur && (
+        <div className="va-cur">
+          <div className="small" style={{ marginBottom: 6 }}>
+            <b>الإعلان الحالي</b> · {new Date(cur.at || Date.now()).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' })}
+            {cur.dur ? ' · ' + cur.dur + ' ثانية' : ''}
+          </div>
+          <audio src={media(cur.path)} controls preload="metadata" className="rec-audio" />
+          <button type="button" className="btn btn-soft btn-sm" style={{ marginTop: 8 }} onClick={del} disabled={busy}>امسح الإعلان</button>
+        </div>
+      )}
+      <Recorder maxSec={30} busy={busy} onSave={save} label={cur ? 'سجّل إعلان جديد بدل الحالي' : 'سجّل الإعلان'} />
+      {err && <p className="small" style={{ color: 'var(--danger)', margin: '6px 0 0' }}>{err}</p>}
     </div>
   )
 }

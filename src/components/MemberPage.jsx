@@ -10,7 +10,7 @@ import { FT, isOn } from '../lib/features.js'
 import { Modal, waLink, dt } from '../screens/admin/kit.jsx'
 import '../styles/family4.css'
 
-const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى', talked: '✅ اتكلمنا', no_answer: '📵 مردش', needs_follow: '⚠️ محتاج متابعة' }
+const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى', talked: '✅ اتكلمنا', no_answer: '📵 مردش', needs_follow: '⚠️ محتاج متابعة', voice: '🎙️ ملاحظة صوتية' }
 const FST = { talked: ['✅ اتكلمنا', 'ok'], no_answer: ['📵 مردش', ''], needs_follow: ['⚠️ محتاج متابعة', 'bad'] }
 const dayMs = 864e5
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -35,6 +35,27 @@ function bday(m) {
   let n = new Date(t.getFullYear(), mo - 1, d)
   if (n < td) n = new Date(t.getFullYear() + 1, mo - 1, d)
   return { d, mo, days: Math.round((n - td) / dayMs), age: n.getFullYear() - +p[0] }
+}
+
+
+// تشغيل الملاحظة الصوتية من الـ bucket الخاص (family-audio) بلينك موقّع قصير الأجل.
+function VoiceNote({ path }) {
+  const [url, setUrl] = useState('')
+  const [bad, setBad] = useState(false)
+  useEffect(() => {
+    let alive = true
+    if (!path) { setBad(true); return () => { alive = false } }
+    supabase.storage.from('family-audio').createSignedUrl(path, 3600).then((r) => {
+      if (!alive) return
+      const u = r && r.data && r.data.signedUrl
+      if (u) setUrl(u)
+      else setBad(true)
+    }).catch(() => { if (alive) setBad(true) })
+    return () => { alive = false }
+  }, [path])
+  if (bad) return <p className="small muted" style={{ margin: '6px 0 0' }}>التسجيل مش متاح دلوقتي.</p>
+  if (!url) return <p className="small muted" style={{ margin: '6px 0 0' }}>بيحمّل التسجيل…</p>
+  return <audio src={url} controls preload="metadata" className="rec-audio" style={{ width: '100%', marginTop: 6 }} />
 }
 
 export default function MemberPage({ memberId, name = '', onClose }) {
@@ -147,7 +168,7 @@ export default function MemberPage({ memberId, name = '', onClose }) {
             {notes.slice(0, 6).map((n) => (
               <div key={n.id} className="mp-note">
                 <div className="small"><b>{KINDS[n.kind] || n.kind}</b> · <span className="muted">{dt(n.created_at)}</span></div>
-                {n.note && <p>{n.note}</p>}
+                {n.kind === 'voice' ? <VoiceNote path={n.note} /> : n.note && <p>{n.note}</p>}
               </div>
             ))}
             {notes.length > 6 && <p className="small muted" style={{ margin: 0 }}>وفيه {notes.length - 6} ملاحظة أقدم.</p>}
