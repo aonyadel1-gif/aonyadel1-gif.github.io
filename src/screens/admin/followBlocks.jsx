@@ -274,7 +274,7 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
   function sendWeek() {
     const text = weekReportText({ members, notes, st, ad })
     const url = waShareLink(text)
-    const w = window.open(url, '_blank')
+    const w = window.open(url, '_blank', 'noopener,noreferrer')
     if (!w) window.location.href = url
   }
 
