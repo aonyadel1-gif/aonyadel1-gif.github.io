@@ -1,4 +1,4 @@
-// صفحة «نقاط الخدامين»: بنود النقاط (اسم + وزن + مصدر + تشغيل/إيقاف + حذف + إضافة بند)،
+// صفحة «أشطر خادم»: بنود النقاط (اسم + وزن + مصدر + تشغيل/إيقاف + حذف + إضافة بند)،
 // اختيار الشهر، نقاط يدوية للأمين، والترتيب النهائي بالتفصيل لكل بند.
 // كل الحساب على الجهاز من جداول موجودة (members / follow_state / notes / attendance /
 // servant_tasks / training_items) — مفيش أي تغيير في قاعدة البيانات.
@@ -125,17 +125,18 @@ export function ServantBoard() {
     setBusy('')
   }
 
-  if (!on) return <p className="small muted">«نقاط الخدامين» مقفولة. شغّلها من «مميزات الأسرة».</p>
+  if (!on) return <p className="small muted">«أشطر خادم» مقفولة. شغّلها من «مميزات الأسرة».</p>
   if (!d || !items || !res) return <p className="small muted">بيحمّل…</p>
 
   return (
     <div className="stack gap12">
-      <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-        {monthList(6).map((m) => (
-          <button key={m} type="button" className={'chip' + (m === month ? ' on' : '')} onClick={() => setMonth(m)}>
-            {monthLabel(m)}
-          </button>
-        ))}
+      <div className="row gap8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <label className="small" htmlFor="score-month">شهر النقاط</label>
+        <select id="score-month" className="input" style={{ width: 'auto', minWidth: 160 }} value={month} onChange={(e) => setMonth(e.target.value)}>
+          {monthList().map((m) => (
+            <option key={m} value={m}>{monthLabel(m)}</option>
+          ))}
+        </select>
       </div>
 
       <section className="sb-hero" aria-label="أشطر خادم">

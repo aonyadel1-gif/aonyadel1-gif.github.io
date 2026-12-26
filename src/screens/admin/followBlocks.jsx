@@ -276,7 +276,7 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
     try {
       const month = cairoToday().slice(0, 7)
       const att = monthAtt(ad, members, month)
-      // نفس بنود النقاط اللي في صفحة «نقاط الخدامين»، عشان التقرير والترتيب يبقوا حاجة واحدة
+      // نفس بنود «أشطر خادم»، عشان التقرير والترتيب يبقوا حاجة واحدة
       const sd = await loadScoreData(supabase)
       const assigned = sd.members.filter((m) => sd.st[m.id]?.assigned_email)
       const contacted = assigned.filter((m) => sd.notes.some((n) => n.member_id === m.id && monthOf(n.created_at) === month)).length
