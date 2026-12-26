@@ -976,3 +976,5 @@
   .att-hero, .att-soon { transform: none; }
   .att-ring-val { transition: none; }
 }
+
+.att-group { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
