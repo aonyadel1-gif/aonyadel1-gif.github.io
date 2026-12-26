@@ -225,7 +225,7 @@ function CompCard({ c }) {
     <article className="card" style={{ padding: 0, overflow: 'hidden' }}>
       <div style={{ position: 'relative', background: 'var(--gold-soft)', padding: 12, display: 'grid', placeItems: 'center' }}>
         {c.image_path ? (
-          <div style={{ width: 'min(100%, 220px)', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', background: 'var(--card, #fff)', display: 'grid', placeItems: 'center' }}>
+          <div style={{ width: 'min(100%, 220px)', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', background: 'var(--surface)', display: 'grid', placeItems: 'center' }}>
             <img src={media(c.image_path)} alt={c.title || ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
           </div>
         ) : (
