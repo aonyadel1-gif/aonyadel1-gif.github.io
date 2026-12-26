@@ -176,3 +176,85 @@
 .mm-count b { font-size: 12vw; line-height: 1; }
 .mm-count span { font-size: 16px; opacity: 0.85; }
 .mm-hint { font-size: 13px; opacity: 0.7; margin: 0; }
+
+/* ===== الإعلان الصوتي من الأمين (الرئيسية) ===== */
+.vann {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: #fdf6e3;
+  border: 1px solid #e6d9b8;
+  border-radius: 4px 14px 6px 12px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, .07);
+  transform: rotate(-.35deg);
+}
+.vann-tape {
+  position: absolute;
+  top: -8px;
+  inset-inline-start: 24px;
+  width: 58px;
+  height: 16px;
+  background: rgba(214, 190, 120, .55);
+  border-radius: 2px;
+  transform: rotate(-3deg);
+}
+.vann-play {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-text, #8a6d1f);
+  background: #fff;
+  color: var(--gold-text, #8a6d1f);
+  font-size: 15px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.vann-play.on { background: var(--gold-soft, #f4e6bd); }
+.vann-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.vann-txt b { font-size: 14px; }
+.vann-x {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ===== المسجّل الصوتي ===== */
+.rec { display: flex; flex-direction: column; gap: 8px; }
+.rec-go, .rec-stop { align-self: flex-start; }
+.rec-stop { background: #b3261e; border-color: #b3261e; color: #fff; display: inline-flex; align-items: center; gap: 8px; }
+.rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  animation: recpulse 1s infinite;
+}
+@keyframes recpulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.rec-done { display: flex; flex-direction: column; gap: 8px; }
+.rec-audio { width: 100%; max-width: 340px; height: 34px; }
+.fu-vrec {
+  margin: 2px 0 6px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line, #d8cfc0);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .5);
+}
+.va-cur {
+  margin: 4px 0 10px;
+  padding: 10px;
+  border: 1px solid var(--line, #e2d9c8);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .6);
+}

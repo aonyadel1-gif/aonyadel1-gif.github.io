@@ -9,6 +9,8 @@ import { CountUp } from '../../components/ui.jsx'
 import { useStore } from '../../lib/store.jsx'
 import { FollowSheet } from './followBlocks.jsx'
 import MemberPage from '../../components/MemberPage.jsx'
+import Recorder from '../../components/Recorder.jsx'
+import { FT, isOn } from '../../lib/features.js'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -481,6 +483,8 @@ const ago = (t) => { const d = Math.floor((Date.now() - new Date(t).getTime()) /
 const waMsg = (m) => `سلام ونعمة يا ${(m.full_name || '').split(' ')[0]} 🌿\nوحشتنا في أسرة آڤا مينا، عامل إيه وأخبارك إيه؟ كنا حابين نطمن عليك ونسمع منك.`
 
 function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
+  const { S } = useStore()
+  const [vbusy, setVbusy] = useState(false)
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(false)
   const [kind, setKind] = useState('call')
@@ -504,6 +508,24 @@ function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
     setBusy(false)
     await reload()
   }
+  // ملاحظة صوتية بعد الافتقاد: بتترفع على bucket «family-audio» الخاص،
+  // والمسار بس بيتحفظ في صف الملاحظة (kind = voice) — مفيش أي تغيير في الجداول.
+  async function saveVoice(blob, dur) {
+    setVbusy(true)
+    try {
+      const ext = String(blob.type || '').includes('mp4') ? 'm4a' : 'webm'
+      const path = 'notes/' + m.id + '-' + Date.now() + '.' + ext
+      const up = await supabase.storage.from('family-audio').upload(path, blob, { contentType: blob.type || 'audio/webm' })
+      if (up.error) throw up.error
+      const ins = await supabase.from('notes').insert({ member_id: m.id, kind: 'voice', note: path })
+      if (ins.error) throw ins.error
+      await reload()
+    } catch (e) {
+      window.alert('مقدرتش أحفظ الملاحظة الصوتية: ' + (e && e.message ? e.message : 'اتأكد من النت وجرّب تاني'))
+    }
+    setVbusy(false)
+  }
+
   return (
     <div className="card stack gap8" style={{ padding: 10 }}>
       <div className="row gap8" style={{ alignItems: 'center' }}>
@@ -535,6 +557,11 @@ function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
             </select>
             <input className="input" style={{ flex: 1, height: 40 }} placeholder="ملاحظة الافتقاد..." value={text} onChange={(e) => setText(e.target.value)} />
           </div>
+          {isOn(S, FT.vnote) && (
+            <div className="fu-vrec">
+              <Recorder maxSec={20} busy={vbusy} onSave={saveVoice} label="ملاحظة صوتية بعد الافتقاد" />
+            </div>
+          )}
           <div className="row gap8" style={{ flexWrap: 'wrap' }}>
             <Btn kind="p" disabled={busy || !text.trim()} onClick={() => logIt(s.status || 'talked')}>سجّل الافتقاد الآن</Btn>
             <label className="small row gap8" style={{ alignItems: 'center' }}>متابعة يوم
