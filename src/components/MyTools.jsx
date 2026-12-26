@@ -55,13 +55,16 @@ function CardSheet({ me, photo, onClose, onNotify }) {
   const [blob, setBlob] = useState(null)
   const [msg, setMsg] = useState('')
   const [badge, setBadge] = useState('')
+  const [streak, setStreak] = useState(0)
   useEffect(() => {
     let alive = true
     ;(async () => {
       try {
         const r = await supabase.rpc('att_mine')
         const st = attStats(r.data || [])
-        if (alive && fullAttendance(st)) setBadge('حضور كامل')
+        if (!alive) return
+        setStreak(st.streak || 0)
+        if (fullAttendance(st)) setBadge('حضور كامل')
       } catch {
         /* الشارة اختيارية */
       }
@@ -80,6 +83,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
           photo: photo || null,
           qr,
           badge,
+          streak,
         })
         if (!alive || !b) return
         made = URL.createObjectURL(b)
@@ -93,7 +97,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
       alive = false
       if (made) URL.revokeObjectURL(made)
     }
-  }, [me?.id, me?.full_name, me?.year, me?.department, photo, badge])
+  }, [me?.id, me?.full_name, me?.year, me?.department, photo, badge, streak])
 
   return (
     <Sheet title="كارت العضوية" onClose={onClose}>

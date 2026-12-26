@@ -180,6 +180,27 @@ export function FeaturesTab({ go }) {
               </div>
             )}
 
+            {on && key === FT.map && (
+              <div className="ft-body">
+                <p className="ft-hint">الصفحة بتجمّع الأعضاء بالمحافظة ← المركز ← القرية، وفيها بحث بالاسم أو القرية.</p>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('map')}>افتح خريطة الأسرة</button>
+              </div>
+            )}
+
+            {on && key === FT.meet && (
+              <div className="ft-body">
+                <p className="ft-hint">من تبويب «الحضور والغياب»: افتح تسجيل الحضور وبعدين «وضع الاجتماع» — كود كبير للبروجيكتور وعدّاد حاضرين بيتحدث لوحده.</p>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('att')}>افتح الحضور</button>
+              </div>
+            )}
+
+            {on && key === FT.wrep && (
+              <div className="ft-body">
+                <p className="ft-hint">الزرار في ورقة الافتقاد عند الأمين: «تقرير الأسبوع واتساب» — بيجهّز النص ويفتح واتساب جاهز للإرسال.</p>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('fu')}>افتح صفحة الافتقاد</button>
+              </div>
+            )}
+
             {on && (key === FT.card || key === FT.daily) && (
               <div className="ft-body">
                 <p className="ft-hint">
