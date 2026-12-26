@@ -39,7 +39,7 @@ body {
 }
 /* ألوان الكارت ثابتة في الفاتح والليلي: الكارت كحلي غامق دايمًا، فالنص لازم يفضل فاتح */
 .verse, .verse .disp { color: #ffffff; }
-.verse .disp { font-size: 27px; line-height: 1.62; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+.verse .disp { font-size: 24px; line-height: 1.6; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
 .verse > .small { color: #e8c98a; }
 .verse .btn-soft { background: rgba(232, 201, 138, 0.16); border: 1px solid rgba(214, 180, 110, 0.35); color: #f6ecd6; }
 
