@@ -144,6 +144,45 @@ export function FeaturesTab({ go }) {
               </div>
             )}
 
+            {on && key === FT.need && (
+              <div className="ft-body">
+                <Num label="يعتبر محتاج افتقاد بعد" suffix="يوم" value={num(S, 'ft_need_days', 7)} onChange={(v) => put('ft_need_days', v)} min={3} max={60} />
+                <p className="ft-hint">الكارت بيظهر للخادم في الرئيسية بأسماء مخدومينه، والزرار بيفتح ورقة الافتقاد على طول.</p>
+              </div>
+            )}
+
+            {on && key === FT.top && (
+              <div className="ft-body">
+                <Num label="وزن الافتقاد" value={num(S, 'ft_top_fu', 40)} onChange={(v) => put('ft_top_fu', v)} min={0} max={100} />
+                <Num label="وزن حضور المخدومين" value={num(S, 'ft_top_att', 40)} onChange={(v) => put('ft_top_att', v)} min={0} max={100} />
+                <Num label="وزن التاسكات" value={num(S, 'ft_top_task', 20)} onChange={(v) => put('ft_top_task', v)} min={0} max={100} />
+                <p className="ft-hint">الترتيب بيظهر للأمين بس لحد ما تشغّل «أظهر الترتيب للخدامين» من اللوحة نفسها.</p>
+                <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-p btn-sm" onClick={() => go('top')}>افتح لوحة أشطر خادم</button>
+                </div>
+              </div>
+            )}
+
+            {on && key === FT.report && (
+              <div className="ft-body">
+                <p className="ft-hint">الزرار في ورقة الافتقاد عند الأمين: «تقرير الشهر» — بيولّد صورة واحدة جاهزة للشير.</p>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('fu')}>افتح صفحة الافتقاد</button>
+              </div>
+            )}
+
+            {on && (key === FT.member || key === FT.print) && (
+              <div className="ft-body">
+                <p className="ft-hint">
+                  {key === FT.member
+                    ? 'بتتفتح من ورقة الافتقاد أو من شاشة الحضور لما الخادم يدوس على اسم حد من مخدومينه.'
+                    : 'الزرار في ورقة الافتقاد: «اطبع الورقة» — بيطلع من المتصفح للطباعة أو حفظ PDF.'}
+                </p>
+                <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-soft btn-sm" onClick={() => go('fu')}>افتح صفحة الافتقاد</button>
+                </div>
+              </div>
+            )}
+
             {on && (key === FT.card || key === FT.daily) && (
               <div className="ft-body">
                 <p className="ft-hint">

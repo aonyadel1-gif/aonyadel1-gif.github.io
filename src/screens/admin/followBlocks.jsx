@@ -4,8 +4,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Btn } from './kit.jsx'
 import { assignTo, lastNotes, weeklyReport } from '../../lib/follow.js'
-import { memberRows, attStats } from '../../lib/attendance.js'
+import { memberRows, attStats, cairoToday } from '../../lib/attendance.js'
 import { supabase } from '../../lib/supabase.js'
+import { useStore } from '../../lib/store.jsx'
+import { FT, isOn } from '../../lib/features.js'
+import { monthAtt, scoreServants, DEF_W } from '../../lib/servantScore.js'
+import { makeMonthReport } from '../../lib/monthReport.js'
+import { shareImage } from '../../lib/shareImage.js'
+import PrintSheet from '../../components/PrintSheet.jsx'
+import { ServantRank } from './servantBoard.jsx'
 import '../../styles/follow-sheet.css'
 
 const WEEK = 7 * 864e5
@@ -221,8 +228,11 @@ function AssignSheet({ members, st, staff, me, onDone, onClose }) {
 }
 
 export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me = '', amin = false, ad = null, missN = 3, onDone }) {
+  const { S } = useStore()
   const [openAsg, setOpenAsg] = useState(false)
   const [openRep, setOpenRep] = useState(true)
+  const [printing, setPrinting] = useState(false)
+  const [repMsg, setRepMsg] = useState('')
   const last = useMemo(() => lastNotes(notes), [notes])
   const from = Date.now() - WEEK
   const mine = amin ? members : members.filter((m) => String(st[m.id]?.assigned_email || '').toLowerCase() === me)
@@ -247,6 +257,46 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
     return Object.entries(o).sort((a, b) => b[1] - a[1])
   }, [members, st])
   const noServant = members.length - perServant.reduce((s, x) => s + x[1], 0)
+  const myName = staff.find((p) => String(p.email || '').toLowerCase() === String(me || '').toLowerCase())?.name || me || ''
+  // صفوف ورقة الطباعة: مخدومين الخادم اللي فاتح الورقة (أو كل الأسرة للأمين)
+  const printRows = useMemo(
+    () =>
+      mine.map((m) => {
+        const t = last[m.id] ? new Date(last[m.id]).getTime() : 0
+        return { id: m.id, name: m.full_name, year: m.year || '', last: t, talked: t >= from }
+      }),
+    [mine, last, from],
+  )
+
+  // تقرير الشهر كصورة (للأمين): حضور الشهر + الافتقاد + أشطر الخدامين
+  async function makeReport() {
+    if (repMsg) return
+    setRepMsg('بيجهّز الصورة…')
+    try {
+      const month = cairoToday().slice(0, 7)
+      const att = monthAtt(ad, members, month)
+      const rep = weeklyReport({ members, notes, st, staff, days: 30 })
+      const contacted = rep.reduce((s2, r) => s2 + r.contacted.length, 0)
+      const all = rep.reduce((s2, r) => s2 + r.members.length, 0)
+      const sc = scoreServants({ members, st, notes, ad, staff, tasks: [], subs: [], subsOk: false, weights: { fu: DEF_W.fu, att: DEF_W.att, task: 0 }, days: 30 })
+      const blob = await makeMonthReport({
+        month: new Date().toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }),
+        attPct: att.pct,
+        present: att.pres,
+        meetings: att.meetings,
+        fuPct: all ? Math.round((100 * contacted) / all) : 0,
+        contacted,
+        members: all,
+        top: sc.rows.filter((r) => !r.bare).slice(0, 3),
+        date: new Date().toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }),
+      })
+      const res = await shareImage(blob, 'report-elshar.png', `تقرير شهر ${new Date().toLocaleDateString('ar-EG-u-nu-latn', { month: 'long' })} — أسرة آڤا مينا`)
+      setRepMsg(res === 'shared' ? 'اتفتحت المشاركة ✓' : res === 'saved' ? 'الصورة اتحفظت ✓' : 'تعذر توليد الصورة')
+    } catch {
+      setRepMsg('تعذر توليد الصورة')
+    }
+    setTimeout(() => setRepMsg(''), 3000)
+  }
 
   return (
     <>
@@ -275,6 +325,8 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
             {openRep ? 'اقفل التقرير' : '📊 تقرير الأسبوع'}
           </button>
           {amin && <button type="button" className="fu-link lime" onClick={() => setOpenAsg(true)}>🤝 عيّن مخدومين</button>}
+          {isOn(S, FT.print) && <button type="button" className="fu-link" onClick={() => setPrinting(true)}>🖨️ اطبع الورقة</button>}
+          {amin && isOn(S, FT.report) && <button type="button" className="fu-link" onClick={makeReport}>{repMsg || '📸 تقرير الشهر'}</button>}
           {!!miss3.length && <span className="fu-stamp no">🚪 غايبين {missN} مرات: {miss3.length}</span>}
         </div>
 
@@ -322,6 +374,10 @@ export function FollowSheet({ members = [], notes = [], st = {}, staff = [], me 
           </div>
         )}
       </section>
+
+      {isOn(S, FT.top) && isOn(S, 'ft_top_show', false) && <ServantRank />}
+
+      {printing && <PrintSheet who={myName} rows={printRows} onClose={() => setPrinting(false)} />}
 
       {openAsg && (
         <Modal title="🤝 تعيين المخدومين للخدام" onClose={() => setOpenAsg(false)}>

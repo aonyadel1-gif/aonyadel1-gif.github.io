@@ -8,6 +8,7 @@ import '../../styles/live.css'
 import { CountUp } from '../../components/ui.jsx'
 import { useStore } from '../../lib/store.jsx'
 import { FollowSheet } from './followBlocks.jsx'
+import MemberPage from '../../components/MemberPage.jsx'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -458,6 +459,7 @@ const waMsg = (m) => `سلام ونعمة يا ${(m.full_name || '').split(' ')[
 
 function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
   const [open, setOpen] = useState(false)
+  const [page, setPage] = useState(false)
   const [kind, setKind] = useState('call')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -483,7 +485,7 @@ function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
     <div className="card stack gap8" style={{ padding: 10 }}>
       <div className="row gap8" style={{ alignItems: 'center' }}>
         <b style={{ minWidth: 28, height: 28, borderRadius: 14, background: 'var(--gold-soft)', display: 'grid', placeItems: 'center', fontSize: 13, flex: 'none' }}>{i + 1}</b>
-        <button type="button" onClick={() => setOpen(!open)} style={{ flex: 1, minWidth: 0, textAlign: 'start', border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit' }}>
+        <button type="button" onClick={() => setPage(true)} title="صفحة المخدوم" style={{ flex: 1, minWidth: 0, textAlign: 'start', border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit' }}>
           <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
           <div className="small" style={{ color: tone }}>{x.l ? 'آخر افتقاد ' + ago(x.l) : 'لم يُفتقد بعد'}{due ? ' · ⏰ ميعاد المتابعة' : ''}</div>
           <div className="row gap8" style={{ flexWrap: 'wrap', marginTop: 2 }}>
@@ -494,6 +496,7 @@ function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
           </div>
         </button>
         <div className="stack gap8" style={{ flex: 'none' }}>
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => setOpen(!open)} aria-label="سجّل افتقاد">✏️ افتقاد</button>
           {tel ? <a className="btn btn-soft btn-sm" href={'tel:' + tel} aria-label="اتصال">📞 اتصال</a> : <span className="small muted">لا رقم</span>}
           {tel ? <a className="btn btn-soft btn-sm" href={waLink(m.phone, waMsg(m))} target="_blank" rel="noopener noreferrer" aria-label="واتساب">💬 واتساب</a> : null}
         </div>
@@ -526,6 +529,7 @@ function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
           <MemberCard m={m} />
         </div>
       )}
+      {page && <MemberPage memberId={m.id} name={m.full_name} onClose={() => setPage(false)} />}
     </div>
   )
 }
