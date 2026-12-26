@@ -6,6 +6,8 @@ import { GraduateDialog, ExportDialog, DeleteDialog, BulkBar } from './graduates
 import { ungraduateOne } from '../../lib/memberData.js'
 import '../../styles/live.css'
 import { CountUp } from '../../components/ui.jsx'
+import { useStore } from '../../lib/store.jsx'
+import { FollowSheet } from './followBlocks.jsx'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -530,6 +532,8 @@ function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
 
 function FollowInner() {
   const { all, notes, reload } = useMembers()
+  const { S } = useStore()
+  const missN = Math.max(2, Number(S?.ft_miss_n) || 3)
   const [days, setDays] = useState(0)
   const [q, setQ] = useState('')
   const [yr, setYr] = useState('')
@@ -592,6 +596,7 @@ function FollowInner() {
   )
   return (
     <div className="stack gap12">
+      <FollowSheet members={all} notes={notes} st={st} staff={staff} me={me} amin={!!amin} ad={ad} missN={missN} onDone={loadSt} />
       <div className="card stack gap8" style={{ padding: 12 }}>
         <div className="row between small"><b>افتقدنا {done} من {base.length} خلال آخر 30 يوم</b><b>{pct}%</b></div>
         <div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><div style={{ width: pct + '%', height: '100%', background: 'var(--gold)' }} /></div>

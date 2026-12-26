@@ -87,11 +87,9 @@ export function FeaturesTab({ go }) {
 
             {on && key === FT.assign && (
               <div className="ft-body">
-                <p className="ft-hint">التعيين نفسه من صفحة الافتقاد — فردي من كارت العضو، أو بالجملة من هنا.</p>
+                <p className="ft-hint">التعيين والتقرير بقوا جوه صفحة الافتقاد نفسها — فردي من كارت العضو، أو بالجملة من «عيّن مخدومين».</p>
                 <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-                  <button type="button" className="btn btn-p btn-sm" onClick={() => go('asg')}>تعيين بالجملة</button>
-                  <button type="button" className="btn btn-soft btn-sm" onClick={() => go('rep')}>تقرير الأسبوع</button>
-                  <button type="button" className="btn btn-soft btn-sm" onClick={() => go('fu')}>صفحة الافتقاد</button>
+                  <button type="button" className="btn btn-p btn-sm" onClick={() => go('fu')}>افتح صفحة الافتقاد</button>
                 </div>
               </div>
             )}
@@ -128,7 +126,7 @@ export function FeaturesTab({ go }) {
             {on && key === FT.miss && (
               <div className="ft-body">
                 <Num label="يعتبر غايب بعد" suffix="مرات ورا بعض" value={num(S, 'ft_miss_n', 3)} onChange={(v) => put('ft_miss_n', v)} min={2} max={10} />
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('asg')}>شوف الغايبين</button>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => go('fu')}>شوف الغايبين</button>
               </div>
             )}
 
