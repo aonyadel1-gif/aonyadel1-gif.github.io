@@ -164,7 +164,7 @@ export function CertTool() {
     a.href = URL.createObjectURL(blob)
     a.download = `شهادة-${r.name}.jpg`
     a.click()
-    if (r.member?.phone) window.open(waLink(r.member.phone, text), '_blank')
+    if (r.member?.phone) window.open(waLink(r.member.phone, text), '_blank', 'noopener,noreferrer')
     setDone((d) => ({ ...d, [r.key]: (d[r.key] || '') + '⬇️ تم التنزيل ' }))
     setMsg('تم تنزيل الصورة. أرسلها في الواتساب الذي فُتح (لا يقبل الواتساب صورة جاهزة من رابط).')
   }

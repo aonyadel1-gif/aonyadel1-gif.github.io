@@ -24,8 +24,15 @@ function shrink(file, max = 1600) {
   })
 }
 
+// حد أقصى لحجم أي ملف بيترفع من التطبيق (بعد تصغير الصور) — حماية من رفع ملفات ضخمة
+const MAX_UPLOAD = 20 * 1024 * 1024
+// أنواع ممنوعة تماماً مهما كان امتدادها
+const BLOCKED = /^(text\/html|application\/xhtml|application\/javascript|text\/javascript|application\/x-msdownload|application\/x-sh)/i
+
 export async function prepFile(file) {
   const type = file.type || 'application/octet-stream'
+  if (file.size > MAX_UPLOAD) throw new Error('الملف أكبر من ٢٠ ميجا. صغّره وجرّب تاني.')
+  if (BLOCKED.test(type)) throw new Error('نوع الملف ده مش مسموح.')
   const t0 = Date.now()
   diag('prep_start', { ty: type, sz: file.size })
   let buf = null
@@ -39,6 +46,7 @@ export async function prepFile(file) {
       if (b && b.size > 0) { blob = b; name = name.replace(/\.[^.]*$/, '') + '.jpg' }
     }
   }
+  if (blob.size > MAX_UPLOAD) throw new Error('الملف أكبر من ٢٠ ميجا بعد الضغط. جرّب ملف أصغر.')
   diag('prep_done', { sz: blob.size, ms: Date.now() - t0 })
   return { blob, name, type: blob.type || type, size: blob.size }
 }

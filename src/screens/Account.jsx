@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { isConfigured } from '../lib/supabase.js'
-import { demo, submitPrayer, submitSuggestion } from '../lib/data.js'
+import { submitPrayer, submitSuggestion } from '../lib/data.js'
 import { Icon, Skeleton } from '../components/ui.jsx'
 import { Head, List, useData } from './Main.jsx'
 import { useMe } from '../lib/member.js'
 import { fetchBdBoard, BdPosterDetail } from './Home.jsx'
-import { pushSupported, pushState, pushEnable, pushDisable } from '../lib/push.js'
+import { pushState, pushEnable, pushDisable } from '../lib/push.js'
 
 function Row({ label, children }) {
   return (

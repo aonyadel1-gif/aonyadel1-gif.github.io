@@ -1,6 +1,6 @@
 // لوحة الأرقام: نظرة سريعة للأمين — أعضاء، نشطين النهاردة، حضور آخر اجتماع، مسابقات شغالة،
 // وأعياد الميلاد بكرة مع البوستر جاهز، وشهادات الحضور لكل الأعضاء في ملف واحد.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { useAttendance, memberRows, attStats, cairoToday } from '../../lib/attendance.js'
 import { useMembers, bdi } from './members.jsx'

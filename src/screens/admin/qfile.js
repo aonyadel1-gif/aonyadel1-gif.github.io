@@ -97,28 +97,6 @@ const revLine = (l) => {
   const sw = { '(': ')', ')': '(', '[': ']', ']': '[' }
   return [...l].reverse().map((c) => sw[c] || c).join('').replace(/[A-Za-z0-9٠-٩]+(?:[.,:][A-Za-z0-9٠-٩]+)*/g, (m) => [...m].reverse().join(''))
 }
-function fixVisual(text) {
-  const lines = text.split('\n')
-  const score = (l) => {
-    let rv = 0, fw = 0
-    for (const w of l.split(/\s+/)) {
-      if ((w.match(/[\u0600-\u06FF]/g) || []).length < 3) continue
-      if (/^[ةىءئ]/.test(w) || /لا$/.test(w) || /^[^\u0600-\u06FF]*[ةى]/.test(w)) rv++
-      if (/^ال/.test(w) || /[ةى]$/.test(w) && w.length > 2) fw++
-    }
-    return [rv, fw]
-  }
-  const sc = lines.map(score)
-  const totRv = sc.reduce((n, [r, f]) => n + (r > f ? 1 : 0), 0)
-  const totFw = sc.reduce((n, [r, f]) => n + (f > r ? 1 : 0), 0)
-  if (totRv <= totFw) return text
-  return lines.map((l, i) => {
-    const [r, f] = sc[i]
-    if (r > f) return revLine(l)
-    if (r === f && /\s[(\[]\s*[أابجدa-dA-D]\s*$/.test(l)) return revLine(l)
-    return l
-  }).join('\n')
-}
 
 // بيرجّع { text, note } — note لو الملف صور أو مفيهوش نص
 export async function fileToText(file) {

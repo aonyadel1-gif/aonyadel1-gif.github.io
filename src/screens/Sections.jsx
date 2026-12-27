@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon, BackBtn } from '../components/ui.jsx'
 import { useBackClose } from '../lib/backnav.js'
 import { Head } from './Main.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
-import {
-  RULES, SERVANTS as SERVANTS0, GALLERY, COVER, FATHER, MARINA, SECRETARY,
-  oldMedia, GROUP_MAIN, FAMILY_PHONE, PRIEST_PHONE, FACEBOOK,
-} from '../lib/sections.js'
+import { RULES, SERVANTS as SERVANTS0, GALLERY, COVER, FATHER, MARINA, SECRETARY, oldMedia, FAMILY_PHONE, PRIEST_PHONE, FACEBOOK,  } from '../lib/sections.js'
 import { customSections } from '../lib/settings.js'
 import { FAMILY_GROUPS, openGroup } from '../lib/groups.js'
 
