@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v32'
+const VERSION = 'ava-v33'
 const SHELL = ['/index.html', '/offline.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
 
 // كل ملفات /assets (الشاشات الكسولة كمان) عشان التطبيق يفتح بدون نت. لو فشل ده ما بيوقفش التثبيت.
@@ -109,6 +109,66 @@ async function personalize(t, tag) {
   return s
 }
 
+// ---------------------------------------------------------------------------
+// شكل الإشعار على الموبايل
+//   أيقونة الأسرة (الشعار على الليموني) + لون الإشعار + صورة كبيرة + زرارين.
+//   اللي بيتحكم فيه من هنا: الأيقونة، الصورة، النص، الأزرار، الاهتزاز.
+//   اللي بيرسمه الموبايل نفسه ومش من إيدنا: شكل الكارت، لونه، الخط، وقت الوصول.
+//   على الآيفون: الأيقونة والصورة والأزرار مش بتظهر — العنوان والنص بس (زي الأول).
+// ---------------------------------------------------------------------------
+const LIME = '#c9f24d'
+const ICON = '/push-icon-192.png'   // الشعار على مربع ليموني
+const BADGE = '/badge-96.png'       // الشكل الأبيض اللي بيظهر في شريط الحالة
+const CARD = '/push-card.png'       // كارت الأسرة اللي بيظهر تحت النص لو مفيش صورة من اللوحة
+const KIND_CARD = { daily: 1, verse: 1 }
+
+// النص في الإشعار: أول فقرة بس، وبحد أقصى ١٢٠ حرف. النص الكامل بيفضل زي ما هو في صندوق الإشعارات جوه التطبيق.
+function clip(t, max) {
+  // أول سطر/فقرة بس: آية النهارده تفضل لوحدها، والسؤال والقصة بيفضلوا في صندوق الإشعارات جوه التطبيق
+  const first = String(t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean)[0] || ''
+  const s = first.replace(/\s+/g, ' ').trim()
+  if (s.length <= max) return s
+  const cut = s.slice(0, max)
+  const sp = cut.lastIndexOf(' ')
+  return (sp > max * 0.55 ? cut.slice(0, sp) : cut).replace(/[،,:؛.\-—]+$/, '') + '…'
+}
+
+// الأزرار: أندرويد بيرسمها ويعرض ٢ بالكتير. الآيفون مش بيعرضها، فمنسيبها لو الجهاز مش بيدعمها.
+const READ_HEARD = { daily: 1, verse: 1 }
+function pushActions(tag, canMarkRead) {
+  try {
+    // أندرويد: Notification.maxActions = 2. آيفون: مش موجود، وبيتجاهل الأزرار لو اتبعتت.
+    const max = typeof Notification !== 'undefined' && typeof Notification.maxActions === 'number' ? Notification.maxActions : 2
+    if (!max) return null
+    // «سمعت» معناها تعليم الإشعار مقروء، فبتظهر مع أي إشعار ليه سطر في التطبيق
+    const list = canMarkRead || READ_HEARD[tag]
+      ? [{ action: 'read', title: 'اقرأ' }, { action: 'heard', title: 'سمعت' }]
+      : [{ action: 'read', title: 'اقرأ' }]
+    return list.slice(0, max)
+  } catch {
+    return null
+  }
+}
+
+// «سمعت»: الإشعار بيتشال من الشريط من غير ما التطبيق يتفتح، والقراءة بتتسجل في طابور
+// والتطبيق بيفضّي الطابور أول ما يتفتح (pushRead.js) — فمفيش أي كتابة على السيرفر من غير جلسة العضو.
+const QUEUE_CACHE = 'ava-push'
+async function queueHeard(id) {
+  if (!id) return
+  try {
+    const c = await caches.open(QUEUE_CACHE)
+    let list = []
+    try {
+      const r = await c.match('/read-queue')
+      if (r) list = (await r.json()) || []
+    } catch { /* أول مرة */ }
+    if (!Array.isArray(list)) list = []
+    if (!list.some((x) => x && x.id === id)) list.push({ id, at: Date.now() })
+    if (list.length > 100) list = list.slice(-100)
+    await c.put('/read-queue', new Response(JSON.stringify(list), { headers: { 'content-type': 'application/json' } }))
+  } catch { /* الكاش مش متاح — مش مشكلة */ }
+}
+
 // إشعارات آية اليوم وسؤال اليوم
 self.addEventListener('push', (e) => {
   let d = {}
@@ -117,10 +177,15 @@ self.addEventListener('push', (e) => {
   } catch {
     d = { body: e.data ? e.data.text() : '' }
   }
+  const kind = d.tag || 'daily'
   const opts = {
     body: d.body || '',
-    icon: '/logo-192.png',
-    badge: '/badge-96.png',
+    icon: ICON,
+    badge: BADGE,
+    color: LIME,
+    silent: false, // مهم: من غيرها أندرويد ممكن يعرضها من غير صوت
+    vibrate: [120, 90, 120], // نبضتين قصيرتين (أندرويد بس)
+    timestamp: Date.now(),
     dir: 'rtl',
     lang: 'ar',
     // كل إشعار ليه tag خاص بيه، عشان الجديد ما يستبدلش اللي قبله في شريط الإشعارات
@@ -128,13 +193,18 @@ self.addEventListener('push', (e) => {
     renotify: true,
     data: { url: d.url || '/index.html' },
   }
+  opts.data = { url: opts.data.url, id: d.id || '', go: d.go || '', item: d.item || '' }
   if (d.image) opts.image = d.image
+  else if (d.image_url) opts.image = d.image_url
+  else if (KIND_CARD[kind]) opts.image = CARD
+  const acts = pushActions(kind, !!d.id)
+  if (acts) opts.actions = acts
   e.waitUntil(
     Promise.all([
       (async () => {
-        const title = await personalize(d.title || 'أسرة آڤا مينا', d.tag || 'daily')
-        opts.body = await personalize(opts.body, d.tag || 'daily')
-        await self.registration.showNotification(title, opts)
+        const title = await personalize(d.title || 'أسرة آڤا مينا', kind)
+        opts.body = await personalize(opts.body, kind)
+        await self.registration.showNotification(clip(title, 64), { ...opts, body: clip(opts.body, 120) })
       })(),
       // رقم/نقطة على أيقونة التطبيق (لو الجهاز بيدعمها)
       (async () => {
@@ -146,6 +216,13 @@ self.addEventListener('push', (e) => {
   )
 })
 self.addEventListener('notificationclick', (e) => {
+  // «سمعت»: يتشال من الشريط ويتعلم مقروء من غير ما يفتح التطبيق
+  const heardId = (e.notification.data && e.notification.data.id) || ''
+  if (e.action === 'heard') {
+    e.notification.close()
+    e.waitUntil(queueHeard(heardId))
+    return
+  }
   e.notification.close()
   const u = new URL((e.notification.data && e.notification.data.url) || '/index.html', self.registration.scope).href
   e.waitUntil(
