@@ -10,6 +10,7 @@ import { useStore } from '../../lib/store.jsx'
 import { FollowSheet } from './followBlocks.jsx'
 import MemberPage from '../../components/MemberPage.jsx'
 import Recorder from '../../components/Recorder.jsx'
+import { NoAssignedNote, useStaffOnly } from '../../components/NoAssigned.jsx'
 import { FT, isOn } from '../../lib/features.js'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -389,6 +390,7 @@ function AllInner() {
   const [st, setSt] = useState('all')
   const [yr, setYr] = useState('')
   const [sel, setSel] = useState(() => new Set())
+  const staffOnly = useStaffOnly()
   const toggle = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   // آخر دخول: نفس بيانات كارت «نشطين دلوقت» (نبضة العضو كل ٤٥ ثانية) — مفيش أي تغيير في الجداول
   const seenOf = (id) => {
@@ -438,7 +440,7 @@ function AllInner() {
           <Btn onClick={async () => { if (!(await ask('اعتماد دخول كل الأعضاء المقبولين حالياً مرة واحدة؟'))) return; const { error } = await supabase.rpc('staff_approve_all_members'); if (error) return window.alert(error.message); reload() }}>اعتماد كل الأعضاء الحاليين</Btn>
         </div>
       )}
-      {!list.length && <p className="small muted">لا يوجد أعضاء هنا بعد.</p>}
+      {!list.length && (staffOnly && !all.length ? <NoAssignedNote /> : <p className="small muted">لا يوجد أعضاء هنا بعد.</p>)}
       {!!list.length && (
         <label className="row gap8 small" style={{ alignItems: 'center' }}>
           <input type="checkbox" checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(list.map((m) => m.id)))} style={{ width: 20, height: 20 }} />
@@ -671,8 +673,8 @@ function FollowInner() {
         <b className="small">{l.length} عضو</b>
       </div>
       <p className="small muted" style={{ margin: 0 }}>الأقدم افتقاداً فوق. اضغط على الاسم لتسجيل الافتقاد وتغيير الحالة{amin ? ' وتعيين خادم' : ''}.</p>
-      {!amin && !base.length && <p className="small muted">لسه محدش عيّن لك أعضاء للافتقاد.</p>}
-      {!l.length ? <p className="small muted">لا توجد نتائج.</p> : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع غير مسجل', G.none) : null}</>}
+      {!amin && !base.length && <NoAssignedNote />}
+      {!l.length ? (!amin && !base.length ? null : <p className="small muted">لا توجد نتائج.</p>) : <>{sec('👩 البنات', G['بنت'])}{sec('👦 الأولاد', G['ولد'])}{G.none.length ? sec('❔ النوع غير مسجل', G.none) : null}</>}
     </div>
   )
 }

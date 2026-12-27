@@ -6,6 +6,7 @@ import { useMembers } from './members.jsx'
 import { Btn, Loading, waLink } from './kit.jsx'
 import { cairoToday, attStats, attBadges, useAttendance, memberRows } from '../../lib/attendance.js'
 import { useStore } from '../../lib/store.jsx'
+import { NoAssignedNote, useStaffOnly } from '../../components/NoAssigned.jsx'
 import { FT, isOn } from '../../lib/features.js'
 import '../../styles/family4.css'
 
@@ -108,6 +109,7 @@ function EventPane({ ev, c, att, reload, all }) {
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [pv, setPv] = useState('')
+  const staffOnly = useStaffOnly()
   const st = {}
   att.filter((a) => a.event_id === ev.id).forEach((a) => { st[a.member_id] = a })
   const isOpen = c?.is_open && new Date(c.open_until).getTime() > Date.now()
@@ -204,7 +206,7 @@ function EventPane({ ev, c, att, reload, all }) {
             {tab === 'abs' && !!abs.length && <Btn onClick={() => window.confirm(`تسجيل ${abs.length} كحاضرين؟`) && markAll(abs, 'present')}>تسجيل الكل حاضر</Btn>}
             <Btn onClick={csv}>تصدير Excel/CSV</Btn>
           </div>
-          {!list.length && <p className="small muted">لا أحد هنا.</p>}
+          {!list.length && (staffOnly && !all.length ? <NoAssignedNote /> : <p className="small muted">لا أحد هنا.</p>)}
           {list.map((m, i) => (
             <div key={m.id} className="card stack gap8" style={{ padding: 10 }}>
               <div className="row gap8" style={{ alignItems: 'center' }}>
