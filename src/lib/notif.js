@@ -40,11 +40,35 @@ export async function seedNotifications() {
   }
 }
 
+// هوية العضو صاحب الحساب: صندوق الإشعارات بيتفلتر بيها على طول.
+// من غيرها كان الأمين (اللي بيقدر يقرا صفوف الكل) يشوف نسخة من كل رسالة لكل عضو،
+// و«مسح الكل» كان ممكن يمسح إشعارات كل الأعضاء.
+let myMemberId = null
+let myMemberPromise = null
+export async function memberId() {
+  if (myMemberId) return myMemberId
+  if (!isConfigured || !supabase) return null
+  if (!myMemberPromise) {
+    myMemberPromise = supabase.rpc('my_member').then((r) => {
+      myMemberId = (r.data && r.data[0] && r.data[0].id) || null
+      return myMemberId
+    }, () => null)
+  }
+  return myMemberPromise
+}
+export function clearMemberId() {
+  myMemberId = null
+  myMemberPromise = null
+}
+
 export async function fetchNotifications(limit = 60) {
   if (!isConfigured || !supabase) return []
+  const me = await memberId()
+  if (!me) return []
   const { data, error } = await supabase
     .from('member_notifications')
     .select('id,kind,title,body,image_url,go,created_at,read_at')
+    .eq('member_id', me)
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) throw error
@@ -53,9 +77,12 @@ export async function fetchNotifications(limit = 60) {
 
 export async function refreshUnread() {
   if (!isConfigured || !supabase) return 0
+  const me = await memberId()
+  if (!me) return 0
   const { count: c, error } = await supabase
     .from('member_notifications')
     .select('id', { count: 'exact', head: true })
+    .eq('member_id', me)
     .is('read_at', null)
   if (error) return count
   emit(c || 0)
@@ -64,16 +91,21 @@ export async function refreshUnread() {
 
 export async function markRead(id) {
   if (!isConfigured || !supabase || !id) return
+  const me = await memberId()
+  if (!me) return
   const at = new Date().toISOString()
-  const { error } = await supabase.from('member_notifications').update({ read_at: at }).eq('id', id).is('read_at', null)
+  const { error } = await supabase.from('member_notifications').update({ read_at: at }).eq('id', id).eq('member_id', me).is('read_at', null)
   if (!error) emit(count - 1)
 }
 
 export async function markAllRead() {
   if (!isConfigured || !supabase) return
+  const me = await memberId()
+  if (!me) return
   const { error } = await supabase
     .from('member_notifications')
     .update({ read_at: new Date().toISOString() })
+    .eq('member_id', me)
     .is('read_at', null)
   if (!error) emit(0)
 }
@@ -81,7 +113,9 @@ export async function markAllRead() {
 // مسح كل إشعاراتي أنا (مش إشعارات حد تاني)
 export async function clearMine() {
   if (!isConfigured || !supabase) return
-  const { error } = await supabase.from('member_notifications').delete().not('id', 'is', null)
+  const me = await memberId()
+  if (!me) return // مفيش هوية = مفيش مسح، عشان ما نمسحش إشعارات حد تاني
+  const { error } = await supabase.from('member_notifications').delete().eq('member_id', me).not('id', 'is', null)
   if (!error) emit(0)
 }
 

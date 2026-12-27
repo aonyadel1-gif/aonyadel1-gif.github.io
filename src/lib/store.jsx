@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { supabase, isConfigured } from './supabase.js'
 import { withTimeout } from './net.js'
 import { clearMeCache } from './member.js'
+import { clearMemberId } from './notif.js'
 import { makeT } from './i18n.js'
 import { setLang as applyAutoTranslate, retranslate } from './autoTranslate.js'
 import { loadExtraDict } from './i18n.js'
@@ -146,6 +147,7 @@ export function StoreProvider({ children }) {
 
   const signOut = useCallback(async () => {
     clearMeCache()
+    clearMemberId()
     try { localStorage.removeItem('ava.role.v1') } catch { /* ignore */ }
     if (supabase) await supabase.auth.signOut()
     setDemoMember(false)
