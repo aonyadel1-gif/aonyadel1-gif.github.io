@@ -5,6 +5,7 @@ import { Icon } from '../components/ui.jsx'
 import { Head } from './Main.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { ADMIN_TABS } from './admin/index.jsx'
+import { AdminsTab } from './admin/admins.jsx'
 import { PermsTab } from './admin/perms.jsx'
 import { PagePasswords, PageGate } from './admin/pagepw.jsx'
 import { takePendingAdminTab } from '../lib/adminnav.js'
@@ -217,7 +218,7 @@ const TABS = [
   ['cs', '🧩', 'أقسام مخصصة'], ['yr', '🎓', 'الفرق'], ['dp', '🏛️', 'الأقسام'], ['fu', '🤝', 'الافتقاد'], ['att', '✅', 'الحضور والغياب'], ['cd', '⏳', 'العدادات التنازلية'], ['vs', '📖', 'الآيات'], ['lb', '📚', 'المكتبة'], ['stt', '📜', 'قصص الكتاب'], ['pnc', '🔔', 'الإشعارات'],
   ['all', '👥', 'كل الأعضاء'], ['bc', '📣', 'إرسال رسالة'], ['stry', '📸', 'ستوري'], ['sg', '💡', 'الاقتراحات'], ['pr', '🙏', 'طلبات الصلاة'], ['ev', '📅', 'الفعاليات'],
   ['qz', '🏆', 'إنشاء مسابقة'], ['qq', '📤', 'رفع الأسئلة'], ['cp', '💌', 'تهنئة الأعضاء'], ['cert', '🏅', 'شهادات التقدير A4'], ['ar', '🗂️', 'الأرشيف'], ['pl', '🗳️', 'التصويت'], ['ph', '📸', 'الصور بالشهور'], ['gal', '🖼️', 'صور الأسرة'],
-  ['fam', '👨‍👩‍👧‍👦', 'قائمة عن الأسرة (أبونا والأمناء والخدام)'], ['stf', '🛡️', 'الأمناء'], ['sv', '🙋', 'طلبات الخدام'], ['dq', '🧠', 'سؤال اليوم'], ['lk', '🔗', 'روابط للمشاركة'], ['gr', '🎓', 'المتخرجين'],
+  ['fam', '👨‍👩‍👧‍👦', 'قائمة عن الأسرة (أبونا والأمناء والخدام)'], ['stf', '🛡️', 'الأمناء والصلاحيات'], ['sv', '🙋', 'طلبات الخدام'], ['dq', '🧠', 'سؤال اليوم'], ['lk', '🔗', 'روابط للمشاركة'], ['gr', '🎓', 'المتخرجين'],
   ['set', '⚙️', 'التحكم في الموقع'], ['txt', '✏️', 'نصوص الموقع'], ['frm', '📝', 'النماذج'], ['trn', '🎓', 'التدريب (للأمناء)'], ['tk', '📋', 'تاسكات الخدام'], ['fn', '💸', 'غرامات الخدام'], ['pm', '🔐', 'صلاحيات الخدام'], ['tsk', '📥', 'تسليم تاسكات'], ['pw', '🔑', 'كلمات سر الصفحات'],
   ['feat', '✨', 'مميزات الأسرة'], ['num', '📊', 'لوحة الأرقام'], ['top', '⭐', 'أشطر خادم'], ['map', '🗺️', 'خريطة الأسرة'],
 ]
@@ -227,6 +228,8 @@ const AMIN_ONLY = ['bc', 'stry', 'stf', 'sv', 'trn', 'tk', 'pm', 'cd', 'vs', 'st
 const PM_WARN = { stf: ' ⚠️ يقدر يضيف أمناء', pm: ' ⚠️ يقدر يدي نفسه أي صلاحية' }
 const PM_TABS = TABS.filter((x) => x[0] !== 'pw').map((x) => ({ id: x[0], em: x[1], label: x[2] + (PM_WARN[x[0]] || ''), def: x[0] !== 'fn' && !AMIN_ONLY.includes(x[0]) }))
 const PermsPage = () => <PermsTab tabs={PM_TABS} />
+// صفحة الأمناء: بنمرر ليها قايمة الصفحات عشان تختار صلاحيات كل أمين
+const AdminsPage = () => <AdminsTab tabs={TABS.filter((x) => x[0] !== 'stf' && x[0] !== 'pw').map((x) => [x[0], x[1], x[2]])} />
 const PwPage = () => <PagePasswords tabs={TABS.filter((x) => x[0] !== 'pw').map((x) => ({ id: x[0], em: x[1], label: x[2] }))} />
 
 
@@ -290,19 +293,22 @@ export function AdminPanel({ onBack }) {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
   const [amin, setAmin] = useState(null)
+  const [myA, setMyA] = useState(null)
   useEffect(() => { supabase.rpc('is_amin').then((r) => setAmin(r.data === true)) }, [])
+  useEffect(() => { supabase.rpc('my_amin').then((r) => setMyA(r.data || null), () => {}) }, [])
   const [perm, setPerm] = useState(undefined)
   useEffect(() => { supabase.rpc('my_perms').then((r) => setPerm(r.data || null)) }, [])
   const shown = TABS
   // الأمين يدخل كل حاجة. الخادم: لو الأمين حدد له صفحات يدخل اللي اتحددت بس، ولو لسه ما حددش يدخل الصفحات العادية.
   const allowed = (id) => {
-    if (amin === true) return true
+    // الأمين: كل حاجة إلا لو حددت له صفحات معينة (وصفحة الأمناء نفسها بتفضل مفتوحة عشان مايتقفلش التحكم)
+    if (amin === true) return id === 'stf' || !Array.isArray(myA?.tabs) || myA.tabs.includes(id)
     if (id === 'pw') return false
     if (id === 'fn' || AMIN_ONLY.includes(id)) return Array.isArray(perm?.tabs) && perm.tabs.includes(id)
     return Array.isArray(perm?.tabs) ? perm.tabs.includes(id) : true
   }
   const cur = shown.find((x) => x[0] === tab && allowed(x[0]))
-  const Comp = tab && cur ? (tab === 'pm' ? PermsPage : tab === 'pw' ? PwPage : ADMIN_TABS[tab]) : null
+  const Comp = tab && cur ? (tab === 'pm' ? PermsPage : tab === 'pw' ? PwPage : tab === 'stf' ? AdminsPage : ADMIN_TABS[tab]) : null
   const url = adminPanelUrl()
 
   return (
