@@ -7,7 +7,7 @@
 --    عشان لو الأمين قبل وشال الغرامة، السجل يفضل كامل.
 create table if not exists public.fine_appeals (
   id uuid primary key default gen_random_uuid(),
-  fine_id uuid not null,
+  fine_id text not null,            -- نص عشان يشتغل سواء id الغرامة uuid أو رقم
   email text not null,
   member_id uuid,
   member_name text,
@@ -54,7 +54,7 @@ grant execute on function public.my_fine_email() to authenticated;
 
 -- ٣) الخادم يشوف توضيحاته هو بس
 create or replace function public.my_fine_appeals()
-returns table(fine_id uuid, status text, note text, created_at timestamptz, decided_by text, decided_at timestamptz)
+returns table(fine_id text, status text, note text, created_at timestamptz, decided_by text, decided_at timestamptz)
 language sql
 stable
 security definer
@@ -69,7 +69,7 @@ $fn$;
 grant execute on function public.my_fine_appeals() to authenticated;
 
 -- ٤) الخادم يبعت توضيح على غرامة اتبعتتله
-create or replace function public.fine_appeal_add(p_fine_id uuid, p_note text)
+create or replace function public.fine_appeal_add(p_fine_id text, p_note text)
 returns text
 language plpgsql
 security definer
@@ -85,12 +85,12 @@ begin
   if coalesce(v_email, '') = '' then return 'no_member'; end if;
   if length(btrim(coalesce(p_note, ''))) < 5 then return 'too_short'; end if;
 
-  select * into f from public.servant_fines where id = p_fine_id;
+  select * into f from public.servant_fines where id::text = btrim(p_fine_id);
   if not found then return 'not_found'; end if;
   if lower(btrim(coalesce(f.email, ''))) <> v_email then return 'not_yours'; end if;
   if f.sent_at is null then return 'not_sent'; end if;
   if coalesce(f.paid, false) then return 'paid'; end if;
-  if exists (select 1 from public.fine_appeals a where a.fine_id = p_fine_id and a.status = 'open') then
+  if exists (select 1 from public.fine_appeals a where a.fine_id = btrim(p_fine_id) and a.status = 'open') then
     return 'already';
   end if;
 
@@ -100,14 +100,14 @@ begin
    limit 1;
 
   insert into public.fine_appeals (fine_id, email, member_id, member_name, fine_amount, fine_reason, fine_date, note)
-  values (p_fine_id, v_email, v_mid, v_name, f.amount, f.reason, f.fine_date, btrim(p_note));
+  values (btrim(p_fine_id), v_email, v_mid, v_name, f.amount, f.reason, f.fine_date, btrim(p_note));
   return 'ok';
 end $fn$;
-grant execute on function public.fine_appeal_add(uuid, text) to authenticated;
+grant execute on function public.fine_appeal_add(text, text) to authenticated;
 
 -- ٥) الأمين يشوف التوضيحات (المفتوحة والقرارات)
 create or replace function public.fine_appeals_list()
-returns table(id uuid, fine_id uuid, member_id uuid, member_name text, email text,
+returns table(id uuid, fine_id text, member_id uuid, member_name text, email text,
               fine_amount numeric, fine_reason text, fine_date date, note text,
               status text, created_at timestamptz, decided_by text, decided_at timestamptz)
 language plpgsql
@@ -161,7 +161,7 @@ begin
    where id = p_id;
 
   if p_accept then
-    delete from public.servant_fines where id = a.fine_id;
+    delete from public.servant_fines where id::text = a.fine_id;
   end if;
   return 'ok';
 end $fn$;
@@ -171,7 +171,7 @@ grant execute on function public.fine_appeal_decide(uuid, boolean) to authentica
 -- الرجوع (Rollback) — لو حبيت تلغي الميزة كلها:
 --   drop function if exists public.fine_appeal_decide(uuid, boolean);
 --   drop function if exists public.fine_appeals_list();
---   drop function if exists public.fine_appeal_add(uuid, text);
+--   drop function if exists public.fine_appeal_add(text, text);
 --   drop function if exists public.my_fine_appeals();
 --   drop function if exists public.my_fine_email();
 --   drop table if exists public.fine_appeals;
