@@ -167,8 +167,38 @@ begin
 end $fn$;
 grant execute on function public.fine_appeal_decide(uuid, boolean) to authenticated;
 
+
+-- ============================================================
+-- ٧) إيقاف الإشعارات: مسح صف الاشتراك من السيرفر لما العضو يقفلها من فونه
+--    (كان بيفضل موجود فعدّاد «مين مفعّل الإشعارات» بيعدّه مفعّل وهو مش مفعّل)
+-- ============================================================
+create or replace function public.push_unsub(p_endpoint text)
+returns integer
+language plpgsql
+security definer
+set search_path to 'public'
+as $fn$
+declare
+  n integer := 0;
+  v_mid uuid;
+begin
+  if coalesce(btrim(p_endpoint), '') = '' then return 0; end if;
+  select m.id into v_mid
+    from public.member_accounts a
+    join public.members m on m.id = a.member_id
+   where a.user_id = auth.uid()
+   limit 1;
+  delete from public.push_subscriptions s
+   where s.endpoint = btrim(p_endpoint)
+     and (s.member_id = v_mid or s.member_id is null);
+  get diagnostics n = row_count;
+  return n;
+end $fn$;
+grant execute on function public.push_unsub(text) to authenticated, anon;
+
 -- ============================================================
 -- الرجوع (Rollback) — لو حبيت تلغي الميزة كلها:
+--   drop function if exists public.push_unsub(text);
 --   drop function if exists public.fine_appeal_decide(uuid, boolean);
 --   drop function if exists public.fine_appeals_list();
 --   drop function if exists public.fine_appeal_add(text, text);

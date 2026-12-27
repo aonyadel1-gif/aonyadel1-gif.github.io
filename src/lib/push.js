@@ -36,6 +36,7 @@ export async function pushEnable() {
   const reg = await navigator.serviceWorker.ready
   let sub = await reg.pushManager.getSubscription()
   if (sub && !sameKey(sub)) {
+    await dropSub(sub.endpoint)
     await sub.unsubscribe()
     sub = null
   }
@@ -63,6 +64,7 @@ export async function pushHeal() {
     const sub = await reg.pushManager.getSubscription()
     if (sub && sameKey(sub)) return false
     if (sub) {
+      await dropSub(sub.endpoint)
       try { await sub.unsubscribe() } catch { /* ignore */ }
     }
     await pushEnable()
@@ -72,9 +74,23 @@ export async function pushHeal() {
   }
 }
 
+// بنمسح صف الاشتراك من السيرفر كمان، مش بس من الجهاز، عشان عدّاد «مين مفعّل الإشعارات» يفضل مظبوط
+async function dropSub(endpoint) {
+  if (!isConfigured || !endpoint) return
+  try {
+    const r = await supabase.rpc('push_unsub', { p_endpoint: endpoint })
+    if (!r.error) return
+  } catch { /* ignore */ }
+  try { await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint) } catch { /* ignore */ }
+}
+
 export async function pushDisable() {
   const reg = await navigator.serviceWorker.ready
   const sub = await reg.pushManager.getSubscription()
-  if (sub) await sub.unsubscribe()
+  if (sub) {
+    const ep = sub.endpoint
+    await dropSub(ep)
+    await sub.unsubscribe()
+  }
   return true
 }
