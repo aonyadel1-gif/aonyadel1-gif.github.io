@@ -6,6 +6,7 @@ import { makeT } from './i18n.js'
 import { setLang as applyAutoTranslate, retranslate } from './autoTranslate.js'
 import { loadExtraDict } from './i18n.js'
 import { loadSettings } from './settings.js'
+import { saveWho } from './push.js'
 
 const StoreContext = createContext(null)
 
@@ -126,7 +127,11 @@ export function StoreProvider({ children }) {
 
   // إعدادات الموقع من لوحة الأدمن (إخفاء أقسام، إعلان، أقسام مخصصة)
   useEffect(() => {
-    loadSettings().then((s) => setS(s))
+    loadSettings().then((s) => {
+      setS(s)
+      // اسم العضو في الإشعار بيتقفل/يتفتح من لوحة الأمين — السويتش بيقراها من الكاش
+      saveWho({ on: String(s?.push_name_on ?? '1') !== '0' })
+    })
   }, [])
 
   const setLang = useCallback((v) => {

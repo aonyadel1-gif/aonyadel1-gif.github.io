@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v30'
+const VERSION = 'ava-v31'
 const SHELL = ['/index.html', '/offline.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
 
 // كل ملفات /assets (الشاشات الكسولة كمان) عشان التطبيق يفتح بدون نت. لو فشل ده ما بيوقفش التثبيت.
@@ -84,6 +84,31 @@ async function networkFirst(req, ms) {
   }
 }
 
+// اسم العضو: التطبيق بيحفظ الاسم الأول في كاش صغير لما العضو يفتح التطبيق،
+// والإشعار جاي من السيرفر، فهنا بنحوّله لاسم صاحبه: «يا عوني، آية النهاردة…».
+// لو الأمين قفل «اسم العضو في الإشعار» من اللوحة، بنسيب النص زي ما هو.
+async function who() {
+  try {
+    const c = await caches.open('ava-who')
+    const r = await c.match('/whoami')
+    if (r) return (await r.json()) || {}
+  } catch { /* مش مشكلة */ }
+  return {}
+}
+
+// {name} في أي قالب، وكمان اسم العضو في أول إشعار اليوم لو النص مش بيبدأ بـ«يا»
+async function personalize(t, tag) {
+  const s = t || ''
+  if (!s) return s
+  const w = await who()
+  if (w.on === false) return s
+  const nm = String(w.name || '').trim()
+  if (!nm) return s.split('{name}').join('')
+  if (s.indexOf('{name}') >= 0) return s.split('{name}').join(nm)
+  if (tag === 'daily' && s.indexOf('يا ') !== 0) return 'يا ' + nm + '، ' + s
+  return s
+}
+
 // إشعارات آية اليوم وسؤال اليوم
 self.addEventListener('push', (e) => {
   let d = {}
@@ -105,7 +130,11 @@ self.addEventListener('push', (e) => {
   if (d.image) opts.image = d.image
   e.waitUntil(
     Promise.all([
-      self.registration.showNotification(d.title || 'أسرة آڤا مينا', opts),
+      (async () => {
+        const title = await personalize(d.title || 'أسرة آڤا مينا', d.tag || 'daily')
+        opts.body = await personalize(opts.body, d.tag || 'daily')
+        await self.registration.showNotification(title, opts)
+      })(),
       // رقم/نقطة على أيقونة التطبيق (لو الجهاز بيدعمها)
       (async () => {
         try {

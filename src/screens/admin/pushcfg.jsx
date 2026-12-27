@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { FormDialog, Modal, Item, Btn, Tag, ask, cairoDay, upImg, pubUrl } from './kit.jsx'
 import { saveManualNotifications } from '../../lib/notif.js'
+import { OpenStats, PushExtras } from './pushExtra.jsx'
 
-const VARS = [['{verse}', 'نص آية اليوم'], ['{ref}', 'مرجع الآية'], ['{story}', 'عنوان قصة اليوم'], ['{story_ref}', 'مرجع القصة'], ['{summary}', 'ملخص القصة'], ['{lesson}', 'درس القصة'], ['{question}', 'تنبيه سؤال اليوم (لو فيه)'], ['{events}', 'فعاليات النهارده (لو فيه)']]
+const VARS = [['{name}', 'اسم العضو الأول'], ['{verse}', 'نص آية اليوم'], ['{ref}', 'مرجع الآية'], ['{story}', 'عنوان قصة اليوم'], ['{story_ref}', 'مرجع القصة'], ['{summary}', 'ملخص القصة'], ['{lesson}', 'درس القصة'], ['{question}', 'تنبيه سؤال اليوم (لو فيه)'], ['{events}', 'فعاليات النهارده (لو فيه)']]
 const EXTRA = { library: [['{item}', 'اسم الملف الجديد'], ['{section}', 'اسم القسم']], birthday: [['{name}', 'الاسم الأول']] }
 const ORDER = ['daily', 'events', 'birthday', 'library']
 const NOTIME = ['library', 'birthday', 'events']
@@ -141,7 +142,7 @@ export function PushCfgTab() {
     (async () => {
       const v = await supabase.rpc('verse_of_day'); const s = await supabase.rpc('story_of_day')
       const vr = v.data && v.data[0]; const st = s.data && s.data[0]
-      setVars({ verse: String(vr?.text || '').replace(/\s*\n\s*/g, ' '), ref: vr?.ref || '', story: st?.title || '', story_ref: st?.ref || '', summary: st?.summary || '', lesson: st?.lesson || '', question: '❓ سؤال اليوم متاح، ادخل جاوب!', events: '⏳ اجتماع الأسرة (17/12 18:00) — باقي 16 يوم و4 ساعة', item: 'اسم الملف', section: 'القسم', name: 'مينا' })
+      setVars({ verse: String(vr?.text || '').replace(/\s*\n\s*/g, ' '), ref: vr?.ref || '', story: st?.title || '', story_ref: st?.ref || '', summary: st?.summary || '', lesson: st?.lesson || '', question: '❓ سؤال اليوم متاح، ادخل جاوب!', events: '⏳ اجتماع الأسرة (17/12 18:00) — باقي 16 يوم و4 ساعة', item: 'اسم الملف', section: 'القسم', name: 'عوني' })
     })()
   }, [])
   const fill = (t) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
@@ -164,6 +165,8 @@ export function PushCfgTab() {
         <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. الإشعار اليومي واحد بيجمع آية اليوم + قصة اليوم + سؤال اليوم، وله تشغيل/إيقاف ونص وميعاد من «تعديل النص والشكل». الفعاليات والتهنئة والمكتبة يدوية لحد ما تفعّل «الإرسال التلقائي» وتحدد ميعاد من «تعديل النص والشكل»: الفعاليات (كل يوم أو مرة في الأسبوع)، التهنئة لأصحاب أعياد الميلاد النهارده، والمكتبة ملخص بالجديد مرة في اليوم. الأزرار اليدوية فاضلة زي ما هي. لما تدوس على أي إشعار بيفتح على الحاجة نفسها.</span>
         <span className="small muted">شكل الإشعار: لوجو الأسرة كأيقونة، وعلامة صليب صغيرة في شريط الحالة، وبيظهر رقم أو نقطة على أيقونة التطبيق (لو الموبايل بيدعم).</span>
       </div>
+      <OpenStats />
+      <PushExtras />
       {cfgs.map((c) => {
         const fixed = c.mode === 'fixed'
         const t = fill(fixed ? c.fixed_title : c.title_tpl); const b = fill(fixed ? c.fixed_body : c.body_tpl)
@@ -185,7 +188,7 @@ export function PushCfgTab() {
               {c.key === 'daily' && <Btn onClick={() => setDdlg({ key: c.key, day: cairoDay() })}>نص ليوم معين</Btn>}
             </>}>
             <div className="stack gap8">
-              <Preview title={t} body={b} image={c.image_url ? pubUrl(c.image_url) : ''} kind={c.key} />
+              <Preview title={c.key === 'daily' && t && t.indexOf('يا ') !== 0 ? 'يا عوني، ' + t : t} body={b} image={c.image_url ? pubUrl(c.image_url) : ''} kind={c.key} />
               {ds.map((d) => (
                 <div key={d.day + d.key} className="small row between">
                   <span>📅 {d.day}: {d.title || ''} {d.body ? '· ' + cut(d.body, 40) : ''}</span>

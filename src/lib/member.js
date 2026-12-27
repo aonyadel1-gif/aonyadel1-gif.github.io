@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase, isConfigured } from './supabase.js'
 import { useStore } from './store.jsx'
+import { saveWho } from './push.js'
 
 const BUCKET = 'member-photos'
 let ensured = null // آخر حساب أمين اتأكدنا من ربطه ببياناته
@@ -30,7 +31,10 @@ export async function fetchMe() {
 // بياناتي أنا بس على جهازي: عشان صفحتي تفتح من غير نت
 const MKEY = 'ava.me.v1'
 let curUid = null
+// اسم العضو الأول في كاش صغير بيقراه الـservice worker عشان الإشعار يبقى باسمه
 function saveMeCache(me) {
+  const nm = String((me && me.full_name) || '').trim().split(/\s+/)[0] || ''
+  if (nm) saveWho({ name: nm })
   try { if (curUid) localStorage.setItem(MKEY, JSON.stringify({ uid: curUid, me, ts: Date.now() })) } catch { /* ignore */ }
 }
 export function readMeCache(uid) {
