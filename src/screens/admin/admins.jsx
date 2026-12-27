@@ -16,6 +16,16 @@ const ACT = {
   reject_add: 'رفض إضافة أمين',
   reject_remove: 'رفض شيل أمين',
   set_tabs: 'ظبط صلاحيات أمين',
+  amin_set_pw: 'تعيين كلمة سر أمين',
+}
+
+// ردود دالة السيرفر amin_set_pw بالعربي
+const PW_MSG = {
+  not_amin: 'مش مسموح — لازم تكون أمين نشط.',
+  not_amin_target: 'الإيميل ده مش أمين نشط.',
+  no_account: 'مفيش حساب دخول بالإيميل ده. لازم يتعمل حساب في Supabase الأول، وبعدها الكلمة تتحفظ.',
+  weak: 'كلمة السر ٨ أحرف على الأقل.',
+  no_pgcrypto: 'السيرفر مش لاقي دالة التشفير. كلم المطوّر.',
 }
 const when = (iso) => {
   if (!iso) return ''
@@ -71,6 +81,22 @@ export function AdminsTab({ tabs = [] }) {
   }, [])
   useEffect(() => { load() }, [load])
 
+  // تعيين كلمة سر لأمين: الأمين بيكتب الكلمة بنفسه، والسيرفر بيحفظها على حساب الدخول،
+  // وبعدها بيبعتها للأمين التاني بإيده — مفيش إيميل في الطريق.
+  async function setAminPassword(em) {
+    const np = window.prompt(`اكتب كلمة سر جديدة لـ ${em} (٨ أحرف على الأقل).\nهتتحفظ على السيرفر على طول، وابعتها له بنفسك — مفيش إيميل في الطريق.`)
+    if (np == null) return
+    if (np.trim().length < 8) return window.alert('كلمة السر ٨ أحرف على الأقل')
+    setBusy(true)
+    setMsg('')
+    const r = await supabase.rpc('amin_set_pw', { p_email: em, p_password: np.trim() })
+    setBusy(false)
+    if (r.error) return window.alert(r.error.message)
+    if (r.data !== 'ok') return window.alert(PW_MSG[r.data] || ('تعذر التنفيذ: ' + r.data))
+    window.alert('تم تعيين كلمة السر ✓ ابعتها له يدخل بيها من «دخول الخدام».')
+    await load()
+  }
+
   const call = async (fn, args, okMsg) => {
     setBusy(true)
     setMsg('')
@@ -110,6 +136,7 @@ export function AdminsTab({ tabs = [] }) {
         <span className="small muted">
           الأمين بيشوف كل حاجة، وبيعيّن مخدومين للخدامين، ويفتح ويقفل الحضور، ويضيف أمناء. الخادم بيكمل شغله على مخدوميه بس.
           إضافة أو شيل أمين محتاجة موافقة أمين تاني، ومينفعش يتشال آخر أمين.
+          و«تعيين كلمة سر» بيحفظ كلمة جديدة على حساب الدخول بتاع الأمين ده، وانت اللي تبعتها له — من غير أي إيميل.
         </span>
       </div>
 
@@ -128,6 +155,7 @@ export function AdminsTab({ tabs = [] }) {
               <Tag>{Array.isArray(a.tabs) ? `صفحات محددة (${a.tabs.length})` : 'كل الصفحات'}</Tag>
               {!isStaff(a.email) && <Tag>مش في قايمة اللي بيدخلوا اللوحة</Tag>}
               <Btn kind="s" onClick={() => setPickFor(a)}>صلاحياته</Btn>
+              <Btn kind="s" disabled={busy} onClick={() => setAminPassword(a.email)}>تعيين كلمة سر</Btn>
               {amins.length > 1 && String(a.email).toLowerCase() !== d.me && (
                 <Btn onClick={async () => {
                   if (!(await ask(`تطلب شيل ${a.email} من الأمناء؟ الطلب محتاج موافقة أمين تاني.`))) return
