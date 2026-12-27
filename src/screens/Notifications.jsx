@@ -12,6 +12,7 @@ const KINDS = {
   library: { icon: 'library', label: 'المكتبة' },
   birthday: { icon: 'cake', label: 'عيد ميلاد' },
   manual: { icon: 'bell', label: 'رسالة' },
+  remind: { icon: 'bell', label: 'تذكير' },
 }
 const kindOf = (k) => KINDS[k] || KINDS.manual
 

@@ -94,3 +94,20 @@ export async function pushDisable() {
   }
   return true
 }
+
+// اسم العضو الأول وحالة «اسم العضو في الإشعار» في كاش صغير بيقراه الـservice worker.
+// الإشعار نفسه بيتبعت من السيرفر، والسويتش هو اللي بيحط الاسم: «يا عوني، آية النهاردة…»
+// (الاسم في كاش عشان السويتش مايحتاجش نت ولا جلسة وقت ما الإشعار يوصل)
+export async function saveWho(patch) {
+  try {
+    if (typeof caches === 'undefined' || !patch) return
+    const c = await caches.open('ava-who')
+    let cur = {}
+    try {
+      const r = await c.match('/whoami')
+      if (r) cur = await r.json()
+    } catch { /* أول مرة */ }
+    const next = { ...cur, ...patch }
+    await c.put('/whoami', new Response(JSON.stringify(next), { headers: { 'Content-Type': 'application/json' } }))
+  } catch { /* مش مشكلة: الاسم في الإشعار مش أساسي */ }
+}
