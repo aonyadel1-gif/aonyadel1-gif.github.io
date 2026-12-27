@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { GateCard, useSrvPass } from './pagepw.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { Btn, Modal, Tag, ask } from './kit.jsx'
+import { saveManualNotifications } from '../../lib/notif.js'
 
 const MSG = {
   bad_pass: 'كلمة السر غير صحيحة',
@@ -13,6 +14,13 @@ const MSG = {
   no_servant: 'الخادم غير موجود',
   not_found: 'الغرامة غير موجودة',
   too_short: 'كلمة السر 6 أحرف على الأقل',
+  forbidden: 'القرار ده للأمين بس',
+  closed: 'التوضيح ده اتقرر خلاص',
+  no_auth: 'سجّل دخول الأول',
+  not_sent: 'الغرامة لسه ما اتبعتتش للخادم',
+  paid: 'الغرامة مدفوعة، مفيش توضيح عليها',
+  already: 'عليه توضيح مفتوح بالفعل',
+  not_yours: 'الغرامة دي مش بتاعتك',
 }
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
 const money = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج'
@@ -71,15 +79,21 @@ export function FinesTab() {
   const [dlg, setDlg] = useState(null)
   const [np, setNp] = useState('')
   const [op, setOp] = useState('')
+  const [aps, setAps] = useState(null) // توضيحات الخدام (null = الدالة مش موجودة على السيرفر لسه)
 
   useEffect(() => { supabase.rpc('fines_status').then((r) => setHas(r.data === true)) }, [])
   const lock = (r) => { if (r === 'bad_pass' || r === 'locked') setPass(null) }
+  const loadAps = useCallback(async () => {
+    const { data, error } = await supabase.rpc('fine_appeals_list')
+    setAps(error ? null : (Array.isArray(data) ? data : []))
+  }, [])
   const load = useCallback(async (p) => {
     const { data: d } = await supabase.rpc('fines_list', { p_pass: p })
     if (d?.r !== 'ok') { lock(d?.r); return d?.r || 'error' }
     setData(d)
+    loadAps()
     return 'ok'
-  }, [])
+  }, [loadAps])
   const unlock = async (e) => {
     e.preventDefault()
     if (!pw) return
@@ -89,6 +103,44 @@ export function FinesTab() {
     if (r !== 'ok') return setMsg(MSG[r] || 'تعذر الفتح')
     setPass(pw); setPw('')
   }
+  // قرار الأمين في توضيح: قبول = الغرامة تتشال، رفض = تفضل زي ما هي. الحالتين بيتسجلوا باسم الأمين ووقته.
+  const decide = async (a, ok) => {
+    const who = a.member_name || a.email || 'الخادم'
+    if (!(await ask(ok ? `قبول توضيح ${who} وشيل الغرامة؟` : `رفض توضيح ${who} والغرامة تفضل زي ما هي؟`))) return
+    const { data: r, error } = await supabase.rpc('fine_appeal_decide', { p_id: a.id, p_accept: ok })
+    if (error || r !== 'ok') return window.alert(MSG[r] || 'تعذر التنفيذ')
+    if (a.member_id) {
+      saveManualNotifications({
+        memberIds: [a.member_id],
+        title: ok ? '✅ الأمين قبل توضيحك' : 'الأمين شاف توضيحك',
+        body: ok
+          ? `الغرامة (${money(a.fine_amount)} · ${a.fine_reason}) اتشالت.`
+          : `الغرامة (${money(a.fine_amount)} · ${a.fine_reason}) فضلت زي ما هي.`,
+        go: 'home',
+      })
+    }
+    await load(pass)
+  }
+
+  // إرسال الغرامة للخادم: بعد ما السيرفر يسجلها، بنحطها كمان في صندوق إشعاراته
+  const sendFine = async (f) => {
+    const first = !f.sent_at
+    const { data: r, error } = await supabase.rpc('fines_send', { p_pass: pass, p_id: f.id })
+    if (error || r !== 'ok') { lock(r); return window.alert(MSG[r] || 'تعذر الإرسال') }
+    const { data: mm } = await supabase.from('members').select('id').ilike('email', f.email).limit(1)
+    const mid = mm?.[0]?.id
+    if (mid) {
+      await saveManualNotifications({
+        memberIds: [mid],
+        title: `💸 عليك غرامة: ${money(f.amount)}`,
+        body: `${f.reason}\nلو في سبب يخليها تتشال، اكتب توضيحك من الرئيسية والأمين هيشوفه.`,
+        go: 'home',
+      })
+    }
+    await load(pass)
+    window.alert(first ? 'اتبعتت للخادم، بيشوفها في الرئيسية وعنده إشعار في الصندوق' : 'اتبعتت تاني')
+  }
+
   const act = async (fn, args, okMsg) => {
     const { data: r, error } = await supabase.rpc(fn, { p_pass: pass, ...args })
     if (error || r !== 'ok') { lock(r); return window.alert(MSG[r] || 'تعذر التنفيذ') }
@@ -120,6 +172,40 @@ export function FinesTab() {
   }
   return (
     <div className="stack gap12">
+      {aps && aps.some((a) => a.status === 'open') && (
+        <div className="card stack gap8" style={{ padding: 12, border: '1px solid var(--gold, #d4af5a)' }}>
+          <div className="row between"><b className="small">✍️ توضيحات مستنية قرارك</b><Tag tone="bad">{aps.filter((a) => a.status === 'open').length}</Tag></div>
+          {aps.filter((a) => a.status === 'open').map((a) => (
+            <div key={a.id} className="card stack gap8" style={{ padding: 10 }}>
+              <div className="row between"><b className="small">{a.member_name || a.email}</b><span className="small muted">{dAr(a.fine_date)}</span></div>
+              <span className="small muted">الغرامة: {money(a.fine_amount)} · {a.fine_reason}</span>
+              <span className="small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{a.note}</span>
+              <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+                <Btn kind="p" onClick={() => decide(a, true)}>اقبل وشيل الغرامة</Btn>
+                <Btn onClick={() => decide(a, false)}>ارفض</Btn>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {aps && aps.some((a) => a.status !== 'open') && (
+        <details className="card" style={{ padding: 12 }}>
+          <summary className="small">📋 سجل قرارات التوضيحات <span className="muted">({aps.filter((a) => a.status !== 'open').length})</span></summary>
+          <div className="stack gap8" style={{ marginTop: 8 }}>
+            {aps.filter((a) => a.status !== 'open').map((a) => (
+              <div key={a.id} className="stack gap8" style={{ paddingBottom: 8, borderBottom: '1px solid var(--line, rgba(255,255,255,.08))' }}>
+                <div className="row between">
+                  <b className="small">{a.member_name || a.email}</b>
+                  <Tag tone={a.status === 'accepted' ? 'ok' : 'bad'}>{a.status === 'accepted' ? 'مقبول — اتشالت' : 'مرفوض — فضلت'}</Tag>
+                </div>
+                <span className="small muted">الغرامة: {money(a.fine_amount)} · {a.fine_reason}</span>
+                <span className="small" style={{ whiteSpace: 'pre-wrap' }}>{a.note}</span>
+                <span className="small muted">القرار: {a.decided_by || 'أمين'} · {a.decided_at ? new Date(a.decided_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="card" style={{ padding: 12 }}>
         <div className="row between"><span className="small">إجمالي المتبقي على الكل</span><b>{money(dueAll)}</b></div>
         <div className="row between"><span className="small">غرامات الشهر ده</span><b>{money(month)}</b></div>
@@ -145,7 +231,7 @@ export function FinesTab() {
                     <Tag tone={f.paid ? 'ok' : 'bad'}>{f.paid ? 'مدفوعة' : 'لسه'}</Tag>
                     {f.sent_at && <Tag>اتبعتت للخادم</Tag>}
                     <Btn onClick={() => act('fines_update', { p_id: f.id, p_amount: f.amount, p_reason: f.reason, p_date: f.fine_date, p_paid: !f.paid })}>{f.paid ? 'رجّعها لسه' : 'اتدفعت'}</Btn>
-                    <Btn onClick={() => act('fines_send', { p_id: f.id }, f.sent_at ? 'اتبعتت تاني' : 'اتبعتت للخادم، بيشوفها في الرئيسية عنده')}>{f.sent_at ? 'ابعت تاني' : 'ابعت للخادم'}</Btn>
+                    <Btn onClick={() => sendFine(f)}>{f.sent_at ? 'ابعت تاني' : 'ابعت للخادم'}</Btn>
                     <Btn onClick={() => setDlg(f)}>تعديل</Btn>
                     <Btn onClick={async () => { if (await ask('حذف الغرامة دي؟')) act('fines_delete', { p_id: f.id }) }}>حذف</Btn>
                   </div>

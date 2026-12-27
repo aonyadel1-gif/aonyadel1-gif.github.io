@@ -124,7 +124,58 @@ function Preview({ title, body, image, kind = 'daily' }) {
   )
 }
 
-export function PushCfgTab() {
+// مين مفعّل الإشعارات: عدد المفعّلين من إجمالي الأعضاء، وقايمة اللي لسه — عشان الأمين يبعتلهم
+function NotifStats({ go }) {
+  const [ms, setMs] = useState(null)
+  const [dev, setDev] = useState({})
+  const [show, setShow] = useState(false)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    (async () => {
+      const a = await supabase.from('members').select('id,full_name').eq('status', 'accepted').order('full_name').limit(2000)
+      const b = await supabase.from('push_subscriptions').select('member_id').limit(5000)
+      const d = {}
+      ;(b.data || []).forEach((x) => { if (x.member_id) d[x.member_id] = (d[x.member_id] || 0) + 1 })
+      setDev(d)
+      setMs(a.data || [])
+    })()
+  }, [])
+  if (!ms) return null
+  const on = ms.filter((m) => dev[m.id]).length
+  const off = ms.filter((m) => !dev[m.id])
+  const pct = ms.length ? Math.round((on / ms.length) * 100) : 0
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(off.map((m) => m.full_name).join('\n')) } catch { /* ignore */ }
+    setCopied(true); setTimeout(() => setCopied(false), 1800)
+  }
+  return (
+    <div className="card stack gap8" style={{ padding: 14 }}>
+      <b>🔔 مين مفعّل الإشعارات</b>
+      <div className="row between" style={{ alignItems: 'baseline' }}>
+        <span style={{ fontSize: 26, fontWeight: 800 }}>{on.toLocaleString('ar-EG')} من {ms.length.toLocaleString('ar-EG')}</span>
+        <span className="small muted">مفعّلين · <span dir="ltr">{pct}%</span></span>
+      </div>
+      <div style={{ height: 8, borderRadius: 99, background: 'var(--line, rgba(255,255,255,.1))', overflow: 'hidden' }}>
+        <div style={{ width: pct + '%', height: '100%', background: 'var(--gold, #d4af5a)' }} />
+      </div>
+      <span className="small muted">{off.length ? `${off.length.toLocaleString('ar-EG')} عضو لسه ما فعّلش الإشعارات على فونه.` : 'كل الأعضاء مفعّلين 🎉'}</span>
+      {off.length > 0 && (
+        <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+          <Btn onClick={() => setShow(!show)}>{show ? 'إخفاء القايمة' : 'شوف اللي لسه'}</Btn>
+          <Btn onClick={copy}>{copied ? 'اتنسخت ✓' : 'انسخ الأسماء'}</Btn>
+          {go && <Btn kind="p" onClick={() => go('bc')}>📣 ابعت لهم رسالة</Btn>}
+        </div>
+      )}
+      {show && off.length > 0 && (
+        <div className="stack gap8" style={{ marginTop: 6, maxHeight: 260, overflowY: 'auto' }}>
+          {off.map((m) => <span key={m.id} className="small">{m.full_name}</span>)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PushCfgTab({ go }) {
   const [cfgs, setCfgs] = useState([])
   const [days, setDays] = useState([])
   const [vars, setVars] = useState({})
@@ -159,6 +210,7 @@ export function PushCfgTab() {
   ]
   return (
     <div className="stack gap12">
+      <NotifStats go={go} />
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>🔔 التحكم في الإشعارات</b>
         <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. الإشعار اليومي واحد بيجمع آية اليوم + قصة اليوم + سؤال اليوم، وله تشغيل/إيقاف ونص وميعاد من «تعديل النص والشكل». الفعاليات والتهنئة والمكتبة يدوية لحد ما تفعّل «الإرسال التلقائي» وتحدد ميعاد من «تعديل النص والشكل»: الفعاليات (كل يوم أو مرة في الأسبوع)، التهنئة لأصحاب أعياد الميلاد النهارده، والمكتبة ملخص بالجديد مرة في اليوم. الأزرار اليدوية فاضلة زي ما هي. لما تدوس على أي إشعار بيفتح على الحاجة نفسها.</span>
