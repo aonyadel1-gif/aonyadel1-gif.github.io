@@ -2,9 +2,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
 import './styles/app.css'
+import './styles/polish.css'
+import './styles/collage.css'
 import App from './App.jsx'
+import Splash from './components/Splash.jsx'
 import { diag, banner, flushDiag } from './lib/diag.js'
 import { StoreProvider } from './lib/store.jsx'
+import { drainHeard } from './lib/pushRead.js'
 
 
 // خطوط الإنجليزي (Cormorant + Inter) بتتحمّل بس لما اللغة إنجليزي، عشان العربي ما ينزّلش ملفات مش محتاجها
@@ -49,10 +53,17 @@ try {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <StoreProvider>
+      <Splash />
       <App />
     </StoreProvider>
   </StrictMode>,
 )
+
+// «سمعت» من إشعار الموبايل: الإشعار بيتشال من الشريط من غير فتح التطبيق،
+// والقراءة بتتسجل هنا أول ما التطبيق يتفتح (الطابور اللي الـ service worker بيكتبه).
+if ('serviceWorker' in navigator && typeof caches !== 'undefined') {
+  navigator.serviceWorker.ready.then(() => drainHeard()).catch(() => {})
+}
 
 try {
   const pal = localStorage.getItem('ava.pal')
