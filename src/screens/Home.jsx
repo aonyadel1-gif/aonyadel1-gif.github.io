@@ -450,10 +450,25 @@ export function BirthdayPosters({ onNotify }) {
 
 
 
-// تنبيهات الخادم: تسليم تدريب قرب معاده + غرامات اتبعتتله
+// تنبيهات الخادم: تسليم تدريب قرب معاده + غرامات اتبعتتله + توضيح الغرامة
 function StaffReminders({ onOpen }) {
+  const { S } = useStore()
   const [due, setDue] = useState([])
   const [fines, setFines] = useState([])
+  const [aps, setAps] = useState({}) // fine_id → توضيح الخادم عليه
+  const [canAppeal, setCanAppeal] = useState(false)
+  const [openId, setOpenId] = useState(null)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const loadAps = async () => {
+    const r = await supabase.rpc('my_fine_appeals')
+    if (r.error) { setCanAppeal(false); return }
+    const m = {}
+    ;(r.data || []).forEach((a) => { m[a.fine_id] = a })
+    setAps(m)
+    setCanAppeal(true)
+  }
   useEffect(() => {
     if (!isConfigured) return
     let alive = true
@@ -465,10 +480,37 @@ function StaffReminders({ onOpen }) {
         if (alive) setDue((it.data || []).filter((x) => (x.assignment ? !mine.get(x.id)?.submitted_at : !mine.get(x.id)?.done_at)))
         const f = await supabase.rpc('my_fines')
         if (alive) setFines((f.data || []).filter((x) => !x.paid))
+        if (alive && isOn(S, FT.appeal)) await loadAps()
       } catch { /* مفيش تنبيهات */ }
     })()
     return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  const send = async (id) => {
+    const t = note.trim()
+    if (t.length < 5) return setMsg('اكتب توضيحك في سطرين على الأقل')
+    setBusy(true); setMsg('')
+    const { data: r, error } = await supabase.rpc('fine_appeal_add', { p_fine_id: id, p_note: t })
+    setBusy(false)
+    if (error || r !== 'ok') {
+      const say = {
+        too_short: 'اكتب توضيحك في سطرين على الأقل',
+        already: 'عندك توضيح مفتوح على الغرامة دي',
+        not_sent: 'الغرامة لسه ما وصلتش ليك من الأمين',
+        paid: 'الغرامة دي مدفوعة',
+        not_yours: 'الغرامة دي مش عليك',
+        no_member: 'حسابك مش مربوط بعضو، كلّم الأمين',
+      }
+      return setMsg(say[r] || 'تعذر الإرسال، جرّب تاني')
+    }
+    setNote(''); setOpenId(null)
+    await loadAps()
+  }
+  const apLabel = (a) => a.status === 'open'
+    ? '📨 توضيحك وصل للأمين، مستني قراره'
+    : a.status === 'accepted'
+      ? '✅ الأمين قبل توضيحك'
+      : 'الأمين رفض التوضيح، الغرامة زي ما هي'
   if (!due.length && !fines.length) return null
   return (
     <section style={{ marginTop: 18 }} className="stack gap8">
@@ -482,7 +524,28 @@ function StaffReminders({ onOpen }) {
       {fines.length > 0 && (
         <div className="card" style={{ padding: 14 }}>
           <b className="small">💸 غرامات عليك: {fines.reduce((a, x) => a + Number(x.amount), 0).toLocaleString('ar-EG')} ج</b>
-          {fines.map((x) => <div key={x.id} className="small muted">{Number(x.amount).toLocaleString('ar-EG')} ج · {x.reason}</div>)}
+          {fines.map((x) => {
+            const a = aps[x.id]
+            return (
+              <div key={x.id} className="stack gap8" style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--line, rgba(255,255,255,.08))' }}>
+                <div className="small muted">{Number(x.amount).toLocaleString('ar-EG')} ج · {x.reason}</div>
+                {a ? <span className="small">{apLabel(a)}</span> : canAppeal && (
+                  openId === x.id ? (
+                    <div className="stack gap8">
+                      <textarea className="input" rows={3} dir="auto" style={{ height: 'auto', padding: 12 }} placeholder="اكتب توضيحك للأمين: الغرامة ليه مش مستحقة؟" value={note} onChange={(e) => setNote(e.target.value)} aria-label="توضيح الغرامة" />
+                      {msg && <p className="hint" style={{ margin: 0 }} role="alert">{msg}</p>}
+                      <div className="row gap8">
+                        <button type="button" className="btn btn-p btn-sm" disabled={busy} onClick={() => send(x.id)}>{busy ? '...' : 'ابعت التوضيح'}</button>
+                        <button type="button" className="btn btn-sm" onClick={() => { setOpenId(null); setMsg('') }}>إلغاء</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="row gap8"><button type="button" className="btn btn-sm" onClick={() => { setOpenId(x.id); setNote(''); setMsg('') }}>✍️ وضّح</button></div>
+                  )
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
     </section>
