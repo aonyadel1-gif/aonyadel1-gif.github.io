@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon, Skeleton, useOnline } from '../components/ui.jsx'
 import { fetchNotifications, markRead, markAllRead, clearMine, seedNotifications, refreshUnread, notifTime } from '../lib/notif.js'
+import { setPendingAdminTab } from '../lib/adminnav.js'
 import '../styles/notif.css'
 
 // نوع الإشعار: أيقونة ولون
@@ -13,6 +14,7 @@ const KINDS = {
   birthday: { icon: 'cake', label: 'عيد ميلاد' },
   manual: { icon: 'bell', label: 'رسالة' },
   remind: { icon: 'bell', label: 'تذكير' },
+  task: { icon: 'check', label: 'تاسك' },
 }
 const kindOf = (k) => KINDS[k] || KINDS.manual
 
@@ -79,6 +81,11 @@ export default function Notifications({ onBack, onOpen, onNotify }) {
     if (!n.read_at) {
       setItems((old) => old.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)))
       markRead(n.id)
+    }
+    if (n.go === 'task') { // إشعار تاسك: نفتح تبويب «تسليم تاسكات» جوّه اللوحة (كلمة السر زي ما هي)
+      setPendingAdminTab('tsk')
+      onOpen?.('adminPanel')
+      return
     }
     if (n.go) onOpen?.(n.go)
   }
