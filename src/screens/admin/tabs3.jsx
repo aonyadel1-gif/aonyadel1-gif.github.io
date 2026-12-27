@@ -443,41 +443,6 @@ export function LinksTab() {
 }
 
 /* ---------- الأمناء ---------- */
-export function StaffTab() {
-  const { rows, reload, loading, error } = useTable('staff', { order: 'email', asc: true })
-  const [me, setMe] = useState('')
-  const [email, setEmail] = useState('')
-  useEffect(() => { supabase.auth.getSession().then((r) => setMe((r.data.session?.user?.email || '').toLowerCase())) }, [])
-  async function add(e) {
-    e.preventDefault()
-    const em = email.trim().toLowerCase()
-    if (!em) return
-    const { error: er } = await supabase.from('staff').insert({ email: em })
-    if (er) return window.alert(er.code === '23505' ? 'هذا البريد مضاف من قبل' : 'فشل الإضافة: ' + er.message)
-    setEmail('')
-    reload()
-  }
-  return (
-    <div className="stack gap12">
-      <p className="small muted" style={{ margin: 0 }}>أي بريد هنا يستطيع دخول لوحة الأمين وإدارة كل شيء. ويجب أن يكون للبريد حساب دخول.</p>
-      <Loading loading={loading} error={error} />
-      <div className="card stack gap8" style={{ padding: 14 }}>
-        <b>الأمناء ({rows.length})</b>
-        {rows.map((s) => (
-          <div key={s.email} className="row between" style={{ alignItems: 'center' }}>
-            <span dir="ltr" className="small">{s.email}{s.email.toLowerCase() === me ? ' (أنت)' : ''}</span>
-            {s.email.toLowerCase() !== me && <Btn onClick={async () => { if (await ask(`تشيل ${s.email} من الأمناء؟`)) { const r = await supabase.from('staff').delete().eq('email', s.email); if (r.error) return window.alert(r.error.message); reload() } }}>شيل</Btn>}
-          </div>
-        ))}
-        <form onSubmit={add} className="row gap8">
-          <input className="input" type="email" required dir="ltr" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className="btn btn-p btn-sm" style={{ flex: 'none' }}>＋ إضافة</button>
-        </form>
-      </div>
-    </div>
-  )
-}
-
 /* ---------- سؤال اليوم ---------- */
 const DQ_CAT = { bible: 'كتاب مقدس', church: 'كنيسة وطقس', saints: 'قديسين', general: 'معلومات عامة', life: 'حياتي', fun: 'ترفيه' }
 export function DailyTab() {

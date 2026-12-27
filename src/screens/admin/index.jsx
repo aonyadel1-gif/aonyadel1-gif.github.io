@@ -4,7 +4,7 @@ import { GreetingsTab } from './greetings.jsx'
 import { PosterAdmin } from '../Admin.jsx'
 import { EventsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
 import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, BirthdaysTab, OverviewTab, GradsTab } from './members.jsx'
-import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, StaffTab, ServantsTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
+import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, ServantsTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
 
 import { CertA4Tab } from './certA4.jsx'
 import { TaskAdminTab, TaskSubmitTab } from './tasks.jsx'
@@ -60,7 +60,6 @@ export const ADMIN_TABS = {
   ph: withM(PhotosTab),
   gal: GalleryTab,
   fam: FamilyTab,
-  stf: StaffTab,
   sv: ServantsTab, ServantsTab,
   dq: DailyTab,
   lk: LinksTab,
