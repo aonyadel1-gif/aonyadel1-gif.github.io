@@ -4,7 +4,37 @@ import { prepFile, uploadWithRetry } from '../../lib/upload.js'
 import { diag } from '../../lib/diag.js'
 import { supabase } from '../../lib/supabase.js'
 import { startsAtOf, Cd } from '../../components/Countdown.jsx'
+import { saveManualNotifications } from '../../lib/notif.js'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
+
+// تاسك جديد = إشعار لكل الخدام: صندوق الإشعارات في التطبيق، وكمان إشعار على الموبايل
+// (الخدام اللي معاهم حساب إشعارات مفعّل). البريد هو اللي بيربط صف الخادم بعضويته.
+async function notifyServantsOfTask({ title, deadline }) {
+  try {
+    if (!supabase) return 0
+    const [st, ms] = await Promise.all([
+      supabase.from('staff').select('email'),
+      supabase.from('members').select('id,email').limit(2000),
+    ])
+    const emails = new Set((st.data || []).map((x) => String(x.email || '').toLowerCase()).filter(Boolean))
+    const ids = (ms.data || [])
+      .filter((m) => emails.has(String(m.email || '').toLowerCase()))
+      .map((m) => m.id)
+    if (!ids.length) return 0
+    const when = deadline
+      ? new Date(deadline).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })
+      : ''
+    const ttl = `📋 تاسك جديد: ${title}`
+    const bdy = when ? `آخر ميعاد ${when} — سلّم من «تسليم تاسكات».` : 'سلّم من «تسليم تاسكات».'
+    const saved = await saveManualNotifications({ memberIds: ids, title: ttl, body: bdy, go: 'task' })
+    try {
+      await supabase.functions.invoke('daily-push', { body: { mode: 'manual', member_ids: ids, title: ttl, body: bdy } })
+    } catch { /* الإشعار على الموبايل لو فشل مش بيوقف حفظ التاسك */ }
+    return saved
+  } catch {
+    return 0
+  }
+}
 
 const MSG = { bad_pass: 'كلمة السر غلط', locked: 'محاولات كتير. جرّب بعد 15 دقيقة', closed: 'لسه مفيش كلمة سر للتاسكات. حددها من لوحة الأمين > كلمات سر الصفحات', forbidden: 'غير مسموح' }
 const fmt = (v) => new Date(v).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
@@ -235,6 +265,8 @@ export function TaskAdminTab() {
             const { data, error } = await supabase.rpc('task_save_pw', { p_pass: pass, p_id: dlg.id || null, p_title: v.title, p_desc: v.desc || '', p_deadline: new Date(s.ts).toISOString() })
             if (error) throw error
             if (data !== 'ok') { lock(data); throw new Error(MSG[data] || data) }
+            // تاسك جديد بس (مش تعديل): إشعار لكل الخدام
+            if (!dlg.id) await notifyServantsOfTask({ title: v.title, deadline: new Date(s.ts).toISOString() })
             await load(pass)
           }}
           onClose={() => setDlg(null)} />

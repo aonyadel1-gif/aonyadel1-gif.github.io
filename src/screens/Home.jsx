@@ -18,6 +18,7 @@ import NotifPrompt from '../components/NotifPrompt.jsx'
 import PushOnboard from '../components/PushOnboard.jsx'
 import MyReminders from '../components/MyReminders.jsx'
 import NeedCard from '../components/NeedCard.jsx'
+import { setPendingAdminTab } from '../lib/adminnav.js'
 import { FT, isOn } from '../lib/features.js'
 import { media } from '../lib/settings.js'
 import AttReminder from '../components/AttReminder.jsx'
@@ -449,6 +450,58 @@ export function BirthdayPosters({ onNotify }) {
 }
 
 
+
+// تاسكات الخدام المفتوحة: كارت في الرئيسية بيوديهم على تبويب «تسليم تاسكات».
+// الكارت بيفتح التبويب بس — كلمة سر القسم بتفضل زي ما هي، ومفيش تسليم من هنا.
+function StaffTasks({ onOpen }) {
+  const [list, setList] = useState([])
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    if (!isConfigured || !supabase) return
+    let alive = true
+    ;(async () => {
+      const r = await supabase.from('servant_tasks').select('id,title,deadline').order('deadline', { ascending: true })
+      if (!alive || r.error) return
+      const now = Date.now()
+      setList((r.data || []).filter((t) => t.deadline && new Date(t.deadline).getTime() > now))
+    })()
+    return () => { alive = false }
+  }, [])
+  if (!list.length) return null
+  // باقي كام يوم بتوقيت القاهرة (يوم التسليم نفسه = «النهاردة»)
+  const left = (iso) => {
+    const day = (d) => {
+      const p = new Date(new Date(d).toLocaleString('en-US', { timeZone: 'Africa/Cairo' }))
+      return new Date(p.getFullYear(), p.getMonth(), p.getDate()).getTime()
+    }
+    const n = Math.round((day(iso) - day(Date.now())) / 864e5)
+    if (n <= 0) return 'آخر ميعاد النهاردة'
+    if (n === 1) return 'باقي يوم'
+    if (n === 2) return 'باقي يومين'
+    return `باقي ${n.toLocaleString('ar-EG')} أيام`
+  }
+  const open = () => { setPendingAdminTab('tsk'); onOpen && onOpen('adminPanel') }
+  const shown = more ? list : list.slice(0, 3)
+  return (
+    <section className="card stack gap8" style={{ padding: 14, marginTop: 18, border: '1px solid var(--gold, #d4af5a)' }}>
+      <b className="small">📋 تاسكات مطلوبة منك ({list.length.toLocaleString('ar-EG')})</b>
+      {shown.map((t) => (
+        <div key={t.id} className="stack gap8" style={{ borderTop: '1px dashed var(--line)', paddingTop: 8 }}>
+          <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
+            <b className="small" style={{ overflowWrap: 'anywhere' }}>{t.title}</b>
+            <span className="small muted" style={{ flex: 'none' }}>{left(t.deadline)}</span>
+          </div>
+          <button type="button" className="btn btn-p btn-sm" style={{ alignSelf: 'flex-start' }} onClick={open}>سلّم</button>
+        </div>
+      ))}
+      {list.length > 3 && !more && (
+        <button type="button" className="btn-ghost btn-sm" style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--gold-text)', fontWeight: 600, padding: 0 }} onClick={() => setMore(true)}>
+          وفيه {(list.length - 3).toLocaleString('ar-EG')} كمان
+        </button>
+      )}
+    </section>
+  )
+}
 
 // تنبيهات الخادم: تسليم تدريب قرب معاده + غرامات اتبعتتله + توضيح الغرامة
 function StaffReminders({ onOpen }) {
@@ -935,6 +988,7 @@ export default function Home({ onOpen, onNotify }) {
         <MemberQuotes />
         <CustomSections />
         <BirthdayPosters onNotify={onNotify} />
+        {isAdmin && <StaffTasks onOpen={onOpen} />}
         {isAdmin && <StaffReminders onOpen={onOpen} />}
         <MemberGreetings />
         <MemberPostersEntry onOpen={onOpen} />
