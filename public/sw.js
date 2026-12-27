@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v31'
+const VERSION = 'ava-v32'
 const SHELL = ['/index.html', '/offline.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
 
 // كل ملفات /assets (الشاشات الكسولة كمان) عشان التطبيق يفتح بدون نت. لو فشل ده ما بيوقفش التثبيت.
@@ -123,7 +123,8 @@ self.addEventListener('push', (e) => {
     badge: '/badge-96.png',
     dir: 'rtl',
     lang: 'ar',
-    tag: d.tag || 'daily',
+    // كل إشعار ليه tag خاص بيه، عشان الجديد ما يستبدلش اللي قبله في شريط الإشعارات
+    tag: d.tag && d.tag !== 'daily' ? d.tag : 'ava-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
     renotify: true,
     data: { url: d.url || '/index.html' },
   }

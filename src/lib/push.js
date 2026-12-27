@@ -111,3 +111,31 @@ export async function saveWho(patch) {
     await c.put('/whoami', new Response(JSON.stringify(next), { headers: { 'Content-Type': 'application/json' } }))
   } catch { /* مش مشكلة: الاسم في الإشعار مش أساسي */ }
 }
+
+// إرسال إشعار لمجموعة أعضاء على دفعات صغيرة.
+// السبب: نداء واحد لعدد كبير بيعدّي مهلة الـ15 ثانية في التطبيق، فالطلب بيتقطع
+// والشاشة تقول «ماتبعثش» والدالة تكون لسه بتشتغل. الدفعات بتخلّي كل نداء قصير،
+// والشاشة تعرف بالظبط كام اتبعت وكام فشل.
+// بيرجّع: { total, ok, sent, failed } — ok = عدد الأعضاء اللي اتبعتلهم،
+// sent = عدد الأجهزة اللي السيرفر قال إنه بعتلها، failed = ids اللي فشلت.
+export async function sendPushBatched(ids = [], { title, body, size = 20, onProgress } = {}) {
+  const list = [...new Set((ids || []).filter(Boolean))]
+  const failed = []
+  let ok = 0
+  let sent = 0
+  for (let i = 0; i < list.length; i += size) {
+    const chunk = list.slice(i, i + size)
+    try {
+      const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', member_ids: chunk, title, body } })
+      if (r.error) failed.push(...chunk)
+      else {
+        ok += chunk.length
+        sent += Number(r.data?.sent) || 0
+      }
+    } catch {
+      failed.push(...chunk)
+    }
+    if (onProgress) onProgress({ done: Math.min(i + size, list.length), total: list.length, ok, sent, failed: failed.length })
+  }
+  return { total: list.length, ok, sent, failed }
+}

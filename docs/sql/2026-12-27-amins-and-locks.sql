@@ -4,8 +4,8 @@
 --
 -- اللي بيعمله:
 --   ١) جدول الأمناء (amins) — مين عنده صلاحية الأمين، بدل ما تكون أسماء مكتوبة في الكود.
---      البداية بتتاخد من الأمناء الحاليين نفسهم (بنسأل الدالة الحالية is_amin()
---      على كل إيميل موجود في جدول staff)، فمفيش حد بيضيع ومفيش تخمين.
+--      البداية: الأمينين المعروفين (aonyadel1@gmail.com و marinasafwat006@gmail.com)
+--      بيتكتبوا صراحةً، وآمن تشغيل الملف أكتر من مرة.
 --   ٢) is_amin() بقت تقرا من الجدول ده — بنفس الاسم فكل الصفحات والسياسات
 --      اللي بتستعملها بتتحدث لوحدها. مضاف/متشال أمين من غير أي تعديل في الكود.
 --   ٣) قفل على السيرفر: تعيين مخدوم لخادم (follow_state.assigned_email) وفتح/قفل
@@ -64,51 +64,29 @@ alter table public.admin_audit enable row level security;
 revoke all on public.admin_audit from anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- ٢) البداية: الأمناء الحاليين
---    بنجيب كل إيميل في staff + أي إيميل مكتوب جوه is_amin() نفسها، وبنسأل
---    is_amin() الحالية عن كل واحد فيهم. اللي ترد عليه بـ true هو الأمين.
---    لو ملقاش ولا واحد، الملف كله بيرجع من غير ما يغيّر حاجة.
+-- ٢) البداية: الأمناء الحاليين (مكتوبين صراحةً)
+--    المحاولة الأولى كانت بتسأل is_amin() القديمة عن كل إيميل في staff، والدالة
+--    ماردّتش true على أي واحد (شكلها بتتعرف على الحساب بطريقة تانية)، فالملف
+--    وقف من غير ما يغيّر حاجة. هنا بنكتب الأمينين المعروفين صراحةً.
+--    آمن يتشغّل أكتر من مرة: الجداول IF NOT EXISTS والإدخال ON CONFLICT.
 -- ---------------------------------------------------------------------------
-do $do$
-declare
-  r record;
-  n int := 0;
-  d text;
-begin
-  select pg_get_functiondef(p.oid) into d
-  from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
-  where ns.nspname = 'public' and p.proname = 'is_amin'
-  limit 1;
+insert into public.amins (email, name, active, added_by, added_at)
+values
+  ('aonyadel1@gmail.com', 'عوني عادل', true, 'system', now()),
+  ('marinasafwat006@gmail.com', 'مارينا صفوت', true, 'system', now())
+on conflict (email) do update
+  set active = true, removed_by = null, removed_at = null;
 
-  insert into public.admin_audit (actor, action, target, detail)
-  values ('system', 'is_amin_before', 'public.is_amin()', jsonb_build_object('def', d));
+-- كمان في قايمة اللي بيدخلوا لوحة الأمين (لو مش موجودين أصلاً)
+insert into public.staff (email) values ('aonyadel1@gmail.com'), ('marinasafwat006@gmail.com')
+on conflict do nothing;
 
-  for r in
-    select distinct lower(e) as email from (
-      select email as e from public.staff where coalesce(email, '') <> ''
-      union
-      select m[1] as e from regexp_matches(coalesce(d, ''), '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', 'g') as m
-    ) x
-  loop
-    -- auth.jwt() بتقرا من الاتنين، فبنظبط الاتنين عشان مايبقاش فيه لبس
-    perform set_config('request.jwt.claims', jsonb_build_object('email', r.email, 'role', 'authenticated')::text, true);
-    perform set_config('request.jwt.claim', jsonb_build_object('email', r.email, 'role', 'authenticated')::text, true);
-    if public.is_amin() then
-      insert into public.amins (email, added_by, added_at)
-      values (r.email, 'system', now())
-      on conflict (email) do update set active = true;
-      n := n + 1;
-    end if;
-  end loop;
-  perform set_config('request.jwt.claims', '', true);
-  perform set_config('request.jwt.claim', '', true);
-
-  if n = 0 then
-    raise exception 'مش قادر ألاقي الأمناء الحاليين. ابعتلي نتيجة: select pg_get_functiondef(''public.is_amin()''::regprocedure);';
-  end if;
-  raise notice 'اتسجل % أمين', n;
-end
-$do$;
+-- بنحفظ نسخة من is_amin() القديمة قبل ما نغيّرها (قسم الرجوع بيرجّعها)
+insert into public.admin_audit (actor, action, target, detail)
+select 'system', 'is_amin_before', 'public.is_amin()', jsonb_build_object('def', pg_get_functiondef(p.oid))
+from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+where ns.nspname = 'public' and p.proname = 'is_amin'
+  and not exists (select 1 from public.admin_audit where action = 'is_amin_before');
 
 -- ---------------------------------------------------------------------------
 -- ٣) is_amin() بقت من الجدول
@@ -398,8 +376,8 @@ grant execute on function public.admin_log(int) to authenticated;
 -- (ج) التعيين مقفول على الخادم — جرّبها بحساب خادم من التطبيق، أو من هنا:
 -- select public.is_amin();
 --
--- (د) مفيش ولا أمين مسجّل (لازم ترجع رقم أكبر من صفر):
--- select count(*) from public.amins where active;
+-- (د) الأمناء المسجلين (لازم ٢ على الأقل، ومينفعش يبقوا صفر):
+-- select email, active, added_by, added_at from public.amins order by added_at;
 --
 -- (هـ) آخر اللي حصل:
 -- select at, actor, action, target from public.admin_audit order by at desc limit 20;

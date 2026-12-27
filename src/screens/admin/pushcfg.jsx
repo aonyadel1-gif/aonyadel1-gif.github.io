@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase.js'
 import { FormDialog, Modal, Item, Btn, Tag, ask, cairoDay, upImg, pubUrl } from './kit.jsx'
 import { saveManualNotifications } from '../../lib/notif.js'
 import { OpenStats, PushExtras } from './pushExtra.jsx'
+import { sendPushBatched } from '../../lib/push.js'
 
 const VARS = [['{name}', 'اسم العضو الأول'], ['{verse}', 'نص آية اليوم'], ['{ref}', 'مرجع الآية'], ['{story}', 'عنوان قصة اليوم'], ['{story_ref}', 'مرجع القصة'], ['{summary}', 'ملخص القصة'], ['{lesson}', 'درس القصة'], ['{question}', 'تنبيه سؤال اليوم (لو فيه)'], ['{events}', 'فعاليات النهارده (لو فيه)']]
 const EXTRA = { library: [['{item}', 'اسم الملف الجديد'], ['{section}', 'اسم القسم']], birthday: [['{name}', 'الاسم الأول']] }
@@ -38,12 +39,12 @@ function ManualSend({ onClose }) {
     const one = (id) => (ms.find((m) => m.id === id) || {})
     const ttl = (id) => title.trim() || ('🎂 كل سنة وإنت طيب يا ' + String(one(id).full_name || '').trim().split(' ')[0])
     const bdy = body.trim() || 'أسرة آڤا مينا بتحبك وبتتمنالك سنة سعيدة'
-    const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', member_ids: ids, title: title.trim() || undefined, body: body.trim() || undefined } })
+    // على دفعات صغيرة عشان مايتقطعش بمهلة الـ15 ثانية
+    const r = await sendPushBatched(ids, { title: title.trim() || undefined, body: body.trim() || undefined })
     // نفس التهنئة بتتحفظ في صندوق إشعارات كل عضو اتبعتله (لو الإرسال للموبايل فشل، الصندوق بيفضل شغال)
     for (const id of ids) await saveManualNotifications({ memberIds: [id], title: ttl(id), body: bdy, go: 'birthdays' })
     setBusy(false)
-    if (r.error) setRes('ماتبعتش: ' + r.error.message)
-    else setRes(`تم الإرسال ✓ وصل لـ ${r.data?.sent ?? 0} جهاز (${r.data?.with_device ?? 0} شخص)`)
+    setRes(`اتحفظ في صندوق ${ids.length} عضو ✓ · اتبعت لـ ${r.ok} عضو على الموبايل (${r.sent} جهاز)${r.failed.length ? ` · فشل ${r.failed.length}` : ''}`)
   }
   return (
     <Modal title="إرسال تهنئة يدوي" onClose={onClose}>

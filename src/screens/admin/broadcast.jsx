@@ -3,6 +3,7 @@ import { useMembers } from './members.jsx'
 import { Btn, Tag, ask } from './kit.jsx'
 import { supabase } from '../../lib/supabase.js'
 import { saveManualNotifications } from '../../lib/notif.js'
+import { sendPushBatched } from '../../lib/push.js'
 
 // رقم مصري بصيغة دولية بدون + (للرابط wa.me). null لو الرقم مش صالح.
 export function waNumber(p) {
@@ -37,20 +38,26 @@ function Inner() {
   const [pick, setPick] = useState(() => new Set())
   const [msgDone, setMsgDone] = useState('')
   const [dev, setDev] = useState({}) // مين عنده إشعارات مفعّلة على فونه
+  const [orphanDev, setOrphanDev] = useState(0) // أجهزة مش مربوطة بعضو
   const [busy, setBusy] = useState(false)
   const [appMsg, setAppMsg] = useState('')
+  const [prog, setProg] = useState(null) // {done,total} أثناء الإرسال
+  const [failedIds, setFailedIds] = useState([])
   const app = ch === 'app'
   const body = [text.trim(), link.trim()].filter(Boolean).join('\n')
   const k = hash(app ? 'app|' + title.trim() + '|' + body : body)
   const [sent, setSent] = useState(() => readSent(k, app))
   const save = (t, l, ti) => { try { localStorage.setItem('ava_bc_text', t); localStorage.setItem('ava_bc_link', l); localStorage.setItem('ava_bc_title', ti) } catch { /* ignore */ } }
   const sortedAll = useMemo(() => [...all].sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar')), [all])
-  const pool = app || onlyApp ? sortedAll.filter((m) => linked.has(m.id)) : sortedAll
+  // قناة التطبيق بتروح لكل الأعضاء: صندوق الإشعارات مش محتاج الحساب يبقى مربوط.
+  // «اللي دخلوا التطبيق بس» بيفضل في واتساب زي ما هو.
+  const pool = app ? sortedAll : onlyApp ? sortedAll.filter((m) => linked.has(m.id)) : sortedAll
   const shownPick = pool.filter((m) => !q.trim() || [m.full_name, m.phone].some((x) => (x || '').includes(q.trim())))
   const recips = aud === 'all' ? pool : pool.filter((m) => pick.has(m.id))
   const msgFor = (m) => body.replace(/\{الاسم\}/g, (m.full_name || '').trim().split(/\s+/)[0] || '')
   const done = recips.filter((m) => sent.includes(m.id)).length
   const withDev = recips.filter((m) => dev[m.id]).length
+  const unlinkedN = recips.filter((m) => !linked.has(m.id)).length
 
   useEffect(() => { setSent(readSent(k, app)) }, [k, app])
   useEffect(() => {
@@ -60,8 +67,10 @@ function Inner() {
       try {
         const r = await supabase.from('push_subscriptions').select('member_id').limit(5000)
         const d = {}
-        ;(r.data || []).forEach((x) => { if (x.member_id) d[x.member_id] = (d[x.member_id] || 0) + 1 })
+        let orphan = 0
+        ;(r.data || []).forEach((x) => { if (x.member_id) d[x.member_id] = (d[x.member_id] || 0) + 1; else orphan += 1 })
         setDev(d)
+        setOrphanDev(orphan)
       } catch { /* مش أساسي */ }
     })()
   }, [])
@@ -89,30 +98,45 @@ function Inner() {
   const onTitle = (v) => { setTitle(v); save(text, link, v); setAppMsg('') }
   const togglePick = (id) => setPick((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
-  // إرسال في التطبيق: صندوق إشعارات كل عضو + إشعار على فونه بنفس نظام الإشعارات
+  // إرسال في التطبيق: صندوق إشعارات كل عضو + إشعار على فونه بنفس نظام الإشعارات.
+  // الإرسال على الموبايل بيتم على دفعات صغيرة عشان مايتقطعش بمهلة الـ15 ثانية،
+  // والشاشة بتقول الحقيقة: كام عضو، وكام جهاز، وكام فشل.
+  const runPush = async (ids, ttl, bdy) => {
+    setProg({ done: 0, total: ids.length })
+    const r = await sendPushBatched(ids, {
+      title: ttl,
+      body: bdy,
+      onProgress: (p) => setProg({ done: p.done, total: p.total }),
+    })
+    setProg(null)
+    setFailedIds(r.failed)
+    return r
+  }
   const sendApp = async () => {
     if (!body || !recips.length || busy) return
     const ttl = withName(title.trim()) || DEF_TITLE
     const bdy = withName(body)
     const ids = recips.map((m) => m.id)
-    if (!(await ask(`إرسال الرسالة كإشعار تطبيق لـ ${ids.length} عضو؟\nهتوصل في صندوق الإشعارات جوه التطبيق، وعلى فون كل عضو مفعّل الإشعارات.`))) return
-    setBusy(true); setAppMsg('')
-    // 1) صندوق الإشعارات: «{name}» بيتحوّل لاسم كل عضو على السيرفر
+    if (!(await ask(`إرسال الرسالة كإشعار تطبيق لـ ${ids.length} عضو؟\nهتوصل في صندوق الإشعارات جوه التطبيق لكلهم، وعلى فون اللي مفعّل الإشعارات.`))) return
+    setBusy(true); setAppMsg(''); setFailedIds([])
+    // 1) صندوق الإشعارات لكل الأعضاء (مش محتاج الحساب يبقى مربوط)
     const saved = await saveManualNotifications({ memberIds: ids, title: ttl, body: bdy, go: 'home' })
     if (!saved) { setBusy(false); setAppMsg('مقدرتش أحفظ الإشعارات — جرّب تاني.'); return }
-    // 2) الإشعار على الموبايل: نفس دالة الإشعارات اللي بيستخدمها تبويب «الإشعارات»
-    let sentDev = 0
-    let pushErr = ''
-    try {
-      const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', member_ids: ids, title: ttl, body: bdy } })
-      if (r.error) pushErr = r.error.message
-      else sentDev = Number(r.data?.sent) || 0
-    } catch (e) { pushErr = e?.message || 'خطأ غير معروف' }
+    // 2) الإشعار على الموبايل على دفعات
+    const r = await runPush(ids, ttl, bdy)
     setBusy(false)
-    markMany(ids)
-    setAppMsg(pushErr
-      ? `اتحفظت في صندوق الإشعارات لـ ${saved} عضو ✓ — بس الإشعار على الموبايل ماتبعتش (${pushErr}).`
-      : `تم ✓ ${saved} عضو في صندوق الإشعارات، ووصل على ${sentDev} جهاز.`)
+    markMany(ids.filter((id) => !r.failed.includes(id)))
+    const parts = [`${saved} عضو في صندوق الإشعارات ✓`, `${r.ok} عضو اتبعتلهم على الموبايل (${r.sent} جهاز)`]
+    if (r.failed.length) parts.push(`${r.failed.length} فشلوا`)
+    setAppMsg(parts.join(' · '))
+  }
+  const retryFailed = async () => {
+    if (!failedIds.length || busy) return
+    setBusy(true); setAppMsg('')
+    const ttl = withName(title.trim()) || DEF_TITLE
+    const r = await runPush(failedIds, ttl, withName(body))
+    setBusy(false)
+    setAppMsg(`${r.ok} من ${r.total} وصلوا في المحاولة التانية${r.failed.length ? ` · فاضل ${r.failed.length}` : ' ✓'}`)
   }
 
   return (
@@ -148,7 +172,12 @@ function Inner() {
           <button type="button" className={'chip' + (aud === 'pick' ? ' on' : '')} onClick={() => setAud('pick')}>ناس محددين ({[...pick].filter((id) => pool.some((m) => m.id === id)).length})</button>
         </div>
         {app ? (
-          <span className="small muted">إشعار التطبيق بيوصل للأعضاء اللي دخلوا التطبيق بس ({sortedAll.filter((m) => linked.has(m.id)).length} عضو)، ومنهم {sortedAll.filter((m) => linked.has(m.id) && dev[m.id]).length} مفعّلين الإشعارات على فونهم.</span>
+          <span className="small muted">
+            {recips.length} عضو هيوصلهم في صندوق الإشعارات جوه التطبيق. منهم {recips.filter((m) => dev[m.id]).length} عندهم الإشعارات مفعّلة على الموبايل.
+            {' '}اللي مش مفعّل هيشوف الرسالة لما يفتح التطبيق، بس مش هيوصله تنبيه على الفون.
+            {unlinkedN > 0 && ` وفيه ${unlinkedN} عضو لسه ما دخلوش التطبيق (حسابهم مش مربوط) — الرسالة هتستناهم في صندوق الإشعارات أول ما يفتحوا.`}
+            {orphanDev > 0 && ` وفيه ${orphanDev} جهاز مفعّل بس مش مربوط بعضو، فبياخد الإشعارات العامة بس ومش بيتحسب هنا.`}
+          </span>
         ) : (
           <label className="small row gap8" style={{ alignItems: 'center' }}><input type="checkbox" checked={onlyApp} onChange={(e) => setOnlyApp(e.target.checked)} /> اللي دخلوا التطبيق بس ({sortedAll.filter((m) => linked.has(m.id)).length})</label>
         )}
@@ -181,16 +210,22 @@ function Inner() {
           {!!body && !recips.length && <p className="small muted">اختار ناس تبعتلهم.</p>}
           {!!body && !!recips.length && (
             <div className="card stack gap8" style={{ padding: 14 }}>
-              <span className="small muted">هيوصل لـ {recips.length} عضو ({withDev} منهم الإشعارات مفعّلة على فونه). الإرسال مجاني ومش بيحتاج واتساب.</span>
-              <Btn kind="p" disabled={busy} onClick={sendApp}>{busy ? 'جاري الإرسال…' : `📨 ابعت كإشعار تطبيق (${recips.length})`}</Btn>
+              <span className="small muted">هيوصل لـ {recips.length} عضو في صندوق الإشعارات ({withDev} منهم الإشعارات مفعّلة على فونه). الإرسال مجاني ومش بيحتاج واتساب.</span>
+              <Btn kind="p" disabled={busy} onClick={sendApp}>{busy ? (prog ? `بيبعت… ${prog.done} من ${prog.total}` : 'جاري الإرسال…') : `📨 ابعت كإشعار تطبيق (${recips.length})`}</Btn>
+              {busy && prog && (
+                <div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}>
+                  <div style={{ width: Math.round((prog.done / Math.max(1, prog.total)) * 100) + '%', height: '100%', background: 'var(--gold)' }} />
+                </div>
+              )}
               {appMsg && <span className="small" style={{ lineHeight: 1.7 }}>{appMsg}</span>}
+              {!busy && !!failedIds.length && <Btn onClick={retryFailed}>جرّب الفاشلين تاني ({failedIds.length})</Btn>}
             </div>
           )}
           {!!body && recips.map((m) => (
             <div key={m.id} className="card row between" style={{ padding: 10, alignItems: 'center', gap: 8 }}>
               <div style={{ minWidth: 0 }}>
                 <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b> {sent.includes(m.id) && <Tag tone="ok">تم</Tag>}
-                <div className="small muted">{dev[m.id] ? '📱 الإشعارات مفعّلة على فونه' : 'لسه ما فعّلش الإشعارات — هيشوفها في صندوق الإشعارات جوه التطبيق'}</div>
+                <div className="small muted">{dev[m.id] ? '📱 الإشعارات مفعّلة على فونه' : 'مش مفعّل الإشعارات — هيشوفها في صندوق الإشعارات جوه التطبيق بس'}</div>
               </div>
             </div>
           ))}
