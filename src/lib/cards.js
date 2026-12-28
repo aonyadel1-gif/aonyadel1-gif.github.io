@@ -263,19 +263,19 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.textAlign = 'center'
   x.fillStyle = CARD_INK
   x.font = '800 36px Alexandria, sans-serif'
-  x.fillText('أسرة آڤا مينا', 540, 92)
+  x.fillText('أسرة آڤا مينا', 612, 92)
   x.fillStyle = CARD_MUTED
   x.font = '500 15px ' + MONO
-  x.fillText('MEMBER CARD · ' + CARD_YEAR, 540, 118)
+  x.fillText('MEMBER CARD · ' + CARD_YEAR, 612, 118)
 
   // الصورة: بولارويد مطبوع
   const im = await asImg(photo)
-  const PW = 328
-  const PH = 410
+  const PW = 330
+  const PH = 384
   const PX = 56
-  const PY = 150
+  const PY = 156
   const IW = PW - 28
-  const IH = PH - 60
+  const IH = PH - 44
   x.save()
   x.translate(PX + PW / 2, PY + PH / 2)
   x.rotate(-1.2 * Math.PI / 180)
@@ -307,10 +307,6 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.strokeStyle = 'rgba(27,26,19,0.12)'
   x.lineWidth = 1.5
   x.strokeRect(-IW / 2, -PH / 2 + 14, IW, IH)
-  x.textAlign = 'center'
-  x.font = '500 15px ' + MONO
-  x.fillStyle = CARD_MUTED
-  x.fillText('إصدار ' + CARD_YEAR, 0, PH / 2 - 15)
   x.fillStyle = CARD_RED
   x.fillRect(-PW / 2, -PH / 2, 26, 6)
   x.fillRect(-PW / 2, -PH / 2, 6, 26)
@@ -320,13 +316,13 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   const pLabel = 'راعي الأسرة'
   const pName = String(patron || CARD_PATRON)
   x.textAlign = 'left'
-  x.font = '700 24px ' + BODYF
-  x.fillStyle = CARD_MUTED
-  x.fillText(pLabel, PX, 604)
+  x.font = '700 25px ' + BODYF
+  x.fillStyle = CARD_INK
+  x.fillText(pLabel, PX, 592)
   const lw = x.measureText(pLabel).width
-  x.font = '800 30px Alexandria, sans-serif'
+  x.font = '800 31px Alexandria, sans-serif'
   x.fillStyle = CARD_RED
-  x.fillText(pName, PX + lw + 12, 604)
+  x.fillText(pName, PX + lw + 12, 592)
 
   // الاسم على سطر واحد: الأول بحبر غامق والتاني بأحمر الشعار
   const parts = String(name || 'اسم المخدوم').trim().split(/\s+/).filter(Boolean)
