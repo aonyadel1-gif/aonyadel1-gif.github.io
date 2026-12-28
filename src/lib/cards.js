@@ -348,17 +348,17 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.fillStyle = WINE
   x.beginPath()
   x.moveTo(0, 0)
-  x.lineTo(336, 0)
-  x.bezierCurveTo(306, 78, 196, 118, 124, 176)
-  x.bezierCurveTo(84, 208, 40, 226, 0, 234)
+  x.lineTo(380, 0)
+  x.bezierCurveTo(344, 88, 214, 132, 140, 196)
+  x.bezierCurveTo(96, 230, 44, 252, 0, 262)
   x.closePath()
   x.fill()
   x.strokeStyle = GOLD
   x.lineWidth = 3
   x.beginPath()
-  x.moveTo(318, 0)
-  x.bezierCurveTo(290, 70, 184, 110, 112, 168)
-  x.bezierCurveTo(74, 200, 36, 218, 0, 226)
+  x.moveTo(362, 0)
+  x.bezierCurveTo(328, 80, 202, 124, 128, 188)
+  x.bezierCurveTo(88, 222, 40, 244, 0, 254)
   x.stroke()
 
   // الشريط النبيتي السفلي
@@ -382,40 +382,50 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   // الكنيسة بالقلم الذهبي على اليمين
   cardChurch(x, 972, 622, 0.78, GOLD, 0.30, 3)
 
-  // اللوجو في الكورنر
-  const lg = roundLogo(await asImg(logo), 112)
+  // اللوجو: بادج لوحده في كورنر الكارت جوه الشريط، بعيد عن العنوان خالص
+  const lg = roundLogo(await asImg(logo), 128)
   if (lg) {
-    x.save()
     x.beginPath()
-    x.arc(96, 96, 62, 0, Math.PI * 2)
+    x.arc(100, 96, 64, 0, Math.PI * 2)
     x.fillStyle = '#fdf8ec'
     x.fill()
     x.strokeStyle = GOLD
-    x.lineWidth = 4
+    x.lineWidth = 5
     x.stroke()
-    x.restore()
-    x.drawImage(lg, 40, 40, 112, 112)
+    x.drawImage(lg, 36, 32, 128, 128)
   }
 
-  // العنوان في النص من فوق
+  // عنوان الأسرة: بلوك مستقل في النص، بخطين ذهبيين على جنبه
+  const TX = 560
   x.textAlign = 'center'
   x.fillStyle = WINE
-  x.font = '800 48px ' + GEO
-  x.fillText('أسرة آڤا مينا', 560, 96)
+  x.font = '800 60px ' + GEO
+  x.fillText('أسرة آڤا مينا', TX, 116)
   x.fillStyle = GOLD
-  x.font = '600 18px ' + GEO
-  spacedText(x, 'AVA MINA FAMILY', 560, 130, 5)
+  x.font = '600 21px ' + GEO
+  const enChars = [...'AVA MINA FAMILY']
+  const enW = enChars.reduce((a, ch) => a + x.measureText(ch).width, 0) + 6 * (enChars.length - 1)
+  spacedText(x, 'AVA MINA FAMILY', TX, 158, 6)
+  x.strokeStyle = GOLD
+  x.lineWidth = 2.6
+  x.lineCap = 'round'
+  for (const dir of [-1, 1]) {
+    x.beginPath()
+    x.moveTo(TX + dir * (enW / 2 + 30), 150)
+    x.lineTo(TX + dir * (enW / 2 + 104), 150)
+    x.stroke()
+  }
   // شريط صغير
   x.fillStyle = WINE
   x.beginPath()
   const pillW = 306
   const pillH = 38
-  if (x.roundRect) x.roundRect(560 - pillW / 2, 146, pillW, pillH, 19)
-  else x.rect(560 - pillW / 2, 146, pillW, pillH)
+  if (x.roundRect) x.roundRect(TX - pillW / 2, 172, pillW, pillH, 19)
+  else x.rect(TX - pillW / 2, 172, pillW, pillH)
   x.fill()
   x.fillStyle = '#f6e8cf'
   x.font = '700 19px ' + BODYF
-  x.fillText('معاً .. نكمل الطريق', 560, 172)
+  x.fillText('معاً .. نكمل الطريق', TX, 198)
 
   // الصورة بإطار ذهبي
   const PW = 292
