@@ -108,6 +108,7 @@ const CARD_RED = '#e2532f'
 const CARD_BROWN = '#2a2118'
 const CARD_CREAM = '#f4ecd8'
 const CARD_MUTED = '#6b6650'
+const QR_LIGHT = '#fbf7ea'
 
 function roundLogo(img, size) {
   if (!img) return null
@@ -218,40 +219,48 @@ export async function memberCardBlob({ name = '', photo = null, qr = '', logo = 
   const lg = roundLogo(await asImg(logo), 38)
   if (lg) x.drawImage(lg, RIGHT - 38, 12, 38, 38)
   x.fillStyle = CARD_INK
-  x.font = '800 26px ' + GEO
+  x.font = '800 28px ' + GEO
   x.textAlign = 'right'
   x.fillText('Ava Mina Family', lg ? RIGHT - 50 : RIGHT, 42)
   x.fillStyle = CARD_MUTED
-  x.font = '400 17px ' + MONO
+  x.font = '600 18px ' + MONO
   x.textAlign = 'left'
   x.fillText('MEMBER CARD · ' + CARD_YEAR.toLocaleString('ar-EG'), LEFT, 42)
   x.fillStyle = CARD_INK
   x.fillRect(LEFT, 56, RIGHT - LEFT, 8)
 
-  // الاسم: سطرين، التاني بأحمر الشعار
-  const parts = String(name || 'اسم المخدوم').trim().split(/\s+/)
+  // الاسم على سطر واحد: الأول بالحبر والتاني بأحمر الشعار، وبيتصغّر لوحده لو الاسم طويل
+  const parts = String(name || 'اسم المخدوم').trim().split(/\s+/).filter(Boolean)
   const first = parts.shift() || 'اسم المخدوم'
   const rest = parts.join(' ')
+  const NAME_MAX = RIGHT - 60 - 470
+  let size = 78
+  const setFont = () => { x.font = `700 ${size}px Amiri, serif` }
+  setFont()
+  while (size > 40 && (x.measureText(first + ' ' + rest).width > NAME_MAX)) {
+    size -= 4
+    setFont()
+  }
+  const spaceW = x.measureText(' ').width
+  const firstW = x.measureText(first).width
+  const baseY = 214
   x.textAlign = 'right'
-  x.font = '700 86px Amiri, serif'
   x.fillStyle = CARD_INK
-  x.fillText(first, RIGHT, 178)
+  x.fillText(first, RIGHT, baseY)
   if (rest) {
     x.fillStyle = CARD_RED
-    x.fillText(rest, RIGHT, 264)
+    x.fillText(rest, RIGHT - firstW - spaceW, baseY)
   }
-  x.fillStyle = CARD_INK
-  x.fillRect(RIGHT - 500, rest ? 284 : 208, 500, 6)
 
   // الجدول: الانضمام + الحالة
-  const rowY = rest ? 384 : 308
+  const rowY = 352
   const lx = RIGHT - 240
-  x.font = '500 18px ' + BODYF
+  x.font = '600 20px ' + BODYF
   x.fillStyle = CARD_MUTED
   x.textAlign = 'right'
   x.fillText('الانضمام', RIGHT, rowY)
   x.fillText('الحالة', RIGHT, rowY + 76)
-  x.font = '600 22px ' + BODYF
+  x.font = '700 24px ' + BODYF
   x.fillStyle = CARD_INK
   x.textAlign = 'left'
   x.fillText(joined || '—', lx, rowY)
@@ -272,33 +281,62 @@ export async function memberCardBlob({ name = '', photo = null, qr = '', logo = 
   const im = await asImg(photo)
   cardPhoto(x, 48, 84, 324, 360, im)
 
-  // الـQR + اللينك
-  x.fillStyle = '#ffffff'
-  x.fillRect(48, 468, 164, 164)
-  x.strokeStyle = CARD_INK
-  x.lineWidth = 3
-  x.strokeRect(48, 468, 164, 164)
+  // الـQR كتذكرة ورق: ورق كريمي، إطار مرسوم بإيد، لزق فوق، وركن أحمر — واللينك مش مكتوب
   const q = await asImg(qr)
-  if (q) x.drawImage(q, 58, 478, 144, 144)
+  x.save()
+  x.translate(152, 562)
+  x.rotate(-3.2 * Math.PI / 180)
+  x.fillStyle = QR_LIGHT
+  x.fillRect(-96, -96, 192, 192)
+  x.strokeStyle = CARD_BROWN
+  x.lineWidth = 5
+  x.beginPath()
+  x.moveTo(-93, -90)
+  x.lineTo(96, -96)
+  x.lineTo(92, 93)
+  x.lineTo(-96, 90)
+  x.closePath()
+  x.stroke()
+  x.strokeStyle = 'rgba(42,33,24,0.32)'
+  x.lineWidth = 2
+  x.beginPath()
+  x.moveTo(-87, -84)
+  x.lineTo(89, -89)
+  x.lineTo(86, 87)
+  x.lineTo(-89, 83)
+  x.closePath()
+  x.stroke()
+  if (q) x.drawImage(q, -78, -78, 156, 156)
+  x.fillStyle = QR_LIGHT
+  x.beginPath()
+  x.arc(0, 0, 25, 0, Math.PI * 2)
+  x.fill()
+  const ql = roundLogo(await asImg(logo), 38)
+  if (ql) x.drawImage(ql, -19, -19, 38, 38)
+  x.restore()
+  // لزق فوق الكود + ركن أحمر
+  tape(x, 150, 470, 74, 22, -0.14)
+  x.fillStyle = CARD_RED
+  x.fillRect(250, 460, 30, 6)
+  x.fillRect(274, 460, 6, 30)
+
+  // تحت التذكرة: «امسح الكود» + الإصدار
   x.textAlign = 'left'
-  x.font = '600 16px ' + MONO
+  x.font = '600 20px ' + BODYF
   x.fillStyle = CARD_INK
-  x.fillText('linktr.ee/', 232, 560)
-  x.font = '400 16px ' + MONO
+  x.fillText('امسح الكود', 262, 596)
+  x.font = '500 17px ' + MONO
   x.fillStyle = CARD_MUTED
-  x.fillText('Ava_Mina_Family', 232, 584)
-  x.fillStyle = CARD_MUTED
-  x.font = '400 16px ' + MONO
-  x.fillText('إصدار ' + CARD_YEAR.toLocaleString('ar-EG'), 232, 630)
+  x.fillText('إصدار ' + CARD_YEAR.toLocaleString('ar-EG'), 262, 628)
 
   // رقم العضوية بأرقام كبيرة في الركن
   x.textAlign = 'right'
-  x.font = '400 16px ' + BODYF
+  x.font = '600 18px ' + BODYF
   x.fillStyle = CARD_MUTED
-  x.fillText('رقم العضوية', RIGHT, 606)
-  x.font = '600 38px ' + MONO
+  x.fillText('رقم العضوية', RIGHT, 600)
+  x.font = '700 42px ' + MONO
   x.fillStyle = CARD_INK
-  x.fillText(number || '—', RIGHT, 652)
+  x.fillText(number || '—', RIGHT, 650)
 
   return blobOf(c)
 }
@@ -336,17 +374,42 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   x.fillStyle = CARD_RED
   x.fillRect(60, 200, W - 120, 8)
 
-  // اللينك
-  x.textAlign = 'left'
-  x.fillStyle = CARD_CREAM
-  x.font = '600 26px ' + MONO
-  x.fillText('https://linktr.ee/Ava_Mina_Family', 480, 262)
-
-  // الـQR
-  x.fillStyle = '#ffffff'
-  x.fillRect(60, 224, 256, 256)
+  // الـQR كتذكرة ورق (نفس لغة الأمامي) — اللينك مش مكتوب، الكود هو الطريق الوحيد
   const q = await asImg(qr)
-  if (q) x.drawImage(q, 74, 238, 228, 228)
+  x.save()
+  x.translate(212, 386)
+  x.rotate(2.8 * Math.PI / 180)
+  x.fillStyle = QR_LIGHT
+  x.fillRect(-130, -130, 260, 260)
+  x.strokeStyle = CARD_CREAM
+  x.lineWidth = 5
+  x.beginPath()
+  x.moveTo(-127, -124)
+  x.lineTo(130, -130)
+  x.lineTo(126, 127)
+  x.lineTo(-130, 123)
+  x.closePath()
+  x.stroke()
+  if (q) x.drawImage(q, -108, -108, 216, 216)
+  x.fillStyle = QR_LIGHT
+  x.beginPath()
+  x.arc(0, 0, 33, 0, Math.PI * 2)
+  x.fill()
+  const ql = roundLogo(await asImg(logo), 50)
+  if (ql) x.drawImage(ql, -25, -25, 50, 50)
+  x.restore()
+  // لزق + ركن أحمر
+  tape(x, 212, 250, 78, 24, 0.12)
+  x.fillStyle = CARD_RED
+  x.fillRect(56, 242, 30, 6)
+  x.fillRect(56, 242, 6, 30)
+
+  // سطرين جنب الكود
+  x.textAlign = 'right'
+  x.fillStyle = '#cbbfa4'
+  x.font = '600 22px ' + BODYF
+  x.fillText('امسح الكود وانت داخل', 630, 452)
+  x.fillText('على كل روابط الأسرة', 630, 486)
 
   // الختم
   x.save()

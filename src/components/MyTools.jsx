@@ -81,7 +81,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
     ;(async () => {
       try {
         // الكود بقى بيوّدي على روابط الأسرة (لينك تري) مش على لينك العضو
-        const qr = await QRCode.toDataURL(CARD_LINK, { width: 560, margin: 1 })
+        const qr = await QRCode.toDataURL(CARD_LINK, { width: 640, margin: 1, errorCorrectionLevel: 'H', color: { dark: '#2a2118', light: '#fbf7ea' } })
         const b = await memberCardBlob({
           name: me?.full_name || '',
           photo: photo || null,
