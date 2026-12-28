@@ -16,6 +16,11 @@ const fonts = async () => {
       document.fonts.load('400 34px Amiri'),
       document.fonts.load('700 32px "IBM Plex Sans Arabic"'),
       document.fonts.load('400 28px "IBM Plex Sans Arabic"'),
+      document.fonts.load('600 22px "IBM Plex Sans Arabic"'),
+      document.fonts.load('800 26px Alexandria'),
+      document.fonts.load('500 18px "IBM Plex Mono"'),
+      document.fonts.load('600 38px "IBM Plex Mono"'),
+      document.fonts.load('400 16px "IBM Plex Mono"'),
     ])
   } catch {
     /* خطوط بديلة */
@@ -90,144 +95,210 @@ const blobOf = (c) =>
   })
 
 /* ---------- 1. كارت العضوية ---------- */
-export async function memberCardBlob({ name = '', sub = '', photo = null, qr = '', family = 'أسرة آڤا مينا', badge = '', streak = 0 } = {}) {
+// ---------------------------------------------------------------------------
+// كارت العضوية — التصميم المعتمد «مطبوع»
+// مقاس التصميم ١٠٨٠×٦٨٠ (نفس مقاس الكارت القديم). الأمامي بس؛ الظهر واحد لكل الأعضاء.
+// لو مفيش صورة، الكارت بيطلع بمونوجرام الأسرة بدل الصورة — مش بيقف.
+// ---------------------------------------------------------------------------
+const MONO = '"IBM Plex Mono", monospace'
+const GEO = 'Alexandria, sans-serif'
+const BODYF = '"IBM Plex Sans Arabic", sans-serif'
+const CARD_INK = '#1b1a13'
+const CARD_RED = '#e2532f'
+const CARD_BROWN = '#2a2118'
+const CARD_CREAM = '#f4ecd8'
+const CARD_MUTED = '#6b6650'
+
+function roundLogo(img, size) {
+  if (!img) return null
+  try {
+    const c = canvasOf(size * 2, size * 2)
+    const g = c.getContext('2d')
+    g.save()
+    g.beginPath()
+    g.arc(size, size, size - 1, 0, Math.PI * 2)
+    g.clip()
+    g.drawImage(img, 0, 0, size * 2, size * 2)
+    g.restore()
+    return c
+  } catch {
+    return null
+  }
+}
+
+function cardPhoto(x, px, py, pw, ph, img) {
+  // إطار أبيض رفيع + ظل ناعم
+  x.save()
+  x.shadowColor = 'rgba(27,26,19,0.55)'
+  x.shadowBlur = 34
+  x.shadowOffsetY = 18
+  x.fillStyle = '#ffffff'
+  x.fillRect(px - 10, py - 10, pw + 20, ph + 20)
+  x.restore()
+  x.strokeStyle = 'rgba(27,26,19,0.18)'
+  x.lineWidth = 2
+  x.strokeRect(px - 10, py - 10, pw + 20, ph + 20)
+
+  x.save()
+  x.beginPath()
+  x.rect(px, py, pw, ph)
+  x.clip()
+  if (img) {
+    const sc = Math.max(pw / img.width, ph / img.height)
+    x.drawImage(img, px + (pw - img.width * sc) / 2, py + (ph - img.height * sc) / 2, img.width * sc, img.height * sc)
+  } else {
+    x.fillStyle = '#e6dcc4'
+    x.fillRect(px, py, pw, ph)
+    x.fillStyle = 'rgba(107,102,80,0.55)'
+    x.font = '700 120px Amiri, serif'
+    x.textAlign = 'center'
+    x.fillText('آ', px + pw / 2, py + ph / 2 + 42)
+    x.font = '400 20px ' + BODYF
+    x.fillStyle = 'rgba(107,102,80,0.7)'
+    x.fillText('من غير صورة', px + pw / 2, py + ph - 30)
+  }
+  x.restore()
+
+  // علامة حمرا على حرف الصورة
+  x.fillStyle = CARD_RED
+  x.fillRect(px - 10, py - 10, 26, 6)
+  x.fillRect(px - 10, py - 10, 6, 26)
+}
+
+// رقم العضوية والحالة وتاريخ الانضمام اللي بيظهروا على الكارت.
+// الرقم مش من الداتابيز: سنة الانضمام + أول ٤ حروف من الـid — ثابت لكل عضو ومش بيتغير.
+export const CARD_LINK = 'https://linktr.ee/Ava_Mina_Family'
+export const CARD_YEAR = 2027
+export const cardNumber = (m) => {
+  const y = Number(m && m.joined_year) || (m && m.created_at ? new Date(m.created_at).getFullYear() : new Date().getFullYear())
+  const code = String((m && m.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase() || '0000'
+  return `AV-${CARD_YEAR}-${code}`
+}
+export const cardJoined = (m) => {
+  const y = Number(m && m.joined_year) || (m && m.created_at ? new Date(m.created_at).getFullYear() : 0)
+  return y ? y.toLocaleString('ar-EG') : '—'
+}
+export const cardStatus = (m) => ((m && m.status) === 'accepted' ? 'عضو نشط' : 'بانتظار الاعتماد')
+
+const asImg = async (v) => {
+  if (!v) return null
+  if (typeof v === 'object' && v.width) return v
+  try { return await loadImg(v) } catch { return null }
+}
+
+export async function memberCardBlob({ name = '', photo = null, qr = '', logo = null, number = '', joined = '', status = 'عضو نشط' } = {}) {
   await fonts()
   const W = 1080
   const H = 680
+  const SPINE = 92
+  const RIGHT = W - SPINE - 52   // 936
+  const LEFT = 52
   const c = canvasOf(W, H)
   const x = c.getContext('2d')
-  paper(x, W, H)
-  tape(x, 150, 26, 220, 52, -0.06)
-  tape(x, W - 170, H - 30, 200, 48, 0.05)
 
-  // هيدر
-  x.fillStyle = INK
-  x.font = '700 40px Amiri, serif'
-  x.textAlign = 'right'
-  x.fillText(family, W - 56, 96)
-  x.font = '400 26px "IBM Plex Sans Arabic", sans-serif'
-  x.fillStyle = MUTED
-  x.fillText('كارت العضوية', W - 56, 132)
+  // ورق
+  x.fillStyle = '#fbf7ea'
+  x.fillRect(0, 0, W, H)
 
-  // ستيكر ليموني
+  // شريط بني على الحرف + نص رأسي
+  x.fillStyle = CARD_BROWN
+  x.fillRect(W - SPINE, 0, SPINE, H)
   x.save()
-  x.translate(96, 108)
-  x.rotate(-0.08)
-  x.fillStyle = LIME
-  x.fillRect(-52, -30, 104, 60)
-  x.strokeStyle = INK
-  x.lineWidth = 4
-  x.strokeRect(-52, -30, 104, 60)
-  x.fillStyle = INK
-  x.font = '700 26px "IBM Plex Sans Arabic", sans-serif'
+  x.translate(W - SPINE / 2, H / 2)
+  x.rotate(Math.PI / 2)
+  x.globalAlpha = 0.85
+  x.fillStyle = CARD_CREAM
+  x.font = '500 18px ' + MONO
   x.textAlign = 'center'
-  x.fillText('عضو', 0, 9)
+  x.fillText('AVA MINA FAMILY · ' + CARD_YEAR, 0, 6)
+  x.globalAlpha = 1
   x.restore()
 
-  // الصورة
-  const px = 96
-  const py = 190
-  const ps = 300
-  x.save()
-  x.translate(px + ps / 2, py + ps / 2)
-  x.rotate(0.02)
-  x.fillStyle = PAPER2
-  x.fillRect(-ps / 2 - 10, -ps / 2 - 10, ps + 20, ps + 20)
-  x.strokeStyle = INK
-  x.lineWidth = 5
-  x.strokeRect(-ps / 2 - 10, -ps / 2 - 10, ps + 20, ps + 20)
-  x.restore()
-  if (photo) {
-    try {
-      const im = await loadImg(photo)
-      x.save()
-      x.beginPath()
-      x.rect(px, py, ps, ps)
-      x.clip()
-      const s = Math.max(ps / im.width, ps / im.height)
-      x.drawImage(im, px + (ps - im.width * s) / 2, py + (ps - im.height * s) / 2, im.width * s, im.height * s)
-      x.restore()
-    } catch {
-      /* بدون صورة */
-    }
-  } else {
-    x.fillStyle = '#e2d9c2'
-    x.fillRect(px, py, ps, ps)
-    x.fillStyle = MUTED
-    x.font = '400 90px Amiri, serif'
-    x.textAlign = 'center'
-    x.fillText('آ', px + ps / 2, py + ps / 2 + 30)
-  }
-
-  // الاسم والتفاصيل
+  // سطر فوق: الشعار + الاسم الإنجليزي (يمين) · MEMBER CARD (شمال) + خط أسود تقيل
+  const lg = roundLogo(await asImg(logo), 38)
+  if (lg) x.drawImage(lg, RIGHT - 38, 12, 38, 38)
+  x.fillStyle = CARD_INK
+  x.font = '800 26px ' + GEO
   x.textAlign = 'right'
-  x.fillStyle = INK
-  x.font = '700 54px Amiri, serif'
-  const afterName = rtl(x, name || 'اسم المخدوم', W - 96, py + 60, W - 96 - (px + ps + 60), 62)
-  x.font = '400 28px "IBM Plex Sans Arabic", sans-serif'
-  x.fillStyle = MUTED
-  if (sub) rtl(x, sub, W - 96, afterName + 14, W - 96 - (px + ps + 60), 38)
+  x.fillText('Ava Mina Family', lg ? RIGHT - 50 : RIGHT, 42)
+  x.fillStyle = CARD_MUTED
+  x.font = '400 17px ' + MONO
+  x.textAlign = 'left'
+  x.fillText('MEMBER CARD · ' + CARD_YEAR.toLocaleString('ar-EG'), LEFT, 42)
+  x.fillStyle = CARD_INK
+  x.fillRect(LEFT, 56, RIGHT - LEFT, 8)
 
-  // ستيكر «حضور كامل» — بيتحط تحت التفاصيل على الشمال
-  if (badge) {
-    x.save()
-    x.translate(px + 8, py + ps + 62)
-    x.rotate(-0.06)
-    x.fillStyle = LIME
-    x.fillRect(0, -26, 250, 52)
-    x.strokeStyle = INK
-    x.lineWidth = 4
-    x.strokeRect(0, -26, 250, 52)
-    x.fillStyle = INK
-    x.font = '700 26px "IBM Plex Sans Arabic", sans-serif'
-    x.textAlign = 'center'
-    x.fillText(badge, 125, 10)
-    x.restore()
+  // الاسم: سطرين، التاني بأحمر الشعار
+  const parts = String(name || 'اسم المخدوم').trim().split(/\s+/)
+  const first = parts.shift() || 'اسم المخدوم'
+  const rest = parts.join(' ')
+  x.textAlign = 'right'
+  x.font = '700 86px Amiri, serif'
+  x.fillStyle = CARD_INK
+  x.fillText(first, RIGHT, 178)
+  if (rest) {
+    x.fillStyle = CARD_RED
+    x.fillText(rest, RIGHT, 264)
   }
+  x.fillStyle = CARD_INK
+  x.fillRect(RIGHT - 500, rest ? 284 : 208, 500, 6)
 
-  // ستيكر السلسلة: كام مرة ورا بعض حضر
-  if (Number(streak) >= 2) {
-    x.save()
-    x.translate(px + 272, py + ps + 62)
-    x.rotate(0.05)
-    x.fillStyle = '#f3ded8'
-    x.fillRect(0, -26, 250, 52)
-    x.strokeStyle = INK
-    x.lineWidth = 4
-    x.strokeRect(0, -26, 250, 52)
-    x.fillStyle = INK
-    x.font = '700 26px "IBM Plex Sans Arabic", sans-serif'
-    x.textAlign = 'center'
-    x.fillText(`🔥 ${streak} مرات ورا بعض`, 125, 10)
-    x.restore()
-  }
-
-  // خط تحت الاسم (فوق الـQR بحيث ميتقاطعش معاه)
-  x.strokeStyle = INK
-  x.lineWidth = 3
+  // الجدول: الانضمام + الحالة
+  const rowY = rest ? 384 : 308
+  const lx = RIGHT - 240
+  x.font = '500 18px ' + BODYF
+  x.fillStyle = CARD_MUTED
+  x.textAlign = 'right'
+  x.fillText('الانضمام', RIGHT, rowY)
+  x.fillText('الحالة', RIGHT, rowY + 76)
+  x.font = '600 22px ' + BODYF
+  x.fillStyle = CARD_INK
+  x.textAlign = 'left'
+  x.fillText(joined || '—', lx, rowY)
+  const st = String(status || '')
+  x.fillText(st, lx + 26, rowY + 76)
+  x.fillStyle = CARD_RED
   x.beginPath()
-  x.moveTo(px + ps + 34, H - 336)
-  x.lineTo(W - 90, H - 342)
+  x.arc(lx + 12, rowY + 68, 7, 0, Math.PI * 2)
+  x.fill()
+  x.strokeStyle = 'rgba(27,26,19,0.22)'
+  x.lineWidth = 2
+  x.beginPath()
+  x.moveTo(lx, rowY + 24)
+  x.lineTo(RIGHT, rowY + 24)
   x.stroke()
 
-  // الـQR
-  if (qr) {
-    try {
-      const q = await loadImg(qr)
-      x.fillStyle = '#fff'
-      x.fillRect(W - 300, H - 300, 190, 190)
-      x.strokeStyle = INK
-      x.lineWidth = 4
-      x.strokeRect(W - 300, H - 300, 190, 190)
-      x.drawImage(q, W - 290, H - 290, 170, 170)
-    } catch {
-      /* بدون QR */
-    }
-  }
-  x.fillStyle = MUTED
-  x.font = '400 22px "IBM Plex Sans Arabic", sans-serif'
+  // الصورة (أو المونوجرام)
+  const im = await asImg(photo)
+  cardPhoto(x, 48, 84, 324, 360, im)
+
+  // الـQR + اللينك
+  x.fillStyle = '#ffffff'
+  x.fillRect(48, 468, 164, 164)
+  x.strokeStyle = CARD_INK
+  x.lineWidth = 3
+  x.strokeRect(48, 468, 164, 164)
+  const q = await asImg(qr)
+  if (q) x.drawImage(q, 58, 478, 144, 144)
+  x.textAlign = 'left'
+  x.font = '600 16px ' + MONO
+  x.fillStyle = CARD_INK
+  x.fillText('linktr.ee/', 232, 560)
+  x.font = '400 16px ' + MONO
+  x.fillStyle = CARD_MUTED
+  x.fillText('Ava_Mina_Family', 232, 584)
+  x.fillStyle = CARD_MUTED
+  x.font = '400 16px ' + MONO
+  x.fillText('إصدار ' + CARD_YEAR.toLocaleString('ar-EG'), 232, 630)
+
+  // رقم العضوية بأرقام كبيرة في الركن
   x.textAlign = 'right'
-  rtl(x, 'الكارت شخصي — امسح الكود عشان تتأكد من العضوية', W - 96, H - 60, W - 430, 30)
+  x.font = '400 16px ' + BODYF
+  x.fillStyle = CARD_MUTED
+  x.fillText('رقم العضوية', RIGHT, 606)
+  x.font = '600 38px ' + MONO
+  x.fillStyle = CARD_INK
+  x.fillText(number || '—', RIGHT, 652)
 
   return blobOf(c)
 }

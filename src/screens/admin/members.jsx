@@ -12,6 +12,9 @@ import MemberPage from '../../components/MemberPage.jsx'
 import Recorder from '../../components/Recorder.jsx'
 import { NoAssignedNote, useStaffOnly } from '../../components/NoAssigned.jsx'
 import { FT, isOn } from '../../lib/features.js'
+import { memberCardBlob, cardNumber, cardJoined, cardStatus, CARD_LINK, CARD_YEAR } from '../../lib/cards.js'
+import { cardsPdfBlob, CARDS_PER_PAGE } from '../../lib/cardsPdf.js'
+import { pubUrl } from './kit.jsx'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -416,6 +419,7 @@ function AllInner() {
   return (
     <div className="stack gap12">
       <ActiveNow />
+      <CardPdfExport members={all} />
       <input className="input" type="search" placeholder="ابحث بالاسم أو الهاتف أو الإيميل" value={q} onChange={(e) => setQ(e.target.value)} />
       <Chips cur={st} onPick={setSt} items={[['all', 'الكل', all.length], ['seen', '🕒 آخر دخول', seenN], ['new', 'طلبات المراجعة', all.filter((m) => pending.has(m.id)).length], ['ok', 'مقبول', all.filter((m) => !pending.has(m.id)).length], ['in', 'داخلين التطبيق', all.filter((m) => linked.has(m.id)).length]]} />
       {st === 'seen' && (
@@ -452,6 +456,82 @@ function AllInner() {
     </div>
   )
 }
+
+// تصدير كروت كل الأعضاء في ملف PDF واحد: كل كارت صورة على ورقة A4، ٩ كروت في الصفحة.
+// الكروت بتتعمل هنا في المتصفح بنفس دالة كارت العضو، فمفيش أي حاجة على السيرفر.
+function imgOf(src) {
+  return new Promise((res) => {
+    const im = new Image()
+    im.crossOrigin = 'anonymous'
+    im.onload = () => res(im)
+    im.onerror = () => res(null)
+    im.src = src
+  })
+}
+
+function CardPdfExport({ members }) {
+  const [busy, setBusy] = useState(false)
+  const [prog, setProg] = useState(null)
+  const [msg, setMsg] = useState('')
+
+  async function run() {
+    const list = (members || []).filter((m) => m.status === 'accepted')
+    if (!list.length) return window.alert('مفيش أعضاء مقبولين')
+    const pages = Math.ceil(list.length / CARDS_PER_PAGE)
+    if (!(await ask(`تصدير كروت ${list.length} عضو في ملف PDF واحد (${pages} صفحة)؟\nبياخد من دقيقة لدقيقتين، ومتسيبش الصفحة.`))) return
+    setBusy(true); setMsg(''); setProg({ done: 0, total: list.length })
+    try {
+      const QRCode = (await import('qrcode')).default
+      const qrUrl = await QRCode.toDataURL(CARD_LINK, { width: 560, margin: 1 })
+      const [qrImg, logoImg] = await Promise.all([imgOf(qrUrl), imgOf('/logo-192.png')])
+      const cards = []
+      for (let i = 0; i < list.length; i += 1) {
+        const m = list[i]
+        try {
+          const b = await memberCardBlob({
+            name: m.full_name || '',
+            photo: m.photo_path ? pubUrl(m.photo_path) : null,
+            qr: qrImg,
+            logo: logoImg,
+            number: cardNumber(m),
+            joined: cardJoined(m),
+            status: cardStatus(m),
+          })
+          if (b) cards.push({ jpeg: new Uint8Array(await b.arrayBuffer()), w: 1080, h: 680 })
+        } catch { /* عضو واحد فشل مايوقفش الملف كله */ }
+        setProg({ done: i + 1, total: list.length })
+      }
+      if (!cards.length) throw new Error('مفيش كارت اتولد')
+      const pdf = cardsPdfBlob(cards)
+      const url = URL.createObjectURL(pdf)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `كروت-العضوية-${CARD_YEAR}.pdf`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 90000)
+      setMsg(`تم ✓ ${cards.length} كارت في ${Math.ceil(cards.length / CARDS_PER_PAGE)} صفحة (${(pdf.size / 1048576).toFixed(1)} ميجا)`)
+    } catch (e) {
+      setMsg('تعذر التصدير: ' + (e?.message || e))
+    } finally {
+      setBusy(false); setProg(null)
+    }
+  }
+
+  return (
+    <section className="card stack gap8" style={{ padding: 14 }}>
+      <b>🪪 كروت العضوية — PDF</b>
+      <span className="small muted">
+        بيصدّر كارت كل عضو مقبول في ملف واحد: ورقة A4 أفقية فيها ٩ كروت بمقاس ٨٥.٦×٥٤ مم
+        (مقاس كارت البنك) مع خط قص رفيع حوالين كل كارت. الكارت اللي مالوش صورة بيطلع بمونوجرام الأسرة.
+      </span>
+      <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+        <Btn kind="p" disabled={busy} onClick={run}>{busy ? (prog ? `بيجهّز ${prog.done} من ${prog.total}…` : 'بيجهّز…') : 'صدّر الكروت PDF'}</Btn>
+        {msg && <span className="small">{msg}</span>}
+      </div>
+    </section>
+  )
+}
+
 export const AllTab = () => <Gate><AllInner /></Gate>
 
 function GroupInner({ keyName }) {

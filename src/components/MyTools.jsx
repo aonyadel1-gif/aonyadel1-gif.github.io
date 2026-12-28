@@ -8,7 +8,7 @@ import { useMe } from '../lib/member.js'
 import { useVerseOfDay } from '../lib/verses.js'
 import { attStats, fullAttendance } from '../lib/attendance.js'
 import { FT, isOn } from '../lib/features.js'
-import { memberCardBlob, dailyCardBlob, attCertBlob } from '../lib/cards.js'
+import { memberCardBlob, dailyCardBlob, attCertBlob, cardNumber, cardJoined, cardStatus, CARD_LINK } from '../lib/cards.js'
 
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob)
@@ -76,14 +76,16 @@ function CardSheet({ me, photo, onClose, onNotify }) {
     let made = ''
     ;(async () => {
       try {
-        const qr = await QRCode.toDataURL(`${location.origin}/?member=${encodeURIComponent(me?.id || '')}`, { width: 420, margin: 1 })
+        // الكود بقى بيوّدي على روابط الأسرة (لينك تري) مش على لينك العضو
+        const qr = await QRCode.toDataURL(CARD_LINK, { width: 560, margin: 1 })
         const b = await memberCardBlob({
           name: me?.full_name || '',
-          sub: [me?.year, me?.department].filter(Boolean).join(' · '),
           photo: photo || null,
           qr,
-          badge,
-          streak,
+          logo: '/logo-192.png',
+          number: cardNumber(me),
+          joined: cardJoined(me),
+          status: cardStatus(me),
         })
         if (!alive || !b) return
         made = URL.createObjectURL(b)
