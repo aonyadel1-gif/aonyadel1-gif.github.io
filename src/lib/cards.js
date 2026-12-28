@@ -518,6 +518,13 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   return blobOf(c)
 }
 
+function roundFill(x, px, py, w, h, r) {
+  x.beginPath()
+  if (x.roundRect) x.roundRect(px, py, w, h, r)
+  else x.rect(px, py, w, h)
+  x.fill()
+}
+
 // ظهر الكارت: هيدر نبيتي، الآية فوق الباركود، باركود كبير، بانل نبيتي على اليمين فيه اللوجو والكنيسة.
 export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   await fonts()
@@ -564,76 +571,133 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   x.bezierCurveTo(806, 140, 806, 540, 846, H)
   x.stroke()
 
-  // اللوجو + اسم الأسرة + الكنيسة جوه البانل
-  const lg = roundLogo(await asImg(logo), 108)
+  // البانل: اللوجو مرفوع فوق، وتحته اسم الأسرة، وبعدهم الكنيسة
+  const lg = roundLogo(await asImg(logo), 116)
   if (lg) {
-    x.save()
     x.beginPath()
-    x.arc(952, 172, 60, 0, Math.PI * 2)
+    x.arc(952, 156, 58, 0, Math.PI * 2)
     x.fillStyle = '#fdf8ec'
     x.fill()
-    x.restore()
-    x.drawImage(lg, 898, 118, 108, 108)
+    x.strokeStyle = GOLD
+    x.lineWidth = 3
+    x.stroke()
+    x.drawImage(lg, 894, 98, 116, 116)
   }
   x.textAlign = 'center'
   x.fillStyle = '#f6e8cf'
   x.font = '800 26px ' + GEO
-  x.fillText('أسرة آڤا مينا', 952, 246)
+  x.fillText('أسرة آڤا مينا', 952, 244)
   x.fillStyle = GOLD_LT
   x.font = '600 13px ' + GEO
-  spacedText(x, 'AVA MINA FAMILY', 952, 272, 3)
-  cardChurch(x, 952, 596, 0.66, GOLD_LT, 0.92, 3)
+  spacedText(x, 'AVA MINA FAMILY', 952, 270, 3)
+  cardChurch(x, 952, 592, 0.72, GOLD_LT, 0.92, 3)
   x.fillStyle = GOLD_LT
   x.font = '600 16px ' + BODYF
   x.fillText('إصدار ' + CARD_YEAR, 952, 648)
 
-  // الآية في النص فوق الباركود
+  // الآية والمرجع في سطر واحد: الآية على اليمين والمرجع جنبها على الشمال
   const CX = 440
-  x.textAlign = 'center'
-  x.fillStyle = CARD_INK
+  const verse = CARD_VERSE
+  const ref = '(' + CARD_VERSE_REF + ')'
+  const REF_SZ = 24
+  const gap = 12
+  x.textAlign = 'left'
+  x.font = '600 ' + REF_SZ + 'px ' + BODYF
+  const refW = x.measureText(ref).width
   let vSize = 40
   const setV = () => { x.font = `700 ${vSize}px Amiri, serif` }
   setV()
-  while (vSize > 26 && x.measureText(CARD_VERSE).width > 700) {
+  while (vSize > 22 && x.measureText(verse).width > 776 - refW - gap) {
     vSize -= 1
     setV()
   }
-  x.fillText(CARD_VERSE, CX, 146)
-  x.fillStyle = '#7d6250'
-  x.font = '600 20px ' + BODYF
-  x.fillText('(' + CARD_VERSE_REF + ')', CX, 180)
+  const vW = x.measureText(verse).width
+  const startX = CX - (vW + gap + refW) / 2
+  x.fillStyle = '#8a6a55'
+  x.font = '600 ' + REF_SZ + 'px ' + BODYF
+  x.fillText(ref, startX, 136)
+  x.fillStyle = CARD_INK
+  setV()
+  x.fillText(verse, startX + refW + gap, 134)
 
-  // الباركود
+  // الباركود: وحدات مدورة جوه لوحة بيضاء بإطار ذهبي
   const q = await asImg(qr)
-  const FS = 360
+  const FS = 368
   const FX = CX - FS / 2
   const FY = 196
-  x.fillStyle = '#fdfaf2'
-  x.fillRect(FX - 10, FY - 10, FS + 20, FS + 20)
+  const PAD = 26
+  const PR = 16
+  x.save()
+  x.shadowColor = 'rgba(77,13,24,0.16)'
+  x.shadowBlur = 22
+  x.shadowOffsetY = 8
+  x.fillStyle = '#fffdf7'
+  x.beginPath()
+  if (x.roundRect) x.roundRect(FX - PAD, FY - PAD, FS + PAD * 2, FS + PAD * 2, PR)
+  else x.rect(FX - PAD, FY - PAD, FS + PAD * 2, FS + PAD * 2)
+  x.fill()
+  x.restore()
   x.strokeStyle = GOLD
   x.lineWidth = 2.5
-  x.strokeRect(FX - 10, FY - 10, FS + 20, FS + 20)
-  if (q) x.drawImage(q, FX, FY, FS, FS)
+  x.beginPath()
+  if (x.roundRect) x.roundRect(FX - PAD, FY - PAD, FS + PAD * 2, FS + PAD * 2, PR)
+  else x.rect(FX - PAD, FY - PAD, FS + PAD * 2, FS + PAD * 2)
+  x.stroke()
+
+  // بنرسم وحدات الباركود من نفس رابط الأسرة اللي في الصورة (CARD_LINK) عشان تطلع مدورة ونضيفة
+  let mtx = null
+  try {
+    const QRCode = (await import('qrcode')).default
+    const m = QRCode.create(CARD_LINK, { errorCorrectionLevel: 'H' })
+    if (m && m.modules && m.modules.size) mtx = { n: m.modules.size, bits: m.modules.data }
+  } catch { mtx = null }
+
+  if (mtx) {
+    const n = mtx.n
+    const at = (r, cc) => !!mtx.bits[r * n + cc]
+    const mod = FS / n
+    const finder = (r, cc) => (r < 7 && cc < 7) || (r < 7 && cc >= n - 7) || (r >= n - 7 && cc < 7)
+    x.fillStyle = '#2a2118'
+    for (let r = 0; r < n; r++) {
+      for (let cc = 0; cc < n; cc++) {
+        if (!at(r, cc) || finder(r, cc)) continue
+        const s2 = mod * 0.92
+        roundFill(x, FX + cc * mod + (mod - s2) / 2, FY + r * mod + (mod - s2) / 2, s2, s2, s2 * 0.28)
+      }
+    }
+    // زوايا القراءة بزوايا مدورة خفيفة
+    for (const [r0, c0] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+      const ox = FX + c0 * mod
+      const oy = FY + r0 * mod
+      x.strokeStyle = '#2a2118'
+      x.lineWidth = mod
+      x.beginPath()
+      if (x.roundRect) x.roundRect(ox + mod / 2, oy + mod / 2, mod * 6, mod * 6, mod * 0.55)
+      else x.rect(ox + mod / 2, oy + mod / 2, mod * 6, mod * 6)
+      x.stroke()
+      x.beginPath()
+      if (x.roundRect) x.roundRect(ox + mod * 2, oy + mod * 2, mod * 3, mod * 3, mod * 0.33)
+      else x.rect(ox + mod * 2, oy + mod * 2, mod * 3, mod * 3)
+      x.fill()
+    }
+  } else if (q) {
+    x.drawImage(q, FX, FY, FS, FS)
+  }
 
   // زر «امسح الكود»
   const pw = 320
-  const ph = 48
+  const ph = 46
   const px = CX - pw / 2
-  const py = FY + FS + 16
+  const py = FY + FS + PAD + 16
   x.fillStyle = WINE
   x.beginPath()
-  if (x.roundRect) x.roundRect(px, py, pw, ph, 24)
+  if (x.roundRect) x.roundRect(px, py, pw, ph, 23)
   else x.rect(px, py, pw, ph)
   x.fill()
   x.textAlign = 'center'
   x.fillStyle = '#f6e8cf'
-  x.font = '700 26px ' + BODYF
-  x.fillText('امسح الكود', CX, py + 33)
-
-  // السطر اللي تحت
-  x.fillStyle = '#6f5a49'
-  x.font = '600 19px ' + BODYF
-  x.fillText('الكارت فيه اسمك، وصورتك، وكود بيتأكد من عضويتك', CX, 642)
+  x.font = '700 25px ' + BODYF
+  x.fillText('امسح الكود', CX, py + 32)
 
   return blobOf(c)
 }
