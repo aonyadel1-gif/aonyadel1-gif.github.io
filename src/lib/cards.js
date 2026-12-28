@@ -177,7 +177,7 @@ export const cardNumber = (m) => {
 }
 export const cardJoined = (m) => {
   const y = Number(m && m.joined_year) || (m && m.created_at ? new Date(m.created_at).getFullYear() : 0)
-  return y ? y.toLocaleString('ar-EG') : '—'
+  return y ? String(y) : '—'
 }
 export const cardStatus = (m) => ((m && m.status) === 'accepted' ? 'عضو نشط' : 'بانتظار الاعتماد')
 
@@ -187,63 +187,167 @@ const asImg = async (v) => {
   try { return await loadImg(v) } catch { return null }
 }
 
-export async function memberCardBlob({ name = '', photo = null, qr = '', logo = null, number = '', joined = '', status = 'عضو نشط' } = {}) {
+// صورة الكنيسة بالقلم — متقصّة من تصميم الكارت الأصلي، وبتتحمّل مرة واحدة
+let churchImg = null
+const getChurch = async () => {
+  if (!churchImg) churchImg = await asImg('/card-church.png')
+  return churchImg
+}
+
+export const CARD_PATRON = 'أبونا ديڤيد وليم'
+export const CARD_VERSE = 'هَذِهِ هِيَ وَصِيَّتِي أَنْ تُحِبُّوا بَعْضُكُمْ بَعْضًا'
+export const CARD_VERSE_REF = 'يوحنا 15:12'
+
+function cardPaper(x, W, H) {
+  const g = x.createLinearGradient(0, 0, W, H)
+  g.addColorStop(0, '#f9eed9')
+  g.addColorStop(1, '#f0ddbd')
+  x.fillStyle = g
+  x.fillRect(0, 0, W, H)
+}
+
+// وش الكارت: الورق الكريمي والموجة البني والكنيسة بالقلم، وفوقهم الصورة والاسم والرقم.
+export async function memberCardBlob({ name = '', photo = null, logo = null, number = '', joined = '', status = 'عضو نشط', patron = CARD_PATRON } = {}) {
   await fonts()
   const W = 1080
   const H = 680
-  const SPINE = 92
-  const RIGHT = W - SPINE - 52   // 936
-  const LEFT = 52
+  const RIGHT = 830
   const c = canvasOf(W, H)
   const x = c.getContext('2d')
 
-  // ورق
-  x.fillStyle = '#fbf7ea'
-  x.fillRect(0, 0, W, H)
+  cardPaper(x, W, H)
 
-  // شريط بني على الحرف + نص رأسي
+  // الكنيسة بالقلم على الحرف اليمين
+  const church = await getChurch()
+  if (church) {
+    x.save()
+    x.globalAlpha = 0.5
+    x.drawImage(church, 812, 22, 258, 515)
+    x.restore()
+  }
+
+  // موجة بني في الحرف الشمال + خط كريمي جواها
   x.fillStyle = CARD_BROWN
-  x.fillRect(W - SPINE, 0, SPINE, H)
+  x.beginPath()
+  x.moveTo(0, 0)
+  x.lineTo(286, 0)
+  x.bezierCurveTo(242, 48, 198, 72, 158, 106)
+  x.bezierCurveTo(114, 144, 62, 170, 0, 186)
+  x.closePath()
+  x.fill()
+  x.strokeStyle = 'rgba(249,238,217,0.55)'
+  x.lineWidth = 3
+  x.beginPath()
+  x.moveTo(262, 0)
+  x.bezierCurveTo(220, 48, 178, 70, 138, 104)
+  x.bezierCurveTo(96, 142, 48, 166, 0, 182)
+  x.stroke()
+
+  // شريط بني رفيع تحت الكارت بحدّ مايل
+  x.fillStyle = CARD_BROWN
+  x.beginPath()
+  x.moveTo(0, H)
+  x.lineTo(0, H - 30)
+  x.bezierCurveTo(200, H - 46, 420, H - 16, 640, H - 30)
+  x.bezierCurveTo(820, H - 42, 960, H - 20, W, H - 32)
+  x.lineTo(W, H)
+  x.closePath()
+  x.fill()
+
+  // اللوجو + اسم الأسرة
+  const lg = roundLogo(await asImg(logo), 100)
+  if (lg) x.drawImage(lg, 44, 34, 100, 100)
+  x.textAlign = 'left'
+  x.fillStyle = CARD_INK
+  x.font = '700 36px Amiri, serif'
+  x.fillText('أسرة آڤا مينا', 296, 92)
+  x.fillStyle = CARD_MUTED
+  x.font = '500 15px ' + MONO
+  x.fillText('MEMBER CARD · ' + CARD_YEAR, 296, 120)
+
+  // الصورة: بولارويد مطبوع
+  const im = await asImg(photo)
+  const PW = 300
+  const PH = 384
+  const PX = 56
+  const PY = 176
+  const IW = PW - 28
+  const IH = PH - 60
   x.save()
-  x.translate(W - SPINE / 2, H / 2)
-  x.rotate(Math.PI / 2)
-  x.globalAlpha = 0.85
-  x.fillStyle = CARD_CREAM
-  x.font = '500 18px ' + MONO
+  x.translate(PX + PW / 2, PY + PH / 2)
+  x.rotate(-1.2 * Math.PI / 180)
+  x.shadowColor = 'rgba(27,26,19,0.34)'
+  x.shadowBlur = 22
+  x.shadowOffsetY = 12
+  x.fillStyle = '#ffffff'
+  x.fillRect(-PW / 2, -PH / 2, PW, PH)
+  x.shadowColor = 'transparent'
+  x.save()
+  x.beginPath()
+  x.rect(-IW / 2, -PH / 2 + 14, IW, IH)
+  x.clip()
+  if (im) {
+    const sc = Math.max(IW / im.width, IH / im.height)
+    x.drawImage(im, -IW / 2 + (IW - im.width * sc) / 2, -PH / 2 + 14 + (IH - im.height * sc) / 2, im.width * sc, im.height * sc)
+  } else {
+    x.fillStyle = '#e7dcc4'
+    x.fillRect(-IW / 2, -PH / 2 + 14, IW, IH)
+    x.fillStyle = 'rgba(107,102,80,0.4)'
+    x.font = '700 120px Amiri, serif'
+    x.textAlign = 'center'
+    x.fillText('آ', 0, 40)
+    x.font = '500 17px ' + BODYF
+    x.fillStyle = 'rgba(107,102,80,0.65)'
+    x.fillText('من غير صورة', 0, PH / 2 - 70)
+  }
+  x.restore()
+  x.strokeStyle = 'rgba(27,26,19,0.12)'
+  x.lineWidth = 1.5
+  x.strokeRect(-IW / 2, -PH / 2 + 14, IW, IH)
   x.textAlign = 'center'
-  x.fillText('AVA MINA FAMILY · ' + CARD_YEAR, 0, 6)
-  x.globalAlpha = 1
+  x.font = '500 15px ' + MONO
+  x.fillStyle = CARD_MUTED
+  x.fillText('إصدار ' + CARD_YEAR, 0, PH / 2 - 15)
+  x.fillStyle = CARD_RED
+  x.fillRect(-PW / 2, -PH / 2, 26, 6)
+  x.fillRect(-PW / 2, -PH / 2, 6, 26)
   x.restore()
 
-  // سطر فوق: الشعار + الاسم الإنجليزي (يمين) · MEMBER CARD (شمال) + خط أسود تقيل
-  const lg = roundLogo(await asImg(logo), 38)
-  if (lg) x.drawImage(lg, RIGHT - 38, 12, 38, 38)
-  x.fillStyle = CARD_INK
-  x.font = '800 28px ' + GEO
-  x.textAlign = 'right'
-  x.fillText('Ava Mina Family', lg ? RIGHT - 50 : RIGHT, 42)
-  x.fillStyle = CARD_MUTED
-  x.font = '600 18px ' + MONO
+  // راعي الأسرة تحت الصورة
+  const pLabel = 'راعي الأسرة:'
+  const pName = String(patron || CARD_PATRON)
+  x.font = '500 17px ' + BODYF
+  const wl = x.measureText(pLabel).width
+  x.font = '700 22px ' + BODYF
+  const wn = x.measureText(pName).width
+  const gap = 6
+  const total = wl + gap + wn
+  const pStart = PX + PW / 2 - total / 2
+  const pBase = 602
   x.textAlign = 'left'
-  x.fillText('MEMBER CARD · ' + CARD_YEAR.toLocaleString('ar-EG'), LEFT, 42)
+  x.font = '700 22px ' + BODYF
   x.fillStyle = CARD_INK
-  x.fillRect(LEFT, 56, RIGHT - LEFT, 8)
+  x.fillText(pName, pStart, pBase)
+  x.font = '500 16px ' + BODYF
+  x.fillStyle = CARD_MUTED
+  x.textAlign = 'right'
+  x.fillText(pLabel, pStart + wn + gap + wl, pBase)
 
-  // الاسم على سطر واحد: الأول بالحبر والتاني بأحمر الشعار، وبيتصغّر لوحده لو الاسم طويل
+  // الاسم على سطر واحد: الأول بحبر غامق والتاني بأحمر الشعار
   const parts = String(name || 'اسم المخدوم').trim().split(/\s+/).filter(Boolean)
   const first = parts.shift() || 'اسم المخدوم'
   const rest = parts.join(' ')
-  const NAME_MAX = RIGHT - 60 - 470
-  let size = 78
+  const NAME_MAX = RIGHT - 420
+  let size = 62
   const setFont = () => { x.font = `700 ${size}px Amiri, serif` }
   setFont()
-  while (size > 40 && (x.measureText(first + ' ' + rest).width > NAME_MAX)) {
-    size -= 4
+  while (size > 34 && (x.measureText(first + ' ' + rest).width > NAME_MAX)) {
+    size -= 2
     setFont()
   }
   const spaceW = x.measureText(' ').width
   const firstW = x.measureText(first).width
-  const baseY = 214
+  const baseY = 316
   x.textAlign = 'right'
   x.fillStyle = CARD_INK
   x.fillText(first, RIGHT, baseY)
@@ -253,95 +357,42 @@ export async function memberCardBlob({ name = '', photo = null, qr = '', logo = 
   }
 
   // الجدول: الانضمام + الحالة
-  const rowY = 352
-  const lx = RIGHT - 240
-  x.font = '600 20px ' + BODYF
+  const rowY = 424
+  const lx = RIGHT - 236
+  x.font = '600 18px ' + BODYF
   x.fillStyle = CARD_MUTED
   x.textAlign = 'right'
   x.fillText('الانضمام', RIGHT, rowY)
-  x.fillText('الحالة', RIGHT, rowY + 76)
-  x.font = '700 24px ' + BODYF
+  x.fillText('الحالة', RIGHT, rowY + 68)
+  x.font = '700 23px ' + BODYF
   x.fillStyle = CARD_INK
   x.textAlign = 'left'
   x.fillText(joined || '—', lx, rowY)
-  const st = String(status || '')
-  x.fillText(st, lx + 26, rowY + 76)
+  x.fillText(String(status || ''), lx + 26, rowY + 68)
   x.fillStyle = CARD_RED
   x.beginPath()
-  x.arc(lx + 12, rowY + 68, 7, 0, Math.PI * 2)
+  x.arc(lx + 12, rowY + 60, 6.5, 0, Math.PI * 2)
   x.fill()
-  x.strokeStyle = 'rgba(27,26,19,0.22)'
+  x.strokeStyle = 'rgba(27,26,19,0.2)'
   x.lineWidth = 2
   x.beginPath()
-  x.moveTo(lx, rowY + 24)
-  x.lineTo(RIGHT, rowY + 24)
+  x.moveTo(lx, rowY + 22)
+  x.lineTo(RIGHT, rowY + 22)
   x.stroke()
 
-  // الصورة (أو المونوجرام)
-  const im = await asImg(photo)
-  cardPhoto(x, 48, 84, 324, 360, im)
-
-  // الـQR كتذكرة ورق: ورق كريمي، إطار مرسوم بإيد، لزق فوق، وركن أحمر — واللينك مش مكتوب
-  const q = await asImg(qr)
-  x.save()
-  x.translate(152, 562)
-  x.rotate(-3.2 * Math.PI / 180)
-  x.fillStyle = QR_LIGHT
-  x.fillRect(-96, -96, 192, 192)
-  x.strokeStyle = CARD_BROWN
-  x.lineWidth = 5
-  x.beginPath()
-  x.moveTo(-93, -90)
-  x.lineTo(96, -96)
-  x.lineTo(92, 93)
-  x.lineTo(-96, 90)
-  x.closePath()
-  x.stroke()
-  x.strokeStyle = 'rgba(42,33,24,0.32)'
-  x.lineWidth = 2
-  x.beginPath()
-  x.moveTo(-87, -84)
-  x.lineTo(89, -89)
-  x.lineTo(86, 87)
-  x.lineTo(-89, 83)
-  x.closePath()
-  x.stroke()
-  if (q) x.drawImage(q, -78, -78, 156, 156)
-  x.fillStyle = QR_LIGHT
-  x.beginPath()
-  x.arc(0, 0, 25, 0, Math.PI * 2)
-  x.fill()
-  const ql = roundLogo(await asImg(logo), 38)
-  if (ql) x.drawImage(ql, -19, -19, 38, 38)
-  x.restore()
-  // لزق فوق الكود + ركن أحمر
-  tape(x, 150, 470, 74, 22, -0.14)
-  x.fillStyle = CARD_RED
-  x.fillRect(250, 460, 30, 6)
-  x.fillRect(274, 460, 6, 30)
-
-  // تحت التذكرة: «امسح الكود» + الإصدار
-  x.textAlign = 'left'
-  x.font = '600 20px ' + BODYF
-  x.fillStyle = CARD_INK
-  x.fillText('امسح الكود', 262, 596)
-  x.font = '500 17px ' + MONO
-  x.fillStyle = CARD_MUTED
-  x.fillText('إصدار ' + CARD_YEAR.toLocaleString('ar-EG'), 262, 628)
-
-  // رقم العضوية بأرقام كبيرة في الركن
+  // رقم العضوية
   x.textAlign = 'right'
-  x.font = '600 18px ' + BODYF
+  x.font = '600 16px ' + BODYF
   x.fillStyle = CARD_MUTED
-  x.fillText('رقم العضوية', RIGHT, 600)
-  x.font = '700 42px ' + MONO
+  x.fillText('رقم العضوية', RIGHT, 566)
+  x.font = '700 36px ' + MONO
   x.fillStyle = CARD_INK
-  x.fillText(number || '—', RIGHT, 650)
+  x.fillText(number || '—', RIGHT, 608)
 
   return blobOf(c)
 }
 
-// ظهر الكارت: واحد لكل الأعضاء — بني غامق، الاسم العربي، الـQR، وختم «أسرة آڤا مينا · سوهاج».
+// ظهر الكارت: QR على الشمال، وشكل بني على اليمين فيه اللوجو والآية.
 export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   await fonts()
   const W = 1080
@@ -349,96 +400,82 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   const c = canvasOf(W, H)
   const x = c.getContext('2d')
 
+  cardPaper(x, W, H)
+
+  // شكل بني كبير على اليمين بحدّ مايل
   x.fillStyle = CARD_BROWN
-  x.fillRect(0, 0, W, H)
-
-  // مونوجرام مائي في الركن
-  x.save()
-  x.globalAlpha = 0.07
-  x.fillStyle = CARD_CREAM
-  x.font = '700 380px Amiri, serif'
-  x.textAlign = 'left'
-  x.fillText('آ', -28, H + 60)
-  x.restore()
-
-  // الاسم بالعربي + النوع
-  x.textAlign = 'right'
-  x.fillStyle = CARD_CREAM
-  x.font = '700 80px Amiri, serif'
-  x.fillText('أسرة آڤا مينا', 1020, 96)
-  x.fillStyle = '#cbbfa4'
-  x.font = '400 18px ' + MONO
-  x.fillText('كارت العضوية · ' + CARD_YEAR.toLocaleString('ar-EG'), 1020, 148)
-
-  // خط أحمر
-  x.fillStyle = CARD_RED
-  x.fillRect(60, 200, W - 120, 8)
-
-  // الـQR كتذكرة ورق (نفس لغة الأمامي) — اللينك مش مكتوب، الكود هو الطريق الوحيد
-  const q = await asImg(qr)
-  x.save()
-  x.translate(212, 386)
-  x.rotate(2.8 * Math.PI / 180)
-  x.fillStyle = QR_LIGHT
-  x.fillRect(-130, -130, 260, 260)
-  x.strokeStyle = CARD_CREAM
-  x.lineWidth = 5
   x.beginPath()
-  x.moveTo(-127, -124)
-  x.lineTo(130, -130)
-  x.lineTo(126, 127)
-  x.lineTo(-130, 123)
+  x.moveTo(612, -30)
+  x.bezierCurveTo(652, 110, 566, 250, 608, 366)
+  x.bezierCurveTo(650, 480, 574, 580, 614, H + 30)
+  x.lineTo(W + 30, H + 30)
+  x.lineTo(W + 30, -30)
   x.closePath()
-  x.stroke()
-  if (q) x.drawImage(q, -108, -108, 216, 216)
-  x.fillStyle = QR_LIGHT
-  x.beginPath()
-  x.arc(0, 0, 33, 0, Math.PI * 2)
   x.fill()
-  const ql = roundLogo(await asImg(logo), 50)
-  if (ql) x.drawImage(ql, -25, -25, 50, 50)
-  x.restore()
-  // لزق + ركن أحمر
-  tape(x, 212, 250, 78, 24, 0.12)
-  x.fillStyle = CARD_RED
-  x.fillRect(56, 242, 30, 6)
-  x.fillRect(56, 242, 6, 30)
 
-  // سطرين جنب الكود
-  x.textAlign = 'right'
-  x.fillStyle = '#cbbfa4'
-  x.font = '600 22px ' + BODYF
-  x.fillText('امسح الكود وانت داخل', 630, 452)
-  x.fillText('على كل روابط الأسرة', 630, 486)
-
-  // الختم
-  x.save()
-  x.translate(936, 430)
-  x.rotate(-9 * Math.PI / 180)
-  x.strokeStyle = CARD_RED
-  x.lineWidth = 4
+  // شريط كريمي رأسي ورا اللوجو
+  x.fillStyle = '#f4e4c6'
   x.beginPath()
-  x.arc(0, 0, 84, 0, Math.PI * 2)
-  x.stroke()
-  x.fillStyle = '#f0b6a4'
-  x.font = '400 17px ' + BODYF
-  x.textAlign = 'center'
-  x.fillText('أسرة آڤا مينا', 0, -6)
-  x.fillText('· سوهاج ·', 0, 26)
-  x.restore()
+  x.moveTo(688, -20)
+  x.lineTo(812, -20)
+  x.lineTo(812, 250)
+  x.quadraticCurveTo(812, 330, 750, 330)
+  x.quadraticCurveTo(688, 330, 688, 250)
+  x.closePath()
+  x.fill()
 
-  // سطر الإصدار + الكارت شخصي
-  x.textAlign = 'left'
-  x.fillStyle = '#a89b80'
-  x.font = '400 17px ' + MONO
-  x.fillText('إصدار ' + CARD_YEAR.toLocaleString('ar-EG'), 60, H - 46)
+  // اللوجو
+  const lg = roundLogo(await asImg(logo), 172)
+  if (lg) {
+    x.save()
+    x.beginPath()
+    x.arc(750, 262, 90, 0, Math.PI * 2)
+    x.fillStyle = '#f4e4c6'
+    x.fill()
+    x.restore()
+    x.drawImage(lg, 664, 176, 172, 172)
+  }
+
+  // الآية + المرجع
   x.textAlign = 'right'
-  x.font = '400 17px ' + BODYF
-  x.fillText('الكارت شخصي — لو لقيته سلّمه لأمين الأسرة', 1020, H - 46)
+  x.fillStyle = CARD_CREAM
+  x.font = '700 40px Amiri, serif'
+  x.fillText('هَذِهِ هِيَ وَصِيَّتِي أَنْ', 1030, 468)
+  x.fillText('تُحِبُّوا بَعْضُكُمْ بَعْضًا', 1030, 528)
+  x.fillStyle = '#d8bf9e'
+  x.font = '600 21px ' + BODYF
+  x.fillText(CARD_VERSE_REF, 1030, 574)
 
-  // الشعار
-  const lg = roundLogo(await asImg(logo), 84)
-  if (lg) x.drawImage(lg, 60, H - 148, 84, 84)
+  // الـQR في إطار بني + شريط «امسح الكود»
+  const q = await asImg(qr)
+  const FX = 86
+  const FY = 140
+  const FS = 340
+  x.fillStyle = '#fdf8ee'
+  x.fillRect(FX, FY, FS, FS)
+  x.strokeStyle = CARD_BROWN
+  x.lineWidth = 12
+  x.strokeRect(FX + 6, FY + 6, FS - 12, FS - 12)
+  if (q) x.drawImage(q, FX + 40, FY + 40, FS - 80, FS - 80)
+  // شريط «امسح الكود»
+  const pw = 282
+  const ph = 54
+  const px = FX + (FS - pw) / 2
+  const py = FY + FS + 22
+  x.fillStyle = CARD_BROWN
+  x.beginPath()
+  x.roundRect ? x.roundRect(px, py, pw, ph, 27) : x.rect(px, py, pw, ph)
+  x.fill()
+  x.textAlign = 'center'
+  x.fillStyle = CARD_CREAM
+  x.font = '700 26px ' + BODYF
+  x.fillText('امسح الكود', px + pw / 2, py + 37)
+
+  // الإصدار
+  x.textAlign = 'left'
+  x.fillStyle = CARD_MUTED
+  x.font = '500 17px ' + BODYF
+  x.fillText('إصدار ' + CARD_YEAR, FX, H - 46)
 
   return blobOf(c)
 }
