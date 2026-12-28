@@ -1045,3 +1045,13 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
     scroll-behavior: auto !important;
   }
 }
+
+
+/* كارت العضوية: قلب ٣D بين الوش والضهر */
+.idflip { perspective: 1400px; touch-action: manipulation; }
+.idflip-in { position: relative; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.2,.7,.2,1); }
+.idflip.on .idflip-in { transform: rotateY(180deg); }
+.idflip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.idflip-face img { width: 100%; display: block; }
+.idflip-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .idflip-in { transition: none; } }

@@ -303,6 +303,83 @@ export async function memberCardBlob({ name = '', photo = null, qr = '', logo = 
   return blobOf(c)
 }
 
+// ظهر الكارت: واحد لكل الأعضاء — بني غامق، الاسم العربي، الـQR، وختم «أسرة آڤا مينا · سوهاج».
+export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
+  await fonts()
+  const W = 1080
+  const H = 680
+  const c = canvasOf(W, H)
+  const x = c.getContext('2d')
+
+  x.fillStyle = CARD_BROWN
+  x.fillRect(0, 0, W, H)
+
+  // مونوجرام مائي في الركن
+  x.save()
+  x.globalAlpha = 0.07
+  x.fillStyle = CARD_CREAM
+  x.font = '700 380px Amiri, serif'
+  x.textAlign = 'left'
+  x.fillText('آ', -28, H + 60)
+  x.restore()
+
+  // الاسم بالعربي + النوع
+  x.textAlign = 'right'
+  x.fillStyle = CARD_CREAM
+  x.font = '700 80px Amiri, serif'
+  x.fillText('أسرة آڤا مينا', 1020, 96)
+  x.fillStyle = '#cbbfa4'
+  x.font = '400 18px ' + MONO
+  x.fillText('كارت العضوية · ' + CARD_YEAR.toLocaleString('ar-EG'), 1020, 148)
+
+  // خط أحمر
+  x.fillStyle = CARD_RED
+  x.fillRect(60, 200, W - 120, 8)
+
+  // اللينك
+  x.textAlign = 'left'
+  x.fillStyle = CARD_CREAM
+  x.font = '600 26px ' + MONO
+  x.fillText('https://linktr.ee/Ava_Mina_Family', 480, 262)
+
+  // الـQR
+  x.fillStyle = '#ffffff'
+  x.fillRect(60, 224, 256, 256)
+  const q = await asImg(qr)
+  if (q) x.drawImage(q, 74, 238, 228, 228)
+
+  // الختم
+  x.save()
+  x.translate(936, 430)
+  x.rotate(-9 * Math.PI / 180)
+  x.strokeStyle = CARD_RED
+  x.lineWidth = 4
+  x.beginPath()
+  x.arc(0, 0, 84, 0, Math.PI * 2)
+  x.stroke()
+  x.fillStyle = '#f0b6a4'
+  x.font = '400 17px ' + BODYF
+  x.textAlign = 'center'
+  x.fillText('أسرة آڤا مينا', 0, -6)
+  x.fillText('· سوهاج ·', 0, 26)
+  x.restore()
+
+  // سطر الإصدار + الكارت شخصي
+  x.textAlign = 'left'
+  x.fillStyle = '#a89b80'
+  x.font = '400 17px ' + MONO
+  x.fillText('إصدار ' + CARD_YEAR.toLocaleString('ar-EG'), 60, H - 46)
+  x.textAlign = 'right'
+  x.font = '400 17px ' + BODYF
+  x.fillText('الكارت شخصي — لو لقيته سلّمه لأمين الأسرة', 1020, H - 46)
+
+  // الشعار
+  const lg = roundLogo(await asImg(logo), 84)
+  if (lg) x.drawImage(lg, 60, H - 148, 84, 84)
+
+  return blobOf(c)
+}
+
 /* ---------- 2. صورة اليوم (آية + قصة) للواتساب ---------- */
 export async function dailyCardBlob({ verse = '', ref = '', story = '', storyRef = '', day = cairoDay() } = {}) {
   await fonts()

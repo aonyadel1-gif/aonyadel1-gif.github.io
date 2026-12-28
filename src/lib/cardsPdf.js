@@ -1,8 +1,9 @@
 // ---------------------------------------------------------------------------
 // ملف PDF بكروت العضوية — كل كارت صورة JPEG على ورقة A4 أفقية.
 // ٣×٣ كروت في الورقة بمقاس ٨٥.٦×٥٤ مم (مقاس كارت البنك) + خط قص رفيع حوالين كل كارت.
-// مفيش مكتبة PDF في المشروع، فبنكتب الملف بنفسه: نفس بايتات JPEG اللي طلعت من الكارت،
-// من غير أي إعادة ضغط.
+// لو اتبعت ظهر الكارت (صورة واحدة لكل الأعضاء)، كل صفحة أمامية بيتبعها صفحة ظهر،
+// وأعمدة الظهر معكوسة (يمين↔شمال) عشان الطباعة على الوشين (Duplex) تتطابق كارت بكارت.
+// مفيش مكتبة PDF في المشروع، فبنكتب الملف بنفسه بنفس بايتات JPEG من غير إعادة ضغط.
 // ---------------------------------------------------------------------------
 
 const A4 = { w: 841.89, h: 595.28 }          // A4 أفقي بالنقط
@@ -16,17 +17,19 @@ export const CARDS_PER_PAGE = COLS * ROWS
 
 const encoder = new TextEncoder()
 
-const place = (i) => {
+const place = (i, mirror = false) => {
   const col = i % COLS
+  const c = mirror ? COLS - 1 - col : col
   const row = Math.floor(i / COLS)
   return {
-    x: GAP_X + col * (CARD.w + GAP_X),
+    x: GAP_X + c * (CARD.w + GAP_X),
     y: A4.h - GAP_Y - CARD.h - row * (CARD.h + GAP_Y),
   }
 }
 
-export function cardsPdfBlob(cards = []) {
+export function cardsPdfBlob(cards = [], { backs = null } = {}) {
   const list = (cards || []).filter((c) => c && c.jpeg && c.jpeg.length)
+  const back = backs && backs.jpeg && backs.jpeg.length ? backs : null
   const parts = []
   let size = 0
   const push = (v) => {
@@ -39,19 +42,23 @@ export function cardsPdfBlob(cards = []) {
   const objStart = (n) => { offsets[n] = size; push(`${n} 0 obj\n`) }
   const objEnd = () => push('endobj\n')
 
-  const pageCount = Math.max(1, Math.ceil(list.length / CARDS_PER_PAGE))
+  const frontPages = Math.max(1, Math.ceil(list.length / CARDS_PER_PAGE))
 
-  // ترقيم الكائنات: لكل صفحة كائن صفحة + كائن صورة لكل كارت + كائن محتوى
-  const pages = []
+  // ترقيم الكائنات: كائن لظهر الكارت (مرة واحدة) + لكل صفحة كائن + صور + محتوى
   let next = 3
-  for (let p = 0; p < pageCount; p += 1) {
+  const backImgObj = back ? next++ : null
+  const pages = []
+  for (let p = 0; p < frontPages; p += 1) {
     const slice = list.slice(p * CARDS_PER_PAGE, (p + 1) * CARDS_PER_PAGE)
-    const pageObj = next
-    next += 1
+    const pageObj = next; next += 1
     const imgs = slice.map(() => { const n = next; next += 1; return n })
-    const contentObj = next
-    next += 1
-    pages.push({ pageObj, imgs, contentObj, slice })
+    const contentObj = next; next += 1
+    pages.push({ kind: 'front', pageObj, imgs, contentObj, slice })
+    if (back) {
+      const bPage = next; next += 1
+      const bContent = next; next += 1
+      pages.push({ kind: 'back', pageObj: bPage, imgs: [backImgObj], contentObj: bContent, slice })
+    }
   }
   const total = next
 
@@ -62,40 +69,56 @@ export function cardsPdfBlob(cards = []) {
   objEnd()
 
   objStart(2)
-  push(`<< /Type /Pages /Count ${pageCount} /Kids [${pages.map((p) => `${p.pageObj} 0 R`).join(' ')}] >>\n`)
+  push(`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((p) => `${p.pageObj} 0 R`).join(' ')}] >>\n`)
   objEnd()
 
-  for (const pg of pages) {
-    const { slice, imgs, pageObj, contentObj } = pg
+  // صورة الظهر مرة واحدة — كل صفحات الظهر بتشاور عليها
+  if (back) {
+    objStart(backImgObj)
+    push(`<< /Type /XObject /Subtype /Image /Width ${back.w || 1080} /Height ${back.h || 680} ` +
+      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${back.jpeg.length} >>\nstream\n`)
+    push(back.jpeg)
+    push('\nendstream\n')
+    objEnd()
+  }
 
-    // محتوى الصفحة: رسم الكروت + خطوط القص
+  for (const pg of pages) {
+    const { kind, slice, imgs, pageObj, contentObj } = pg
+    const mirror = kind === 'back'
+
     let content = ''
     slice.forEach((c, i) => {
-      const { x, y } = place(i)
-      content += `q\n${CARD.w} 0 0 ${CARD.h} ${x.toFixed(2)} ${y.toFixed(2)} cm\n/Im${i} Do\nQ\n`
+      const { x, y } = place(i, mirror)
+      const ref = kind === 'front' ? `Im${i}` : 'Im0'
+      content += `q\n${CARD.w} 0 0 ${CARD.h} ${x.toFixed(2)} ${y.toFixed(2)} cm\n/${ref} Do\nQ\n`
     })
     content += 'q\n0.72 0.72 0.72 RG\n0.4 w\n'
     slice.forEach((c, i) => {
-      const { x, y } = place(i)
+      const { x, y } = place(i, mirror)
       content += `${x.toFixed(2)} ${y.toFixed(2)} ${CARD.w} ${CARD.h} re S\n`
     })
     content += 'Q\n'
     const contentBytes = encoder.encode(content)
 
+    const res = kind === 'front'
+      ? imgs.map((n, i) => `/Im${i} ${n} 0 R`).join(' ')
+      : `/Im0 ${backImgObj} 0 R`
+
     objStart(pageObj)
     push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] ` +
-      `/Resources << /XObject << ${imgs.map((n, i) => `/Im${i} ${n} 0 R`).join(' ')} >> >> ` +
-      `/Contents ${contentObj} 0 R >>\n`)
+      `/Resources << /XObject << ${res} >> >> /Contents ${contentObj} 0 R >>\n`)
     objEnd()
 
-    slice.forEach((c, i) => {
-      objStart(imgs[i])
-      push(`<< /Type /XObject /Subtype /Image /Width ${c.w || 1080} /Height ${c.h || 680} ` +
-        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${c.jpeg.length} >>\nstream\n`)
-      push(c.jpeg)
-      push('\nendstream\n')
-      objEnd()
-    })
+    if (kind === 'front') {
+      slice.forEach((c, i) => {
+        objStart(imgs[i])
+        push(`<< /Type /XObject /Subtype /Image /Width ${c.w || 1080} /Height ${c.h || 680} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${c.jpeg.length} >>\nstream\n`)
+        push(c.jpeg)
+        push('\nendstream\n')
+        objEnd()
+      })
+    }
 
     objStart(contentObj)
     push(`<< /Length ${contentBytes.length} >>\nstream\n`)

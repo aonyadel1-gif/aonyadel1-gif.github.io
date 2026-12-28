@@ -8,7 +8,7 @@ import { useMe } from '../lib/member.js'
 import { useVerseOfDay } from '../lib/verses.js'
 import { attStats, fullAttendance } from '../lib/attendance.js'
 import { FT, isOn } from '../lib/features.js'
-import { memberCardBlob, dailyCardBlob, attCertBlob, cardNumber, cardJoined, cardStatus, CARD_LINK } from '../lib/cards.js'
+import { memberCardBlob, memberCardBackBlob, dailyCardBlob, attCertBlob, cardNumber, cardJoined, cardStatus, CARD_LINK } from '../lib/cards.js'
 
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob)
@@ -53,6 +53,9 @@ function Sheet({ title, onClose, children }) {
 function CardSheet({ me, photo, onClose, onNotify }) {
   const [url, setUrl] = useState('')
   const [blob, setBlob] = useState(null)
+  const [backUrl, setBackUrl] = useState('')
+  const [backBlob, setBackBlob] = useState(null)
+  const [flipped, setFlipped] = useState(false)
   const [msg, setMsg] = useState('')
   const [badge, setBadge] = useState('')
   const [streak, setStreak] = useState(0)
@@ -74,6 +77,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
   useEffect(() => {
     let alive = true
     let made = ''
+    let madeBack = ''
     ;(async () => {
       try {
         // الكود بقى بيوّدي على روابط الأسرة (لينك تري) مش على لينك العضو
@@ -91,6 +95,15 @@ function CardSheet({ me, photo, onClose, onNotify }) {
         made = URL.createObjectURL(b)
         setBlob(b)
         setUrl(made)
+        // ظهر الكارت (واحد لكل الأعضاء) — بيتولد مع الوش عشان القلب يبقى فوري
+        try {
+          const bb = await memberCardBackBlob({ qr, logo: '/logo-192.png' })
+          if (alive && bb) {
+            madeBack = URL.createObjectURL(bb)
+            setBackBlob(bb)
+            setBackUrl(madeBack)
+          }
+        } catch { /* لو الظهر فشل، القلب مالوش لازمة والكارت بيفضل شغال */ }
       } catch {
         if (alive) setMsg('تعذر تجهيز الكارت')
       }
@@ -98,19 +111,37 @@ function CardSheet({ me, photo, onClose, onNotify }) {
     return () => {
       alive = false
       if (made) URL.revokeObjectURL(made)
+      if (madeBack) URL.revokeObjectURL(madeBack)
     }
   }, [me?.id, me?.full_name, me?.year, me?.department, photo, badge, streak])
 
   return (
     <Sheet title="كارت العضوية" onClose={onClose}>
       <div className="mt-card-wrap">
-        {url ? <img src={url} alt="كارت العضوية" /> : <p className="small muted">بيجهّز…</p>}
+        <div
+          className={'idflip' + (flipped ? ' on' : '')}
+          role="button"
+          tabIndex={0}
+          aria-label="اقلب الكارت"
+          onClick={() => setFlipped((f) => !f)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlipped((f) => !f) } }}
+        >
+          <div className="idflip-in">
+            <div className="idflip-face">
+              {url ? <img src={url} alt="كارت العضوية" /> : <p className="small muted">بيجهّز…</p>}
+            </div>
+            <div className="idflip-face idflip-back">
+              {backUrl ? <img src={backUrl} alt="ظهر الكارت" /> : null}
+            </div>
+          </div>
+        </div>
       </div>
       {msg && <p className="small" role="alert" style={{ color: 'var(--danger)' }}>{msg}</p>}
-      <p className="small muted">الكارت فيه اسمك وصورتك وكود يتأكد من عضويتك. تقدر تحفظه في صور الموبايل.</p>
+      <p className="small muted">الكارت فيه اسمك وصورتك وكود يتأكد من عضويتك. دوس عليه يقلب على ظهره — وتقدر تحفظ اللي قدامك في صور الموبايل.</p>
       <div className="sheet-btns">
-        <button type="button" className="btn btn-p" disabled={!blob} onClick={() => blob && saveBlob(blob, 'ava-member-card.jpg')}>حفظ في الصور</button>
-        <button type="button" className="btn btn-soft" disabled={!blob} onClick={() => blob && shareBlob(blob, 'ava-member-card.jpg', 'كارت عضويتي في أسرة آڤا مينا', onNotify, 'اتحفظ')}>مشاركة</button>
+        <button type="button" className="btn btn-p" disabled={!(flipped ? backBlob : blob)} onClick={() => { const b = flipped ? backBlob : blob; if (b) saveBlob(b, flipped ? 'ava-member-card-back.jpg' : 'ava-member-card.jpg') }}>{flipped ? 'حفظ الضهر' : 'حفظ في الصور'}</button>
+        <button type="button" className="btn btn-soft" disabled={!(flipped ? backBlob : blob)} onClick={() => { const b = flipped ? backBlob : blob; if (b) shareBlob(b, flipped ? 'ava-member-card-back.jpg' : 'ava-member-card.jpg', 'كارت عضويتي في أسرة آڤا مينا', onNotify, 'اتحفظ') }}>مشاركة</button>
+        <button type="button" className="btn btn-ghost" disabled={!backUrl} onClick={() => setFlipped((f) => !f)}>{flipped ? 'اقلب على الوش' : 'اقلب الكارت'}</button>
       </div>
     </Sheet>
   )

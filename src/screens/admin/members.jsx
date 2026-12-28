@@ -12,7 +12,7 @@ import MemberPage from '../../components/MemberPage.jsx'
 import Recorder from '../../components/Recorder.jsx'
 import { NoAssignedNote, useStaffOnly } from '../../components/NoAssigned.jsx'
 import { FT, isOn } from '../../lib/features.js'
-import { memberCardBlob, cardNumber, cardJoined, cardStatus, CARD_LINK, CARD_YEAR } from '../../lib/cards.js'
+import { memberCardBlob, memberCardBackBlob, cardNumber, cardJoined, cardStatus, CARD_LINK, CARD_YEAR } from '../../lib/cards.js'
 import { cardsPdfBlob, CARDS_PER_PAGE } from '../../lib/cardsPdf.js'
 import { pubUrl } from './kit.jsx'
 
@@ -478,7 +478,7 @@ function CardPdfExport({ members }) {
     const list = (members || []).filter((m) => m.status === 'accepted')
     if (!list.length) return window.alert('مفيش أعضاء مقبولين')
     const pages = Math.ceil(list.length / CARDS_PER_PAGE)
-    if (!(await ask(`تصدير كروت ${list.length} عضو في ملف PDF واحد (${pages} صفحة)؟\nبياخد من دقيقة لدقيقتين، ومتسيبش الصفحة.`))) return
+    if (!(await ask(`تصدير كروت ${list.length} عضو في ملف PDF واحد؟\n${pages} صفحة وش + ${pages} صفحة ضهر = ${pages * 2} صفحة.\nبياخد من دقيقة لدقيقتين، ومتسيبش الصفحة.`))) return
     setBusy(true); setMsg(''); setProg({ done: 0, total: list.length })
     try {
       const QRCode = (await import('qrcode')).default
@@ -502,14 +502,21 @@ function CardPdfExport({ members }) {
         setProg({ done: i + 1, total: list.length })
       }
       if (!cards.length) throw new Error('مفيش كارت اتولد')
-      const pdf = cardsPdfBlob(cards)
+      // ظهر واحد لكل الأعضاء — بيتولد مرة واحدة وبيتحط في كل صفحة ظهر
+      let backs = null
+      try {
+        const bb = await memberCardBackBlob({ qr: qrImg, logo: logoImg })
+        if (bb) backs = { jpeg: new Uint8Array(await bb.arrayBuffer()), w: 1080, h: 680 }
+      } catch { /* لو الظهر فشل، الملف بيطلع بالوشوش بس */ }
+      const pdf = cardsPdfBlob(cards, { backs })
       const url = URL.createObjectURL(pdf)
       const a = document.createElement('a')
       a.href = url
       a.download = `كروت-العضوية-${CARD_YEAR}.pdf`
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 90000)
-      setMsg(`تم ✓ ${cards.length} كارت في ${Math.ceil(cards.length / CARDS_PER_PAGE)} صفحة (${(pdf.size / 1048576).toFixed(1)} ميجا)`)
+      const fp = Math.ceil(cards.length / CARDS_PER_PAGE)
+      setMsg(`تم ✓ ${cards.length} كارت · ${backs ? fp * 2 : fp} صفحة${backs ? ' (وش وضهر)' : ''} · ${(pdf.size / 1048576).toFixed(1)} ميجا`)
     } catch (e) {
       setMsg('تعذر التصدير: ' + (e?.message || e))
     } finally {
@@ -522,7 +529,8 @@ function CardPdfExport({ members }) {
       <b>🪪 كروت العضوية — PDF</b>
       <span className="small muted">
         بيصدّر كارت كل عضو مقبول في ملف واحد: ورقة A4 أفقية فيها ٩ كروت بمقاس ٨٥.٦×٥٤ مم
-        (مقاس كارت البنك) مع خط قص رفيع حوالين كل كارت. الكارت اللي مالوش صورة بيطلع بمونوجرام الأسرة.
+        (مقاس كارت البنك) مع خط قص رفيع حوالين كل كارت، وكل صفحة وش وراها صفحة ضهر
+        بأعمدة معكوسة عشان الطباعة على الوشين تتطابق. الكارت اللي مالوش صورة بيطلع بمونوجرام الأسرة.
       </span>
       <div className="row gap8" style={{ flexWrap: 'wrap' }}>
         <Btn kind="p" disabled={busy} onClick={run}>{busy ? (prog ? `بيجهّز ${prog.done} من ${prog.total}…` : 'بيجهّز…') : 'صدّر الكروت PDF'}</Btn>
