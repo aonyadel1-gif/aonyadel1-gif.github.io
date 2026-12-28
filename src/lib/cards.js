@@ -214,7 +214,7 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   await fonts()
   const W = 1080
   const H = 680
-  const RIGHT = 830
+  const RIGHT = 792
   const c = canvasOf(W, H)
   const x = c.getContext('2d')
 
@@ -260,13 +260,13 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   // اللوجو + اسم الأسرة
   const lg = roundLogo(await asImg(logo), 100)
   if (lg) x.drawImage(lg, 44, 34, 100, 100)
-  x.textAlign = 'left'
+  x.textAlign = 'center'
   x.fillStyle = CARD_INK
-  x.font = '800 34px Alexandria, sans-serif'
-  x.fillText('أسرة آڤا مينا', 296, 94)
+  x.font = '800 36px Alexandria, sans-serif'
+  x.fillText('أسرة آڤا مينا', 540, 92)
   x.fillStyle = CARD_MUTED
   x.font = '500 15px ' + MONO
-  x.fillText('MEMBER CARD · ' + CARD_YEAR, 296, 120)
+  x.fillText('MEMBER CARD · ' + CARD_YEAR, 540, 118)
 
   // الصورة: بولارويد مطبوع
   const im = await asImg(photo)
@@ -332,7 +332,7 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   const parts = String(name || 'اسم المخدوم').trim().split(/\s+/).filter(Boolean)
   const first = parts.shift() || 'اسم المخدوم'
   const rest = parts.join(' ')
-  const NAME_MAX = RIGHT - 398
+  const NAME_MAX = RIGHT - 396
   let size = 88
   const setFont = () => { x.font = `800 ${size}px Alexandria, sans-serif` }
   setFont()
@@ -342,7 +342,7 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   }
   const spaceW = x.measureText(' ').width
   const firstW = x.measureText(first).width
-  const baseY = 312
+  const baseY = 292
   x.textAlign = 'right'
   x.fillStyle = CARD_INK
   x.fillText(first, RIGHT, baseY)
@@ -352,7 +352,7 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   }
 
   // الجدول: الانضمام + الحالة
-  const rowY = 410
+  const rowY = 392
   const lx = RIGHT - 300
   x.font = '600 24px ' + BODYF
   x.fillStyle = CARD_MUTED
@@ -379,16 +379,16 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.textAlign = 'right'
   x.font = '600 20px ' + BODYF
   x.fillStyle = CARD_MUTED
-  x.fillText('رقم العضوية', RIGHT, 552)
+  x.fillText('رقم العضوية', RIGHT, 534)
   x.font = '800 50px Alexandria, sans-serif'
   x.fillStyle = CARD_INK
-  x.fillText(number || '—', RIGHT, 612)
+  x.fillText(number || '—', RIGHT, 592)
 
   return blobOf(c)
 }
 
 // ظهر الكارت: QR على الشمال، وشكل بني على اليمين فيه اللوجو والآية.
-export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
+export async function memberCardBackBlob({ qr = '', qrText = '', logo = null } = {}) {
   await fonts()
   const W = 1080
   const H = 680
@@ -460,7 +460,50 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   const FS = 400
   const FX = PX0 + (PW0 - FS) / 2
   const FY = PY0 + 12
-  if (q) x.drawImage(q, FX, FY, FS, FS)
+  // باركود نضيف: وحدات بزوايا مدورة وزوايا تلاتة مدوّرة، ولو القراءة باظت بيرجع للصورة العادية
+  let drawn = false
+  if (qrText) {
+    try {
+      const QRCode = (await import('qrcode')).default
+      const mod = QRCode.create(qrText, { errorCorrectionLevel: 'H' }).modules
+      const n = mod.size
+      const quiet = 2
+      const unit = Math.floor(FS / (n + quiet * 2))
+      const span = unit * (n + quiet * 2)
+      const ox = FX + (FS - span) / 2 + quiet * unit
+      const oy = FY + (FS - span) / 2 + quiet * unit
+      const isDark = (r, c) => (r >= 0 && c >= 0 && r < n && c < n) && mod.data[r * n + c] === 1
+      const rrect = (px, py, w, h, rad) => {
+        x.beginPath()
+        if (x.roundRect) x.roundRect(px, py, w, h, rad)
+        else x.rect(px, py, w, h)
+        x.fill()
+      }
+      const inFinder = (r, c) => (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)
+      x.fillStyle = '#2a2118'
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!isDark(r, c) || inFinder(r, c)) continue
+          rrect(ox + c * unit - 0.6, oy + r * unit - 0.6, unit + 1.2, unit + 1.2, unit * 0.42)
+        }
+      }
+      const finder = (c0, r0) => {
+        const bx = ox + c0 * unit
+        const by = oy + r0 * unit
+        x.fillStyle = '#2a2118'
+        rrect(bx, by, 7 * unit, 7 * unit, 1.2 * unit)
+        x.fillStyle = '#fdf8ee'
+        rrect(bx + unit, by + unit, 5 * unit, 5 * unit, 0.8 * unit)
+        x.fillStyle = '#2a2118'
+        rrect(bx + 2 * unit, by + 2 * unit, 3 * unit, 3 * unit, 0.5 * unit)
+      }
+      finder(0, 0)
+      finder(n - 7, 0)
+      finder(0, n - 7)
+      drawn = true
+    } catch { drawn = false }
+  }
+  if (!drawn && q) x.drawImage(q, FX, FY, FS, FS)
   // شريط «امسح الكود»
   const pw = 300
   const ph = 46

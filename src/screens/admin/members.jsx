@@ -505,7 +505,7 @@ function CardPdfExport({ members }) {
       // ظهر واحد لكل الأعضاء — بيتولد مرة واحدة وبيتحط في كل صفحة ظهر
       let backs = null
       try {
-        const bb = await memberCardBackBlob({ qr: qrImg, logo: logoImg })
+        const bb = await memberCardBackBlob({ qr: qrImg, qrText: CARD_LINK, logo: logoImg })
         if (bb) backs = { jpeg: new Uint8Array(await bb.arrayBuffer()), w: 1080, h: 680 }
       } catch { /* لو الظهر فشل، الملف بيطلع بالوشوش بس */ }
       const pdf = cardsPdfBlob(cards, { backs })
