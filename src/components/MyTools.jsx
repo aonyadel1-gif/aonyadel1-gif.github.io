@@ -97,7 +97,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
         setUrl(made)
         // ظهر الكارت (واحد لكل الأعضاء) — بيتولد مع الوش عشان القلب يبقى فوري
         try {
-          const bb = await memberCardBackBlob({ qr, qrText: CARD_LINK, logo: '/logo-192.png' })
+          const bb = await memberCardBackBlob({ qr, logo: '/logo-192.png' })
           if (alive && bb) {
             madeBack = URL.createObjectURL(bb)
             setBackBlob(bb)

@@ -18,9 +18,6 @@ const fonts = async () => {
       document.fonts.load('400 28px "IBM Plex Sans Arabic"'),
       document.fonts.load('600 22px "IBM Plex Sans Arabic"'),
       document.fonts.load('800 26px Alexandria'),
-      document.fonts.load('800 78px Alexandria'),
-      document.fonts.load('600 21px "IBM Plex Sans Arabic"'),
-      document.fonts.load('700 44px Amiri'),
       document.fonts.load('500 18px "IBM Plex Mono"'),
       document.fonts.load('600 38px "IBM Plex Mono"'),
       document.fonts.load('400 16px "IBM Plex Mono"'),
@@ -214,7 +211,7 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   await fonts()
   const W = 1080
   const H = 680
-  const RIGHT = 792
+  const RIGHT = 830
   const c = canvasOf(W, H)
   const x = c.getContext('2d')
 
@@ -224,8 +221,8 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   const church = await getChurch()
   if (church) {
     x.save()
-    x.globalAlpha = 0.55
-    x.drawImage(church, 800, 0, 272, 545)
+    x.globalAlpha = 0.5
+    x.drawImage(church, 812, 22, 258, 515)
     x.restore()
   }
 
@@ -260,22 +257,22 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   // اللوجو + اسم الأسرة
   const lg = roundLogo(await asImg(logo), 100)
   if (lg) x.drawImage(lg, 44, 34, 100, 100)
-  x.textAlign = 'center'
+  x.textAlign = 'left'
   x.fillStyle = CARD_INK
-  x.font = '800 36px Alexandria, sans-serif'
-  x.fillText('أسرة آڤا مينا', 612, 92)
+  x.font = '700 36px Amiri, serif'
+  x.fillText('أسرة آڤا مينا', 296, 92)
   x.fillStyle = CARD_MUTED
   x.font = '500 15px ' + MONO
-  x.fillText('MEMBER CARD · ' + CARD_YEAR, 612, 118)
+  x.fillText('MEMBER CARD · ' + CARD_YEAR, 296, 120)
 
   // الصورة: بولارويد مطبوع
   const im = await asImg(photo)
-  const PW = 330
-  const PH = 384
+  const PW = 286
+  const PH = 366
   const PX = 56
-  const PY = 156
+  const PY = 168
   const IW = PW - 28
-  const IH = PH - 44
+  const IH = PH - 60
   x.save()
   x.translate(PX + PW / 2, PY + PH / 2)
   x.rotate(-1.2 * Math.PI / 180)
@@ -307,38 +304,50 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.strokeStyle = 'rgba(27,26,19,0.12)'
   x.lineWidth = 1.5
   x.strokeRect(-IW / 2, -PH / 2 + 14, IW, IH)
+  x.textAlign = 'center'
+  x.font = '500 15px ' + MONO
+  x.fillStyle = CARD_MUTED
+  x.fillText('إصدار ' + CARD_YEAR, 0, PH / 2 - 15)
   x.fillStyle = CARD_RED
   x.fillRect(-PW / 2, -PH / 2, 26, 6)
   x.fillRect(-PW / 2, -PH / 2, 6, 26)
   x.restore()
 
-  // راعي الأسرة تحت الصورة — سطر واحد، من غير نقطتين
-  const pLabel = 'راعي الأسرة'
+  // راعي الأسرة تحت الصورة
+  const pLabel = 'راعي الأسرة:'
   const pName = String(patron || CARD_PATRON)
+  x.font = '500 18px ' + BODYF
+  const wl = x.measureText(pLabel).width
+  x.font = '700 26px ' + BODYF
+  const wn = x.measureText(pName).width
+  const gap = 7
+  const total = wl + gap + wn
+  const pStart = PX
+  const pBase = 596
   x.textAlign = 'left'
-  x.font = '700 25px ' + BODYF
+  x.font = '700 26px ' + BODYF
   x.fillStyle = CARD_INK
-  x.fillText(pLabel, PX, 592)
-  const lw = x.measureText(pLabel).width
-  x.font = '800 31px Alexandria, sans-serif'
-  x.fillStyle = CARD_RED
-  x.fillText(pName, PX + lw + 12, 592)
+  x.fillText(pName, pStart, pBase)
+  x.font = '500 18px ' + BODYF
+  x.fillStyle = CARD_MUTED
+  x.textAlign = 'right'
+  x.fillText(pLabel, pStart + wn + gap + wl, pBase)
 
   // الاسم على سطر واحد: الأول بحبر غامق والتاني بأحمر الشعار
   const parts = String(name || 'اسم المخدوم').trim().split(/\s+/).filter(Boolean)
   const first = parts.shift() || 'اسم المخدوم'
   const rest = parts.join(' ')
-  const NAME_MAX = RIGHT - 396
-  let size = 88
-  const setFont = () => { x.font = `800 ${size}px Alexandria, sans-serif` }
+  const NAME_MAX = RIGHT - 420
+  let size = 62
+  const setFont = () => { x.font = `700 ${size}px Amiri, serif` }
   setFont()
-  while (size > 44 && (x.measureText(first + ' ' + rest).width > NAME_MAX)) {
+  while (size > 34 && (x.measureText(first + ' ' + rest).width > NAME_MAX)) {
     size -= 2
     setFont()
   }
   const spaceW = x.measureText(' ').width
   const firstW = x.measureText(first).width
-  const baseY = 292
+  const baseY = 316
   x.textAlign = 'right'
   x.fillStyle = CARD_INK
   x.fillText(first, RIGHT, baseY)
@@ -348,43 +357,43 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   }
 
   // الجدول: الانضمام + الحالة
-  const rowY = 392
-  const lx = RIGHT - 300
-  x.font = '600 24px ' + BODYF
+  const rowY = 424
+  const lx = RIGHT - 236
+  x.font = '600 18px ' + BODYF
   x.fillStyle = CARD_MUTED
   x.textAlign = 'right'
   x.fillText('الانضمام', RIGHT, rowY)
-  x.fillText('الحالة', RIGHT, rowY + 80)
-  x.font = '700 29px ' + BODYF
+  x.fillText('الحالة', RIGHT, rowY + 68)
+  x.font = '700 23px ' + BODYF
   x.fillStyle = CARD_INK
   x.textAlign = 'left'
   x.fillText(joined || '—', lx, rowY)
-  x.fillText(String(status || ''), lx + 36, rowY + 80)
+  x.fillText(String(status || ''), lx + 26, rowY + 68)
   x.fillStyle = CARD_RED
   x.beginPath()
-  x.arc(lx + 18, rowY + 72, 8, 0, Math.PI * 2)
+  x.arc(lx + 12, rowY + 60, 6.5, 0, Math.PI * 2)
   x.fill()
   x.strokeStyle = 'rgba(27,26,19,0.2)'
   x.lineWidth = 2
   x.beginPath()
-  x.moveTo(lx, rowY + 32)
-  x.lineTo(RIGHT, rowY + 32)
+  x.moveTo(lx, rowY + 22)
+  x.lineTo(RIGHT, rowY + 22)
   x.stroke()
 
   // رقم العضوية
   x.textAlign = 'right'
-  x.font = '600 20px ' + BODYF
+  x.font = '600 16px ' + BODYF
   x.fillStyle = CARD_MUTED
-  x.fillText('رقم العضوية', RIGHT, 534)
-  x.font = '800 50px Alexandria, sans-serif'
+  x.fillText('رقم العضوية', RIGHT, 566)
+  x.font = '700 36px ' + MONO
   x.fillStyle = CARD_INK
-  x.fillText(number || '—', RIGHT, 592)
+  x.fillText(number || '—', RIGHT, 608)
 
   return blobOf(c)
 }
 
 // ظهر الكارت: QR على الشمال، وشكل بني على اليمين فيه اللوجو والآية.
-export async function memberCardBackBlob({ qr = '', qrText = '', logo = null } = {}) {
+export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   await fonts()
   const W = 1080
   const H = 680
@@ -396,9 +405,9 @@ export async function memberCardBackBlob({ qr = '', qrText = '', logo = null } =
   // شكل بني على اليمين بحدّ مايل (عمود رفيع)
   x.fillStyle = CARD_BROWN
   x.beginPath()
-  x.moveTo(872, -30)
-  x.bezierCurveTo(806, 110, 802, 250, 816, 366)
-  x.bezierCurveTo(830, 480, 872, 580, 864, H + 30)
+  x.moveTo(878, -30)
+  x.bezierCurveTo(846, 110, 902, 250, 874, 366)
+  x.bezierCurveTo(848, 480, 902, 580, 880, H + 30)
   x.lineTo(W + 30, H + 30)
   x.lineTo(W + 30, -30)
   x.closePath()
@@ -407,118 +416,66 @@ export async function memberCardBackBlob({ qr = '', qrText = '', logo = null } =
   // شريط كريمي رأسي ورا اللوجو
   x.fillStyle = '#f4e4c6'
   x.beginPath()
-  x.moveTo(869, -20)
-  x.lineTo(1021, -20)
-  x.lineTo(1021, 205)
-  x.quadraticCurveTo(1021, 272, 945, 272)
-  x.quadraticCurveTo(869, 272, 869, 205)
+  x.moveTo(898, -20)
+  x.lineTo(1018, -20)
+  x.lineTo(1018, 205)
+  x.quadraticCurveTo(1018, 272, 958, 272)
+  x.quadraticCurveTo(898, 272, 898, 205)
   x.closePath()
   x.fill()
 
   // اللوجو
-  const lg = roundLogo(await asImg(logo), 160)
+  const lg = roundLogo(await asImg(logo), 150)
   if (lg) {
     x.save()
     x.beginPath()
-    x.arc(945, 228, 88, 0, Math.PI * 2)
+    x.arc(958, 218, 80, 0, Math.PI * 2)
     x.fillStyle = '#f4e4c6'
     x.fill()
     x.restore()
-    x.drawImage(lg, 865, 148, 160, 160)
+    x.drawImage(lg, 883, 143, 150, 150)
   }
 
   // الآية + المرجع في أعلى الكارت
-  x.textAlign = 'right'
+  x.textAlign = 'center'
   x.fillStyle = CARD_INK
-  let vSize = 50
-  const setV = () => { x.font = `700 ${vSize}px Amiri, serif` }
-  setV()
-  while (vSize > 30 && x.measureText(CARD_VERSE).width > 720) {
-    vSize -= 1
-    setV()
-  }
-  x.fillText(CARD_VERSE, 780, 96)
+  x.font = '700 40px Amiri, serif'
+  x.fillText('هَذِهِ هِيَ وَصِيَّتِي أَنْ', 540, 112)
+  x.fillText('تُحِبُّوا بَعْضُكُمْ بَعْضًا', 540, 170)
   x.fillStyle = CARD_MUTED
-  x.font = '600 22px ' + BODYF
-  x.fillText(CARD_VERSE_REF, 780, 138)
+  x.font = '600 21px ' + BODYF
+  x.fillText(CARD_VERSE_REF, 540, 208)
 
   // الـQR في نص الكارت + إطار بني + شريط «امسح الكود»
   const q = await asImg(qr)
-  const PX0 = 70
-  const PY0 = 160
-  const PW0 = 660
-  const PH0 = 485
+  const FS = 340
+  const FX = 540 - FS / 2
+  const FY = 240
   x.fillStyle = '#fdf8ee'
-  x.fillRect(PX0, PY0, PW0, PH0)
+  x.fillRect(FX, FY, FS, FS)
   x.strokeStyle = CARD_BROWN
   x.lineWidth = 12
-  x.strokeRect(PX0 + 6, PY0 + 6, PW0 - 12, PH0 - 12)
-  const FS = 400
-  const FX = PX0 + (PW0 - FS) / 2
-  const FY = PY0 + 12
-  // باركود نضيف: وحدات بزوايا مدورة وزوايا تلاتة مدوّرة، ولو القراءة باظت بيرجع للصورة العادية
-  let drawn = false
-  if (qrText) {
-    try {
-      const QRCode = (await import('qrcode')).default
-      const mod = QRCode.create(qrText, { errorCorrectionLevel: 'H' }).modules
-      const n = mod.size
-      const quiet = 2
-      const unit = Math.floor(FS / (n + quiet * 2))
-      const span = unit * (n + quiet * 2)
-      const ox = FX + (FS - span) / 2 + quiet * unit
-      const oy = FY + (FS - span) / 2 + quiet * unit
-      const isDark = (r, c) => (r >= 0 && c >= 0 && r < n && c < n) && mod.data[r * n + c] === 1
-      const rrect = (px, py, w, h, rad) => {
-        x.beginPath()
-        if (x.roundRect) x.roundRect(px, py, w, h, rad)
-        else x.rect(px, py, w, h)
-        x.fill()
-      }
-      const inFinder = (r, c) => (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)
-      x.fillStyle = '#2a2118'
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          if (!isDark(r, c) || inFinder(r, c)) continue
-          rrect(ox + c * unit - 0.6, oy + r * unit - 0.6, unit + 1.2, unit + 1.2, unit * 0.42)
-        }
-      }
-      const finder = (c0, r0) => {
-        const bx = ox + c0 * unit
-        const by = oy + r0 * unit
-        x.fillStyle = '#2a2118'
-        rrect(bx, by, 7 * unit, 7 * unit, 1.2 * unit)
-        x.fillStyle = '#fdf8ee'
-        rrect(bx + unit, by + unit, 5 * unit, 5 * unit, 0.8 * unit)
-        x.fillStyle = '#2a2118'
-        rrect(bx + 2 * unit, by + 2 * unit, 3 * unit, 3 * unit, 0.5 * unit)
-      }
-      finder(0, 0)
-      finder(n - 7, 0)
-      finder(0, n - 7)
-      drawn = true
-    } catch { drawn = false }
-  }
-  if (!drawn && q) x.drawImage(q, FX, FY, FS, FS)
+  x.strokeRect(FX + 6, FY + 6, FS - 12, FS - 12)
+  if (q) x.drawImage(q, FX + 40, FY + 40, FS - 80, FS - 80)
   // شريط «امسح الكود»
-  const pw = 300
-  const ph = 46
-  const px = PX0 + (PW0 - pw) / 2
-  const py = FY + FS + 14
+  const pw = 282
+  const ph = 52
+  const px = FX + (FS - pw) / 2
+  const py = FY + FS + 18
   x.fillStyle = CARD_BROWN
   x.beginPath()
   x.roundRect ? x.roundRect(px, py, pw, ph, 26) : x.rect(px, py, pw, ph)
   x.fill()
   x.textAlign = 'center'
   x.fillStyle = CARD_CREAM
-  x.font = '700 24px ' + BODYF
-  x.fillText('امسح الكود', px + pw / 2, py + 31)
+  x.font = '700 26px ' + BODYF
+  x.fillText('امسح الكود', px + pw / 2, py + 35)
 
   // الإصدار في الشريط البني
-  x.textAlign = 'center'
+  x.textAlign = 'right'
   x.fillStyle = '#d8bf9e'
-  x.font = '500 18px ' + BODYF
-  x.fillText('إصدار ' + CARD_YEAR, 945, 640)
+  x.font = '500 17px ' + BODYF
+  x.fillText('إصدار ' + CARD_YEAR, 1046, 646)
 
   return blobOf(c)
 }
