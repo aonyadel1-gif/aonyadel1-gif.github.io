@@ -214,7 +214,7 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   await fonts()
   const W = 1080
   const H = 680
-  const RIGHT = 800
+  const RIGHT = 868
   const c = canvasOf(W, H)
   const x = c.getContext('2d')
 
@@ -257,22 +257,41 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.closePath()
   x.fill()
 
-  // اللوجو + اسم الأسرة
+  // شريط بني غامق رأسي على اليمين وفيه الاسم بالإنجليزي والسنة
+  const BARX = 952
+  const BARW = 108
+  x.fillStyle = CARD_BROWN
+  x.beginPath()
+  if (x.roundRect) x.roundRect(BARX, 26, BARW, H - 52, 26)
+  else x.rect(BARX, 26, BARW, H - 52)
+  x.fill()
+  x.save()
+  x.translate(BARX + BARW / 2, H / 2)
+  x.rotate(Math.PI / 2)
+  x.textAlign = 'center'
+  x.fillStyle = '#f0e3c6'
+  x.font = '700 16px Alexandria, sans-serif'
+  try { x.letterSpacing = '6px' } catch { /* مش مدعوم */ }
+  x.fillText('AVA MINA FAMILY · ' + CARD_YEAR, 0, 5)
+  try { x.letterSpacing = '0px' } catch { /* مش مدعوم */ }
+  x.restore()
+
+  // اللوجو فوق الشمال + اسم الأسرة في نص الكارت
   const lg = roundLogo(await asImg(logo), 98)
   if (lg) x.drawImage(lg, 42, 14, 98, 98)
-  x.textAlign = 'left'
+  const HX = 484
+  x.textAlign = 'center'
   x.fillStyle = CARD_INK
   x.font = '800 34px Alexandria, sans-serif'
-  x.fillText('أسرة آڤا مينا', 340, 90)
+  x.fillText('أسرة آڤا مينا', HX, 90)
   // الاسم بالإنجليزي تحت العربي مباشرة
-  x.fillStyle = CARD_INK
   x.font = '700 16px Alexandria, sans-serif'
   try { x.letterSpacing = '2px' } catch { /* مش مدعوم */ }
-  x.fillText('Ava Mina Family', 340, 120)
+  x.fillText('Ava Mina Family', HX, 120)
   try { x.letterSpacing = '0px' } catch { /* مش مدعوم */ }
   x.fillStyle = CARD_MUTED
   x.font = '500 12.5px ' + MONO
-  x.fillText('MEMBER CARD · ' + CARD_YEAR, 340, 142)
+  x.fillText('MEMBER CARD · ' + CARD_YEAR, HX, 142)
 
   // الصورة: بولارويد مطبوع
   const im = await asImg(photo)
