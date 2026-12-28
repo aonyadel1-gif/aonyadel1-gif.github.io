@@ -214,7 +214,7 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   await fonts()
   const W = 1080
   const H = 680
-  const RIGHT = 862
+  const RIGHT = 800
   const c = canvasOf(W, H)
   const x = c.getContext('2d')
 
@@ -258,8 +258,8 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.fill()
 
   // اللوجو + اسم الأسرة
-  const lg = roundLogo(await asImg(logo), 100)
-  if (lg) x.drawImage(lg, 44, 34, 100, 100)
+  const lg = roundLogo(await asImg(logo), 98)
+  if (lg) x.drawImage(lg, 42, 14, 98, 98)
   x.textAlign = 'left'
   x.fillStyle = CARD_INK
   x.font = '800 34px Alexandria, sans-serif'
@@ -326,13 +326,13 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   const pLabel = 'راعي الأسرة'
   const pName = String(patron || CARD_PATRON)
   x.textAlign = 'left'
-  x.font = '700 24px ' + BODYF
-  x.fillStyle = CARD_MUTED
-  x.fillText(pLabel, PX, 604)
-  const lw = x.measureText(pLabel).width
   x.font = '800 30px Alexandria, sans-serif'
   x.fillStyle = CARD_RED
-  x.fillText(pName, PX + lw + 12, 604)
+  x.fillText(pName, PX, 604)
+  const nw = x.measureText(pName).width
+  x.font = '700 24px ' + BODYF
+  x.fillStyle = CARD_MUTED
+  x.fillText(pLabel, PX + nw + 12, 604)
 
   // الاسم على سطر واحد: الأول بحبر غامق والتاني بأحمر الشعار
   const parts = String(name || 'اسم المخدوم').trim().split(/\s+/).filter(Boolean)
