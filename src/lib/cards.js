@@ -549,10 +549,29 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   x.moveTo(0, 82)
   x.bezierCurveTo(260, 96, 820, 96, W, 82)
   x.stroke()
-  x.textAlign = 'center'
+  // الآية والمرجع في الهيدر النبيتي (مكان كلمة «كارِت العضوية»)
+  const verse = CARD_VERSE
+  const ref = '(' + CARD_VERSE_REF + ')'
+  const HX = 423
+  const vGap = 12
+  x.textAlign = 'left'
+  x.font = '600 20px ' + BODYF
+  const refW = x.measureText(ref).width
+  let vSize = 34
+  const setV = () => { x.font = `700 ${vSize}px Amiri, serif` }
+  setV()
+  while (vSize > 18 && x.measureText(verse).width > 786 - refW - vGap) {
+    vSize -= 1
+    setV()
+  }
+  const vW = x.measureText(verse).width
+  const vX = HX - (vW + vGap + refW) / 2
+  x.fillStyle = GOLD_LT
+  x.font = '600 20px ' + BODYF
+  x.fillText(ref, vX, 61)
   x.fillStyle = '#f6e8cf'
-  x.font = '800 32px ' + GEO
-  x.fillText('كارِت العضوية', 423, 56)
+  setV()
+  x.fillText(verse, vX + refW + vGap, 57)
 
   // البانل النبيتي على اليمين
   x.fillStyle = WINE
@@ -595,32 +614,8 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   x.font = '600 16px ' + BODYF
   x.fillText('إصدار ' + CARD_YEAR, 952, 648)
 
-  // الآية والمرجع في سطر واحد: الآية على اليمين والمرجع جنبها على الشمال
-  const CX = 440
-  const verse = CARD_VERSE
-  const ref = '(' + CARD_VERSE_REF + ')'
-  const REF_SZ = 24
-  const gap = 12
-  x.textAlign = 'left'
-  x.font = '600 ' + REF_SZ + 'px ' + BODYF
-  const refW = x.measureText(ref).width
-  let vSize = 40
-  const setV = () => { x.font = `700 ${vSize}px Amiri, serif` }
-  setV()
-  while (vSize > 22 && x.measureText(verse).width > 776 - refW - gap) {
-    vSize -= 1
-    setV()
-  }
-  const vW = x.measureText(verse).width
-  const startX = CX - (vW + gap + refW) / 2
-  x.fillStyle = '#8a6a55'
-  x.font = '600 ' + REF_SZ + 'px ' + BODYF
-  x.fillText(ref, startX, 136)
-  x.fillStyle = CARD_INK
-  setV()
-  x.fillText(verse, startX + refW + gap, 134)
-
   // الباركود: وحدات مدورة جوه لوحة بيضاء بإطار ذهبي
+  const CX = 440
   const q = await asImg(qr)
   const FS = 368
   const FX = CX - FS / 2
