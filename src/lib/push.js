@@ -116,15 +116,19 @@ export async function saveWho(patch) {
 // السبب: نداء واحد لعدد كبير بيعدّي مهلة الـ15 ثانية في التطبيق، فالطلب بيتقطع
 // والشاشة تقول «ماتبعثش» والدالة تكون لسه بتشتغل. الدفعات بتخلّي كل نداء قصير،
 // والشاشة تعرف بالظبط كام اتبعت وكام فشل.
-// بيرجّع: { total, ok, sent, failed } — ok = عدد الأعضاء اللي اتبعتلهم،
-// sent = عدد الأجهزة اللي السيرفر قال إنه بعتلها، failed = ids اللي فشلت.
-export async function sendPushBatched(ids = [], { title, body, size = 20, onProgress } = {}) {
+// بيرجّع: { total, ok, sent, skipped, failed } — ok = عدد الأعضاء اللي عندهم جهاز واتبعتلهم،
+// sent = عدد الأجهزة اللي السيرفر قال إنه بعتلها، skipped = أعضاء مالهمش اشتراك، failed = ids اللي فشلت.
+export async function sendPushBatched(ids = [], { title, body, size = 20, onProgress, hasDevice } = {}) {
   const list = [...new Set((ids || []).filter(Boolean))]
+  // عضو مالوش ولا اشتراك مش بيتبعتله حاجة أصلاً — بنستثنيه بدل ما نعدّه «اتبعتله»
+  const has = typeof hasDevice === 'function' ? hasDevice : (x) => (hasDevice ? hasDevice.has(x) : true)
+  const targets = list.filter(has)
+  const skipped = list.length - targets.length
   const failed = []
   let ok = 0
   let sent = 0
-  for (let i = 0; i < list.length; i += size) {
-    const chunk = list.slice(i, i + size)
+  for (let i = 0; i < targets.length; i += size) {
+    const chunk = targets.slice(i, i + size)
     try {
       const r = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', member_ids: chunk, title, body } })
       if (r.error) failed.push(...chunk)
@@ -135,7 +139,7 @@ export async function sendPushBatched(ids = [], { title, body, size = 20, onProg
     } catch {
       failed.push(...chunk)
     }
-    if (onProgress) onProgress({ done: Math.min(i + size, list.length), total: list.length, ok, sent, failed: failed.length })
+    if (onProgress) onProgress({ done: Math.min(i + size, targets.length), total: targets.length, ok, sent, failed: failed.length })
   }
-  return { total: list.length, ok, sent, failed }
+  return { total: list.length, ok, sent, skipped, failed }
 }

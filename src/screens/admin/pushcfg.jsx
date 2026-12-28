@@ -40,11 +40,11 @@ function ManualSend({ onClose }) {
     const ttl = (id) => title.trim() || ('🎂 كل سنة وإنت طيب يا ' + String(one(id).full_name || '').trim().split(' ')[0])
     const bdy = body.trim() || 'أسرة آڤا مينا بتحبك وبتتمنالك سنة سعيدة'
     // على دفعات صغيرة عشان مايتقطعش بمهلة الـ15 ثانية
-    const r = await sendPushBatched(ids, { title: title.trim() || undefined, body: body.trim() || undefined })
+    const r = await sendPushBatched(ids, { title: title.trim() || undefined, body: body.trim() || undefined, hasDevice: (id) => !!dev[id] })
     // نفس التهنئة بتتحفظ في صندوق إشعارات كل عضو اتبعتله (لو الإرسال للموبايل فشل، الصندوق بيفضل شغال)
     for (const id of ids) await saveManualNotifications({ memberIds: [id], title: ttl(id), body: bdy, go: 'birthdays' })
     setBusy(false)
-    setRes(`اتحفظ في صندوق ${ids.length} عضو ✓ · اتبعت لـ ${r.ok} عضو على الموبايل (${r.sent} جهاز)${r.failed.length ? ` · فشل ${r.failed.length}` : ''}`)
+    setRes(`اتحفظ في صندوق ${ids.length} عضو ✓ · ${r.ok ? `اتبعت لـ ${r.ok} عضو عنده جهاز (${r.sent} جهاز)` : 'مفيش جهاز مفعّل'}` + (r.skipped ? ` · ${r.skipped} مالوش جهاز` : '') + (r.failed.length ? ` · فشل ${r.failed.length}` : ''))
   }
   return (
     <Modal title="إرسال تهنئة يدوي" onClose={onClose}>
@@ -161,6 +161,11 @@ function NotifStats({ go }) {
         <div style={{ width: pct + '%', height: '100%', background: 'var(--gold, #d4af5a)' }} />
       </div>
       <span className="small muted">{off.length ? `${off.length.toLocaleString('ar-EG')} عضو لسه ما فعّلش الإشعارات على فونه.` : 'كل الأعضاء مفعّلين 🎉'}</span>
+      <span className="small muted">
+        العدّاد ده معناه «فيه اشتراك محفوظ للعضو»، مش إن الجهاز شغال: {' '}
+        {Object.values(dev).reduce((a, b) => a + b, 0).toLocaleString('ar-EG')} جهاز على {on.toLocaleString('ar-EG')} عضو.
+        عشان تعرف مين فعّلها فعلاً ولسه مش بيوصله، جرّب «اختبر كل الأجهزة» تحت.
+      </span>
       {off.length > 0 && (
         <div className="row gap8" style={{ flexWrap: 'wrap' }}>
           <Btn onClick={() => setShow(!show)}>{show ? 'إخفاء القايمة' : 'شوف اللي لسه'}</Btn>
@@ -172,6 +177,137 @@ function NotifStats({ go }) {
         <div className="stack gap8" style={{ marginTop: 6, maxHeight: 260, overflowY: 'auto' }}>
           {off.map((m) => <span key={m.id} className="small">{m.full_name}</span>)}
         </div>
+      )}
+    </div>
+  )
+}
+
+// اختبار كل الأجهزة: بنبعت تجربة قصيرة لكل اشتراك ونسجّل رد خدمة الإشعارات لكل جهاز.
+// «حي» = جوجل قبلت الطلب (مش مضمون إن الإشعار ظهر على الشاشة)، «ميت» = جوجل رفضته.
+const TEST_WHY = {
+  device_not_registered: 'الجهاز مش مسجّل عند السيرفر',
+  subscription_expired: 'جوجل رفضت الاشتراك (منتهي)',
+  no_endpoint: 'مفيش اشتراك للجهاز',
+  empty_payload: 'نص الإشعار فاضي',
+  push_error: 'خطأ في الإرسال',
+}
+const epLabel = (ep) => String(ep || '').replace(/^https?:\/\//, '').slice(-26)
+
+function DeviceTest() {
+  const [names, setNames] = useState({})
+  const [res, setRes] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [prog, setProg] = useState(null)
+  const [msg, setMsg] = useState('')
+
+  async function loadBase() {
+    const a = await supabase.from('members').select('id,full_name').limit(2000)
+    const nm = {}
+    ;(a.data || []).forEach((m) => { nm[m.id] = m.full_name })
+    setNames(nm)
+    const b = await supabase.from('push_subscriptions').select('endpoint,member_id').limit(5000)
+    return b.data || []
+  }
+
+  async function testAll() {
+    setBusy(true); setRes(null); setMsg('')
+    const list = await loadBase()
+    setProg({ done: 0, total: list.length })
+    const out = []
+    let i = 0
+    const one = async () => {
+      while (i < list.length) {
+        const row = list[i]
+        i += 1
+        let d = {}
+        try {
+          const x = await supabase.functions.invoke('daily-push', { body: { mode: 'manual', key: 'test', cfg: 'daily', endpoint: row.endpoint } })
+          d = x.error ? { reason: 'push_error', detail: x.error.message } : (x.data || {})
+        } catch (e) {
+          d = { reason: 'push_error', detail: (e && e.message) || '' }
+        }
+        out.push({
+          endpoint: row.endpoint,
+          member_id: row.member_id || null,
+          live: !!d.delivered,
+          status: d.status || d.code || null,
+          reason: d.reason || '',
+          detail: d.detail || '',
+        })
+        setProg({ done: out.length, total: list.length })
+      }
+    }
+    await Promise.all([one(), one(), one(), one()])
+    setProg(null); setBusy(false); setRes(out)
+  }
+
+  async function removeDead() {
+    const dead = (res || []).filter((x) => !x.live)
+    if (!dead.length) return
+    if (!(await ask(`أمسح ${dead.length} اشتراك ميت؟ الأجهزة دي هتحتاج تفعّل الإشعارات من جديد.`))) return
+    setBusy(true)
+    let n = 0
+    for (const d of dead) {
+      let okDel = false
+      try {
+        const r = await supabase.rpc('push_unsub', { p_endpoint: d.endpoint })
+        okDel = !r.error
+      } catch { /* جرّب الحذف المباشر */ }
+      if (!okDel) {
+        const r2 = await supabase.from('push_subscriptions').delete().eq('endpoint', d.endpoint)
+        okDel = !r2.error
+      }
+      if (okDel) n += 1
+    }
+    setBusy(false)
+    setMsg(`اتمسح ${n} من ${dead.length} اشتراك ميت`)
+    setRes((old) => (old || []).filter((x) => x.live))
+  }
+
+  const dead = (res || []).filter((x) => !x.live)
+  const live = (res || []).filter((x) => x.live)
+  const groups = {}
+  ;(res || []).forEach((x) => { const k = x.member_id || '_none'; (groups[k] = groups[k] || []).push(x) })
+  const keys = Object.keys(groups).sort((a, b) => groups[b].filter((x) => !x.live).length - groups[a].filter((x) => !x.live).length)
+
+  return (
+    <div className="card stack gap8" style={{ padding: 14 }}>
+      <b>🧪 اختبر كل الأجهزة</b>
+      <span className="small muted">
+        بيبعت تجربة قصيرة لكل اشتراك محفوظ ويسجّل رد جوجل لكل جهاز. الأجهزة الحية هيظهر عليها إشعار «اختبار الإشعارات» —
+        «حي» معناه إن جوجل قبلت الطلب، مش مضمون إن الإشعار ظهر (لو الإشعارات مقفولة من إعدادات الموبايل أو التطبيق في توفير طاقة، الجهاز يبقى حي ومش بيوصله).
+      </span>
+      <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+        <Btn kind="p" disabled={busy} onClick={testAll}>{busy ? (prog ? `بيختبر ${prog.done} من ${prog.total}…` : 'بيختبر…') : 'اختبر كل الأجهزة'}</Btn>
+        {res && dead.length > 0 && <Btn disabled={busy} onClick={removeDead}>امسح الميت ({dead.length})</Btn>}
+      </div>
+      {msg && <span className="small">{msg}</span>}
+      {res && (
+        <>
+          <div className="row between" style={{ alignItems: 'baseline' }}>
+            <span style={{ fontSize: 22, fontWeight: 800 }}>{live.length.toLocaleString('ar-EG')} حي · {dead.length.toLocaleString('ar-EG')} ميت</span>
+            <span className="small muted">{res.length.toLocaleString('ar-EG')} جهاز · {keys.length.toLocaleString('ar-EG')} عضو</span>
+          </div>
+          <div className="stack gap8" style={{ maxHeight: 420, overflowY: 'auto' }}>
+            {keys.map((k) => (
+              <div key={k} className="stack gap8" style={{ borderTop: '1px dashed var(--line)', paddingTop: 8 }}>
+                <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
+                  <b className="small">{k === '_none' ? 'بدون عضو مربوط' : (names[k] || k)}</b>
+                  <span className="small muted">{groups[k].length.toLocaleString('ar-EG')} جهاز</span>
+                </div>
+                {groups[k].map((x) => (
+                  <div key={x.endpoint} className="row between small" style={{ gap: 8, alignItems: 'baseline' }}>
+                    <span dir="ltr" style={{ overflowWrap: 'anywhere', opacity: 0.75, fontSize: 11 }}>{epLabel(x.endpoint)}</span>
+                    <span style={{ flex: 'none', color: x.live ? 'var(--ok, #1f7a3d)' : 'var(--danger, #b3261e)', fontWeight: 700 }}>
+                      {x.live ? 'حي ✓' : 'ميت ✗'}
+                      {!x.live && (TEST_WHY[x.reason] || x.reason) ? <span className="muted" style={{ fontWeight: 400 }}> · {TEST_WHY[x.reason] || x.reason}</span> : null}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   )
@@ -213,6 +349,7 @@ export function PushCfgTab({ go }) {
   return (
     <div className="stack gap12">
       <NotifStats go={go} />
+      <DeviceTest />
       <div className="card stack gap8" style={{ padding: 14 }}>
         <b>🔔 التحكم في الإشعارات</b>
         <span className="small muted">لكل إشعار: تشغيل/إيقاف، قالب بيتغير كل يوم أو نص ثابت، صورة، ونص خاص بيوم معين. الإشعار اليومي واحد بيجمع آية اليوم + قصة اليوم + سؤال اليوم، وله تشغيل/إيقاف ونص وميعاد من «تعديل النص والشكل». الفعاليات والتهنئة والمكتبة يدوية لحد ما تفعّل «الإرسال التلقائي» وتحدد ميعاد من «تعديل النص والشكل»: الفعاليات (كل يوم أو مرة في الأسبوع)، التهنئة لأصحاب أعياد الميلاد النهارده، والمكتبة ملخص بالجديد مرة في اليوم. الأزرار اليدوية فاضلة زي ما هي. لما تدوس على أي إشعار بيفتح على الحاجة نفسها.</span>

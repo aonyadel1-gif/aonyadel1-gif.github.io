@@ -106,6 +106,7 @@ function Inner() {
     const r = await sendPushBatched(ids, {
       title: ttl,
       body: bdy,
+      hasDevice: (id) => !!dev[id],
       onProgress: (p) => setProg({ done: p.done, total: p.total }),
     })
     setProg(null)
@@ -126,7 +127,9 @@ function Inner() {
     const r = await runPush(ids, ttl, bdy)
     setBusy(false)
     markMany(ids.filter((id) => !r.failed.includes(id)))
-    const parts = [`${saved} عضو في صندوق الإشعارات ✓`, `${r.ok} عضو اتبعتلهم على الموبايل (${r.sent} جهاز)`]
+    const parts = [`${saved} عضو في صندوق الإشعارات ✓`]
+    parts.push(r.ok ? `${r.ok} عضو عنده جهاز اتبعتله على الموبايل (${r.sent} جهاز)` : 'مفيش عضو عندهم جهاز مفعّل')
+    if (r.skipped) parts.push(`${r.skipped} عضو مالوش جهاز — وصلهم في صندوق الإشعارات بس`)
     if (r.failed.length) parts.push(`${r.failed.length} فشلوا`)
     setAppMsg(parts.join(' · '))
   }
