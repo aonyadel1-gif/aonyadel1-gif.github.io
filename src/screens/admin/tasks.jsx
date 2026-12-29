@@ -7,7 +7,7 @@ import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { saveManualNotifications } from '../../lib/notif.js'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
 import { tasksPdfBlob } from '../../lib/tasksPdf.js'
-import { saveBlob } from '../../lib/memberData.js'
+import { saveBlob, membersByEmail } from '../../lib/memberData.js'
 
 // تاسك جديد = إشعار لكل الخدام: صندوق الإشعارات في التطبيق، وكمان إشعار على الموبايل
 // (الخدام اللي معاهم حساب إشعارات مفعّل). البريد هو اللي بيربط صف الخادم بعضويته.
@@ -212,6 +212,7 @@ export function TaskAdminTab() {
   const [rows, setRows] = useState([])
   const [subs, setSubs] = useState({})
   const [roster, setRoster] = useState([])
+  const [membersRaw, setMembersRaw] = useState([])
   const [filter, setFilter] = useState('all')
   const [quick, setQuick] = useState('')
   const [dlg, setDlg] = useState(null)
@@ -237,7 +238,8 @@ export function TaskAdminTab() {
       supabase.auth.getUser(),
     ])
     const myEmail = String(me?.data?.user?.email || '').toLowerCase()
-    const byEmail = new Map((mem.data || []).map((m) => [String(m.email || '').toLowerCase(), m]))
+    setMembersRaw(mem.data || [])
+    const byEmail = membersByEmail(mem.data || [])
     const list2 = (st.data || [])
       .map((s) => String(s.email || '').trim().toLowerCase())
       .filter((e) => e && e !== myEmail)
@@ -274,7 +276,7 @@ export function TaskAdminTab() {
         tasks: rows,
         subsByTask: subs,
         staff: roster.map((r) => ({ email: r.email })),
-        members: roster.map((r) => ({ email: r.email, full_name: r.name })),
+        members: membersRaw.length ? membersRaw : roster.map((r) => ({ email: r.email, full_name: r.name })),
         admins: myEmail ? [myEmail] : [],
       })
       const d = new Date()

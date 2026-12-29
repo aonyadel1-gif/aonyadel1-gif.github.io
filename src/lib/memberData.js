@@ -172,3 +172,19 @@ export async function deleteMembers(members, onStep) {
   }
   return out
 }
+
+// الإيميل الواحد ممكن يبقى على أكتر من صف في الأعضاء (تسجيل قديم وتسجيل جديد بنفس الإيميل).
+// بناخد أقدم صف = أول تسجيل، عشان اسم الخادم ما يتلخبطش مع صف تاني خد نفس الإيميل.
+export function membersByEmail(members = []) {
+  const map = new Map()
+  for (const m of members) {
+    const e = String(m.email || '').trim().toLowerCase()
+    if (!e) continue
+    const prev = map.get(e)
+    if (!prev) { map.set(e, m); continue }
+    const a = Date.parse(prev.created_at || '') || Number.MAX_SAFE_INTEGER
+    const b = Date.parse(m.created_at || '') || Number.MAX_SAFE_INTEGER
+    if (b < a) map.set(e, m)
+  }
+  return map
+}

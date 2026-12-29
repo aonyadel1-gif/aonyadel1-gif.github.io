@@ -6,6 +6,8 @@
 // وبعدين نحط الصورة JPEG جوه PDF بنفس طريقة cardsPdf.js — من غير أي مكتبة.
 // ---------------------------------------------------------------------------
 
+import { membersByEmail } from './memberData.js'
+
 const A4 = { w: 595.28, h: 841.89 }            // A4 طولي بالنقط
 const W = 1240                                  // 150dpi
 const H = 1754
@@ -295,8 +297,7 @@ export async function tasksPdfBlob({ tasks = [], subsByTask = {}, staff = [], me
   await loadFonts()
   const logo = await loadImage('/logo-192.png')
 
-  const byEmail = new Map()
-  for (const m of members) byEmail.set(String(m.email || '').toLowerCase(), m)
+  const byEmail = membersByEmail(members)
   const adminSet = new Set(admins.map((e) => String(e || '').toLowerCase()))
 
   const roster = staff
