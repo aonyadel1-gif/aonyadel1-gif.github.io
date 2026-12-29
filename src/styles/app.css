@@ -855,7 +855,7 @@ button {
   height: 22px;
   border-radius: 999px;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgba(22, 28, 43, 0.28);
+  box-shadow: 0 1px 3px rgba(22, 28, 43, 0.28), 0 0 0 1px var(--line);
   transition: inset-inline-start 0.18s var(--ease);
 }
 

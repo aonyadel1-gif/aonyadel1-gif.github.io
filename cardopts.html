@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>body{margin:0;padding:20px;background:#ddd;font-family:sans-serif}#w img{display:block;width:1080px;margin:0 0 20px}</style>
+</head><body><div id="w"></div>
+<script type="module">
+import { memberCardBlob, memberCardBackBlob } from '/src/lib/cards.js'
+import QRCode from 'qrcode'
+const qr = await QRCode.toDataURL('https://linktr.ee/Ava_Mina_Family', { width: 640, margin: 1, errorCorrectionLevel: 'H', color: { dark: '#2a2118', light: '#fdf8ee' } })
+const base = { name: 'عوني عادل', photo: '/card-photo.png', logo: '/logo-192.png', number: 'AV-2027-M1', joined: '2023', status: 'عضو نشط' }
+const a = await memberCardBlob(base)
+const b = await memberCardBackBlob({ qr, qrText: 'https://linktr.ee/Ava_Mina_Family', logo: '/logo-192.png' })
+const longName = await memberCardBlob({ ...base, name: 'مارينا مينا عبد المسيح' })
+const w = document.getElementById('w')
+for (const blob of [a, b, longName]) { const i = new Image(); i.src = URL.createObjectURL(blob); w.append(i) }
+document.title = 'ready'
+</script></body></html>
