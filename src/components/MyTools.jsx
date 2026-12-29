@@ -1,6 +1,6 @@
 // أدواتي: كارت العضوية، صورة اليوم، الخلوة والرحلات، شهادة الحضور، وألبوم الفعاليات.
 // كلها بتظهر حسب مفاتيح لوحة الأمين، وبتفتح في شيت ورق من تحت.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
@@ -50,12 +50,38 @@ function Sheet({ title, onClose, children }) {
 }
 
 /* ---------- كارت العضوية ---------- */
+// ضبط صورة العضو على الكارت: بيتحفظ على جهازه هو (مفيش أي تخزين على السيرفر)
+const fitKey = (id) => 'ava.card.fit.' + (id || 'me')
+function readFit(id) {
+  try {
+    const o = JSON.parse(localStorage.getItem(fitKey(id)) || 'null')
+    if (o && typeof o === 'object') {
+      return {
+        zoom: Math.min(3, Math.max(0.5, Number(o.zoom) || 1)),
+        dx: Math.min(1, Math.max(-1, Number(o.dx) || 0)),
+        dy: Math.min(1, Math.max(-1, Number(o.dy) || 0)),
+        flip: !!o.flip,
+      }
+    }
+  } catch { /* أول مرة */ }
+  return { zoom: 1, dx: 0, dy: 0, flip: false }
+}
+const clampFit = (v) => Math.min(1, Math.max(-1, v))
+
 function CardSheet({ me, photo, onClose, onNotify }) {
   const [url, setUrl] = useState('')
   const [blob, setBlob] = useState(null)
   const [backUrl, setBackUrl] = useState('')
   const [backBlob, setBackBlob] = useState(null)
   const [flipped, setFlipped] = useState(false)
+  const [fit, setFit] = useState(() => readFit(me?.id))
+  const [edit, setEdit] = useState(false)
+  const drag = useRef(null)
+  const put = (patch) => setFit((f) => {
+    const n = { ...f, ...patch }
+    try { localStorage.setItem(fitKey(me?.id), JSON.stringify(n)) } catch { /* ignore */ }
+    return n
+  })
   const [msg, setMsg] = useState('')
   const [badge, setBadge] = useState('')
   const [streak, setStreak] = useState(0)
@@ -81,7 +107,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
     ;(async () => {
       try {
         // الكود بقى بيوّدي على روابط الأسرة (لينك تري) مش على لينك العضو
-        const qr = await QRCode.toDataURL(CARD_LINK, { width: 640, margin: 1, errorCorrectionLevel: 'H', color: { dark: '#2a2118', light: '#fbf7ea' } })
+        const qr = await QRCode.toDataURL(CARD_LINK, { width: 640, margin: 1, errorCorrectionLevel: 'H', color: { dark: '#2a2118', light: '#f4ecd800' } })
         const b = await memberCardBlob({
           name: me?.full_name || '',
           photo: photo || null,
@@ -90,6 +116,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
           number: cardNumber(me),
           joined: cardJoined(me),
           status: cardStatus(me),
+          fit,
         })
         if (!alive || !b) return
         made = URL.createObjectURL(b)
@@ -113,7 +140,7 @@ function CardSheet({ me, photo, onClose, onNotify }) {
       if (made) URL.revokeObjectURL(made)
       if (madeBack) URL.revokeObjectURL(madeBack)
     }
-  }, [me?.id, me?.full_name, me?.year, me?.department, photo, badge, streak])
+  }, [me?.id, me?.full_name, me?.year, me?.department, photo, badge, streak, fit.zoom, fit.dx, fit.dy, fit.flip])
 
   return (
     <Sheet title="كارت العضوية" onClose={onClose}>
@@ -123,8 +150,23 @@ function CardSheet({ me, photo, onClose, onNotify }) {
           role="button"
           tabIndex={0}
           aria-label="اقلب الكارت"
-          onClick={() => setFlipped((f) => !f)}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlipped((f) => !f) } }}
+          onClick={() => { if (!edit && !flipped) setFlipped((f) => !f) }}
+          onKeyDown={(e) => { if (!edit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setFlipped((f) => !f) } }}
+          onPointerDown={(e) => {
+            if (!edit || flipped) return
+            drag.current = { x: e.clientX, y: e.clientY, dx: fit.dx, dy: fit.dy }
+            try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+          }}
+          onPointerMove={(e) => {
+            if (!drag.current || !edit || flipped) return
+            const r = e.currentTarget.getBoundingClientRect()
+            put({
+              dx: clampFit(drag.current.dx + (e.clientX - drag.current.x) / (r.width * 0.55)),
+              dy: clampFit(drag.current.dy + (e.clientY - drag.current.y) / (r.height * 0.55)),
+            })
+          }}
+          onPointerUp={() => { drag.current = null }}
+          onPointerCancel={() => { drag.current = null }}
         >
           <div className="idflip-in">
             <div className="idflip-face">
@@ -137,6 +179,28 @@ function CardSheet({ me, photo, onClose, onNotify }) {
         </div>
       </div>
       {msg && <p className="small" role="alert" style={{ color: 'var(--danger)' }}>{msg}</p>}
+      <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+        <button type="button" className={'btn btn-sm ' + (edit ? 'btn-p' : 'btn-soft')} onClick={() => setEdit((e) => !e)}>{edit ? 'خلصت التعديل' : '✏️ عدّل صورتك'}</button>
+        {edit && <button type="button" className="btn btn-sm btn-d" onClick={() => put({ zoom: 1, dx: 0, dy: 0, flip: false })}>رجّع زي الأول</button>}
+      </div>
+      {edit && (
+        <div className="card stack gap8" style={{ padding: 12 }}>
+          <label className="small row between" style={{ alignItems: 'center', gap: 8 }}>
+            <span>حجم الصورة</span>
+            <input type="range" min="0.5" max="2.6" step="0.02" value={fit.zoom} onChange={(e) => put({ zoom: Number(e.target.value) })} style={{ flex: 1 }} />
+          </label>
+          <label className="small row between" style={{ alignItems: 'center', gap: 8 }}>
+            <span>يمين / شمال</span>
+            <input type="range" min="-1" max="1" step="0.01" value={fit.dx} onChange={(e) => put({ dx: Number(e.target.value) })} style={{ flex: 1 }} />
+          </label>
+          <label className="small row between" style={{ alignItems: 'center', gap: 8 }}>
+            <span>فوق / تحت</span>
+            <input type="range" min="-1" max="1" step="0.01" value={fit.dy} onChange={(e) => put({ dy: Number(e.target.value) })} style={{ flex: 1 }} />
+          </label>
+          <button type="button" className={'btn btn-sm ' + (fit.flip ? 'btn-p' : 'btn-d')} onClick={() => put({ flip: !fit.flip })}>↔️ اقلب الصورة</button>
+          <span className="small muted">تقدر كمان تسحب الصورة بإيدك على الكارت وهو في وضع التعديل. الضبط بيتحفظ على جهازك وبيتفضل زي ما هو.</span>
+        </div>
+      )}
       <p className="small muted">الكارت فيه اسمك وصورتك وكود يتأكد من عضويتك. دوس عليه يقلب على ظهره — وتقدر تحفظ اللي قدامك في صور الموبايل.</p>
       <div className="sheet-btns">
         <button type="button" className="btn btn-p" disabled={!(flipped ? backBlob : blob)} onClick={() => { const b = flipped ? backBlob : blob; if (b) saveBlob(b, flipped ? 'ava-member-card-back.jpg' : 'ava-member-card.jpg') }}>{flipped ? 'حفظ الضهر' : 'حفظ في الصور'}</button>
