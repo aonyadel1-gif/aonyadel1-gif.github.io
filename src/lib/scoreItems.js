@@ -1,3 +1,4 @@
+import { membersByEmail } from './memberData.js'
 // بنود «أشطر خادم»: كل بند ليه اسم ووزن ومصدر (تلقائي من الداتا أو يدوي) ومفتاح تشغيل.
 // البنود بتتحفظ في site_settings (مفتاح score_items) والنقاط اليدوية في score_manual،
 // فمفيش أي تغيير في الجداول. الحساب كله على الجهاز لكل شهر لوحده.
@@ -126,9 +127,7 @@ export function scoreItems({
     ;(mine[e] = mine[e] || []).push(m)
   })
   const byEmail = {}
-  members.forEach((m) => {
-    if (m.email) byEmail[lower(m.email)] = m
-  })
+  membersByEmail(members).forEach((m, e) => { byEmail[e] = m })
   const taskSet = new Set(tasks.filter((t) => monthOf(t.deadline) === month).map((t) => String(t.id)))
   const trainSet = new Set(trainItems.filter((it) => monthOf(it.due_at || it.opens_at) === month).map((it) => String(it.id)))
   const taskDue = taskSet.size
