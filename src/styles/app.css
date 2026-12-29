@@ -834,6 +834,44 @@ button {
   border-color: var(--gold-text);
 }
 
+/* مفتاح تشغيل/إيقاف في لوحة الأمين (نفس ألوان اللوحة، شغال في العربي والإنجليزي) */
+.adm-sw {
+  flex: none;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  position: relative;
+  padding: 0;
+}
+
+.adm-sw::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(22, 28, 43, 0.28);
+  transition: inset-inline-start 0.18s var(--ease);
+}
+
+.adm-sw.on {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.adm-sw.on::after {
+  inset-inline-start: calc(100% - 25px);
+}
+
+.adm-sw:disabled {
+  opacity: 0.55;
+}
+
 .adm-badge {
   position: absolute;
   top: 4px;

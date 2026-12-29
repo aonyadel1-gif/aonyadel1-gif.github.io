@@ -87,7 +87,7 @@ export function Modal({ title, onClose, children }) {
 }
 
 // حقول: { name, label, type: text|textarea|date|number|url|email|select|image|checkbox, options:[[v,l]], required, hint }
-export function FormDialog({ title, fields, initial = {}, onSave, onClose, saveLabel = 'حفظ' }) {
+export function FormDialog({ title, fields, initial = {}, onSave, onClose, saveLabel = 'حفظ', extra }) {
   const [v, setV] = useState(() => {
     const o = {}
     fields.forEach((f) => {
@@ -161,6 +161,8 @@ export function FormDialog({ title, fields, initial = {}, onSave, onClose, saveL
           )
         })}
         {err && <p className="small" style={{ color: 'var(--danger)', margin: 0 }}>فشل الحفظ: {err}</p>}
+        {/* extra: حاجة تتعرض جوه الفورم وبتتغير مع القيم (زي معاينة الإشعار) */}
+        {typeof extra === 'function' ? extra(v) : extra}
         <div className="row gap8">
           <button type="submit" className="btn btn-p" disabled={busy} style={{ flex: 1 }}>{busy ? '...' : saveLabel}</button>
           <button type="button" className="btn btn-d" onClick={onClose} style={{ flex: 1 }}>إلغاء</button>
@@ -188,6 +190,21 @@ export function Item({ thumb, title, tag, sub, children, actions }) {
 
 export function Tag({ children, tone }) {
   return <span className="chip" style={{ height: 24, padding: '0 10px', fontSize: 12, marginInlineStart: 6, background: tone === 'ok' ? 'var(--ok-bg)' : tone === 'bad' ? 'var(--danger-bg)' : undefined }}>{children}</span>
+}
+
+// مفتاح تشغيل/إيقاف (role=switch) — بألوان اللوحة نفسها، وبيمشي مع العربي والإنجليزي
+export function Toggle({ on, onChange, disabled, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={!!on}
+      aria-label={label || (on ? 'إيقاف' : 'تشغيل')}
+      disabled={disabled}
+      className={'adm-sw' + (on ? ' on' : '')}
+      onClick={() => onChange && onChange(!on)}
+    />
+  )
 }
 
 export function Btn({ onClick, children, kind = 'd', disabled }) {
