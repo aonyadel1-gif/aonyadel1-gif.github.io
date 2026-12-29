@@ -6,14 +6,6 @@ import { supabase } from '../../lib/supabase.js'
 import { Btn, Tag } from './kit.jsx'
 
 const KIND = { daily: 'آية اليوم', verse: 'آية اليوم', events: 'الفعاليات', event: 'فعالية', birthday: 'عيد ميلاد', library: 'المكتبة', manual: 'رسالة', remind: 'تذكير' }
-const KEYS = ['push_name_on', 'push_remind_on', 'push_remind_mins', 'push_remind_title', 'push_remind_body']
-const DEF = {
-  push_name_on: '1',
-  push_remind_on: '0',
-  push_remind_mins: '60',
-  push_remind_title: 'يا {name}، لسه ما قريتش آية النهاردة 🌿',
-  push_remind_body: 'آية النهاردة مستنياك — دقيقة واحدة وتخلصها. اضغط تفتحها.',
-}
 const pct = (o, s) => (s ? Math.round((o / s) * 100) : 0)
 const n = (x) => Number(x || 0).toLocaleString('ar-EG')
 const dayAr = (d) => {
@@ -97,23 +89,20 @@ export function OpenStats() {
   )
 }
 
-// اسم العضو في الإشعار + التذكير التاني لو ما فتحش
+// اسم العضو في الإشعار. (التذكير التاني بقى له صفّه في تبويب «الإشعارات» نفسه،
+// ومفاتيحه push_remind_* في site_settings زي ما هي.)
 export function PushExtras() {
   const [v, setV] = useState(null)
-  const [tt, setTt] = useState('')
-  const [bb, setBb] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     (async () => {
-      const r = await supabase.from('site_settings').select('key,value').in('key', KEYS)
-      const o = { ...DEF }
+      const r = await supabase.from('site_settings').select('key,value').in('key', ['push_name_on'])
+      const o = { push_name_on: '1' }
       ;(r.data || []).forEach((x) => {
         if (x.value !== null && x.value !== undefined && String(x.value) !== '') o[x.key] = String(x.value)
       })
       setV(o)
-      setTt(o.push_remind_title)
-      setBb(o.push_remind_body)
     })()
   }, [])
   const save = async (patch) => {
@@ -128,34 +117,15 @@ export function PushExtras() {
   }
   if (!v) return null
   const nameOn = v.push_name_on !== '0'
-  const remOn = v.push_remind_on === '1'
   return (
     <div className="card stack gap8" style={{ padding: 14 }}>
-      <b>✍️ اسم العضو والتذكير</b>
+      <b>✍️ اسم العضو في الإشعار</b>
       <div className="row between small" style={{ alignItems: 'center', gap: 8 }}>
         <span style={{ flex: 1 }}>اسم العضو في الإشعار — «يا عوني، آية النهاردة…» بدل السطر العام</span>
         <Btn kind={nameOn ? 'p' : undefined} disabled={busy} onClick={() => save({ push_name_on: nameOn ? '0' : '1' })}>{nameOn ? 'شغال' : 'متوقف'}</Btn>
       </div>
       <span className="small muted">بيتحط الاسم الأول بس. لو حبيت تكتبه في مكان معين في القالب اكتب <code dir="ltr" style={{ display: 'inline-block' }}>{'{name}'}</code> وهيتحوّل لاسم صاحبه.</span>
-      <div style={{ borderTop: '1px dashed var(--line)', margin: '6px 0' }} />
-      <div className="row between small" style={{ alignItems: 'center', gap: 8 }}>
-        <span style={{ flex: 1 }}>تذكير تاني لو العضو ما فتحش الإشعار — بنص مختلف</span>
-        <Btn kind={remOn ? 'p' : undefined} disabled={busy} onClick={() => save({ push_remind_on: remOn ? '0' : '1' })}>{remOn ? 'شغال' : 'متوقف'}</Btn>
-      </div>
-      <div className="row gap8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-        <span className="small">يبعت التذكير بعد</span>
-        <select className="input" style={{ width: 'auto', height: 40 }} value={v.push_remind_mins} disabled={busy} onChange={(e) => save({ push_remind_mins: e.target.value })}>
-          {[30, 45, 60, 90, 120].map((m) => <option key={m} value={String(m)}>{m} دقيقة</option>)}
-        </select>
-        <span className="small muted">لو لسه ما فتحوش (بيتأخر لحد ١٠ دقايق كمان)</span>
-      </div>
-      <input className="input" value={tt} disabled={busy} onChange={(e) => setTt(e.target.value)} placeholder="عنوان التذكير" />
-      <textarea className="input" rows={2} style={{ height: 'auto', padding: 12 }} value={bb} disabled={busy} onChange={(e) => setBb(e.target.value)} placeholder="نص التذكير" />
-      <span className="small muted">تقدر تستخدم <code dir="ltr" style={{ display: 'inline-block' }}>{'{name}'}</code> في العنوان والنص. التذكير بيتبعت للإشعارات التلقائية بس (آية اليوم، الفعاليات، المكتبة) — مش للرسائل اليدوية.</span>
-      <div className="row gap8">
-        <Btn kind="p" disabled={busy} onClick={() => save({ push_remind_title: tt, push_remind_body: bb })}>حفظ نص التذكير</Btn>
-        {msg && <span className="small">{msg}</span>}
-      </div>
+      {msg && <span className="small">{msg}</span>}
     </div>
   )
 }
