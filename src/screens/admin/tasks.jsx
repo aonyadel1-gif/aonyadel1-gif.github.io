@@ -6,6 +6,8 @@ import { supabase } from '../../lib/supabase.js'
 import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { saveManualNotifications } from '../../lib/notif.js'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
+import { tasksPdfBlob } from '../../lib/tasksPdf.js'
+import { saveBlob } from '../../lib/memberData.js'
 
 // تاسك جديد = إشعار لكل الخدام: صندوق الإشعارات في التطبيق، وكمان إشعار على الموبايل
 // (الخدام اللي معاهم حساب إشعارات مفعّل). البريد هو اللي بيربط صف الخادم بعضويته.
@@ -208,15 +210,42 @@ export function TaskAdminTab() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState([])
+  const [subs, setSubs] = useState({})
+  const [roster, setRoster] = useState([])
+  const [filter, setFilter] = useState('all')
+  const [quick, setQuick] = useState('')
   const [dlg, setDlg] = useState(null)
   const [view, setView] = useState(null)
+  const [pdfBusy, setPdfBusy] = useState(false)
   const lock = useCallback((r) => { if (r === 'bad_pass' || r === 'locked') setPass(null) }, [])
+
+  // التاسكات + تسليمات كل تاسك + قايمة الخدام وأسمائهم — مرة واحدة بعد فتح الصفحة
   const load = useCallback(async (p) => {
     const { data } = await supabase.rpc('task_list_pw', { p_pass: p })
     if (data?.r !== 'ok') { lock(data?.r); return data?.r || 'error' }
-    setRows(data.rows || [])
+    const list = data.rows || []
+    setRows(list)
+    const map = {}
+    for (const t of list) {
+      const r = await supabase.rpc('task_subs_pw', { p_pass: p, p_task: t.id })
+      if (r.data?.r === 'ok') map[t.id] = r.data.rows || []
+    }
+    setSubs(map)
+    const [st, mem, me] = await Promise.all([
+      supabase.from('staff').select('email'),
+      supabase.from('members').select('email, full_name').limit(2000),
+      supabase.auth.getUser(),
+    ])
+    const myEmail = String(me?.data?.user?.email || '').toLowerCase()
+    const byEmail = new Map((mem.data || []).map((m) => [String(m.email || '').toLowerCase(), m]))
+    const list2 = (st.data || [])
+      .map((s) => String(s.email || '').trim().toLowerCase())
+      .filter((e) => e && e !== myEmail)
+      .map((e) => ({ email: e, name: String(byEmail.get(e)?.full_name || '').trim() }))
+    setRoster(list2)
     return 'ok'
   }, [lock])
+
   async function unlock(e) {
     e.preventDefault()
     if (!pw) return
@@ -233,24 +262,133 @@ export function TaskAdminTab() {
       <GateCard title="تاسكات الخدام مقفولة" label="كلمة السر" pw={pw} setPw={setPw} msg={msg} busy={busy} onSubmit={unlock} btn="فتح" />
     )
   }
+
+  // كشف التاسكات PDF — بيتبني من بيانات التطبيق نفسها لحظة الضغط
+  async function makePdf() {
+    if (!rows.length || pdfBusy) return
+    setPdfBusy(true)
+    try {
+      const me = await supabase.auth.getUser()
+      const myEmail = me?.data?.user?.email || ''
+      const blob = await tasksPdfBlob({
+        tasks: rows,
+        subsByTask: subs,
+        staff: roster.map((r) => ({ email: r.email })),
+        members: roster.map((r) => ({ email: r.email, full_name: r.name })),
+        admins: myEmail ? [myEmail] : [],
+      })
+      const d = new Date()
+      const p2 = (n) => String(n).padStart(2, '0')
+      saveBlob(blob, `ava-tasks-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.pdf`)
+    } catch {
+      window.alert('تعذر عمل ملف التاسكات — جرّب تاني')
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
+  // مد الميعاد بسرعة: من الميعاد القديم، أو من دلوقتي لو عدّى
+  async function extend(t, days) {
+    const old = new Date(t.deadline).getTime()
+    const base = Math.max(old || 0, Date.now())
+    const next = new Date(base + days * 864e5)
+    const { data } = await supabase.rpc('task_save_pw', {
+      p_pass: pass, p_id: t.id, p_title: t.title, p_desc: t.description || '', p_deadline: next.toISOString(),
+    })
+    if (data !== 'ok') { lock(data); return window.alert(MSG[data] || 'تعذر التمديد') }
+    setQuick('')
+    await load(pass)
+  }
+
   const init = (t) => (t ? { title: t.title, desc: t.description || '', ...(() => { const p = cairoParts(t.deadline); return { d: p.date, tm: p.time } })() } : { tm: '23:59' })
+  const now = Date.now()
+  const isOpen = (t) => new Date(t.deadline).getTime() > now
+  const soon = (t) => isOpen(t) && new Date(t.deadline).getTime() - now < 3 * 864e5
+  const doneOf = (t) => (subs[t.id] || []).length
+  const filesOf = (t) => (subs[t.id] || []).reduce((n, s) => n + ((s.files || []).length), 0)
+  const missingOf = (t) => {
+    const got = new Set((subs[t.id] || []).map((s) => String(s.email || '').toLowerCase()))
+    return roster.filter((r) => !got.has(r.email))
+  }
+  const shown = rows.filter((t) => (filter === 'open' ? isOpen(t) : filter === 'soon' ? soon(t) : filter === 'closed' ? !isOpen(t) : true))
+  const ordered = [...shown].sort((a, b) => {
+    const oa = isOpen(a); const ob = isOpen(b)
+    if (oa !== ob) return oa ? -1 : 1
+    return oa ? new Date(a.deadline) - new Date(b.deadline) : new Date(b.deadline) - new Date(a.deadline)
+  })
+  const nOpen = rows.filter(isOpen).length
+  const nClosed = rows.length - nOpen
+  // «تسليمات» = كل التسليمات اللي وصلت. «لسه» = خدام لسه عليهم حاجة في تاسك مفتوح
+  const nDone = rows.reduce((n, t) => n + doneOf(t), 0)
+  const owed = new Set()
+  for (const t of rows) {
+    if (!isOpen(t)) continue
+    for (const m of missingOf(t)) owed.add(m.email)
+  }
+  const nLeft = owed.size
+
   return (
     <div className="stack gap12">
-      <Btn kind="p" onClick={() => setDlg({})}>＋ تاسك جديد</Btn>
+      <div className="row gap8">
+        <Btn kind="p" onClick={() => setDlg({})}>＋ تاسك جديد</Btn>
+        <Btn disabled={pdfBusy || !rows.length} onClick={makePdf}>{pdfBusy ? '...' : 'PDF'}</Btn>
+      </div>
+
+      {!!rows.length && (
+        <div className="row gap8 tstats">
+          <div className="tstat"><b>{nOpen}</b><span>مفتوح</span></div>
+          <div className="tstat"><b>{nClosed}</b><span>اتقفل</span></div>
+          <div className="tstat ok"><b>{nDone}</b><span>تسليمات</span></div>
+          <div className="tstat bad"><b>{nLeft}</b><span>لسه</span></div>
+        </div>
+      )}
+
+      {!!rows.length && (
+        <div className="row gap8" style={{ flexWrap: 'wrap' }}>
+          {[['all', 'الكل'], ['open', 'مفتوح'], ['soon', 'قرب يخلص'], ['closed', 'اتقفل']].map(([k, lbl]) => (
+            <button key={k} type="button" className={'chip tf' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{lbl}</button>
+          ))}
+        </div>
+      )}
+
       {!rows.length && <p className="small muted">لا توجد تاسكات بعد.</p>}
-      {rows.map((t) => {
-        const open = new Date(t.deadline) > new Date()
+      {!!rows.length && !ordered.length && <p className="small muted">مفيش تاسكات في الفلتر ده.</p>}
+
+      {ordered.map((t) => {
+        const done = doneOf(t)
+        const total = roster.length || 0
+        const pct = total ? Math.round((done * 100) / total) : 0
+        const miss = missingOf(t)
+        const open = isOpen(t)
         return (
-          <Item key={t.id} title={t.title} tag={<><Tag tone={open ? 'ok' : 'bad'}>{open ? 'مفتوح' : 'اتقفل'}</Tag>{open && <Cd to={t.deadline} k="deadlines" pre="باقي" />}</>} sub={`آخر معاد: ${fmt(t.deadline)} · ${t.subs} تسليم`}
+          <Item key={t.id} title={t.title} tag={<><Tag tone={open ? 'ok' : 'bad'}>{open ? 'مفتوح' : 'اتقفل'}</Tag>{open && <Cd to={t.deadline} k="deadlines" pre="باقي" />}</>} sub={`آخر معاد: ${fmt(t.deadline)} · ${done} تسليم`}
             actions={<>
-              <Btn onClick={() => setView(t)}>التسليمات</Btn>
+              <Btn kind="p" onClick={() => setView(t)}>التسليمات 📎 {filesOf(t)}</Btn>
+              <Btn onClick={() => setQuick(quick === t.id ? '' : t.id)}>مد الميعاد</Btn>
               <Btn onClick={() => setDlg(t)}>تعديل</Btn>
               <Btn onClick={async () => { if (!(await ask(`حذف "${t.title}" وكل تسليماته؟`))) return; const { data } = await supabase.rpc('task_delete_pw', { p_pass: pass, p_id: t.id }); if (data !== 'ok') { lock(data); return window.alert(MSG[data] || 'تعذر الحذف') } load(pass) }}>حذف</Btn>
             </>}>
+            {!!total && (
+              <>
+                <div className="tbar"><i style={{ width: pct + '%' }} /></div>
+                <div className="row between small"><span><b>{done} من {total}</b> سلّموا</span><span className="muted">{pct}%</span></div>
+                {!!miss.length && (
+                  <div className="tmiss">لسه: {miss.slice(0, 3).map((m) => m.name || 'من غير اسم').join('، ')}{miss.length > 3 ? ` +${miss.length - 3}` : ''}</div>
+                )}
+              </>
+            )}
+            {quick === t.id && (
+              <div className="row gap8 tquick">
+                <Btn onClick={() => extend(t, 1)}>＋ يوم</Btn>
+                <Btn onClick={() => extend(t, 3)}>＋ ٣ أيام</Btn>
+                <Btn onClick={() => extend(t, 7)}>＋ أسبوع</Btn>
+              </div>
+            )}
             {t.description && <p className="small" style={{ margin: 0, whiteSpace: 'pre-line' }}>{t.description}</p>}
           </Item>
         )
       })}
+
       {dlg && (
         <FormDialog title={dlg.id ? 'تعديل التاسك' : 'تاسك جديد'} initial={init(dlg.id ? dlg : null)}
           fields={[

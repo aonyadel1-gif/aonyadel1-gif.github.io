@@ -1093,3 +1093,18 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 .idflip-face img { width: 100%; display: block; }
 .idflip-back { position: absolute; inset: 0; transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) { .idflip-in { transition: none; } }
+
+/* ---------- صفحة تاسكات الخدام: أرقام وملخص وشريط تقدم ---------- */
+.tstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tstat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 6px; text-align: center; }
+.tstat b { display: block; font-family: var(--f-disp); font-size: 19px; color: var(--navy); line-height: 1.2; }
+.tstat span { font-size: 10.5px; color: var(--muted); }
+.tstat.ok b { color: var(--ok); }
+.tstat.bad b { color: var(--danger); }
+.chip.tf { height: 32px; padding: 0 14px; font-size: 12.5px; background: var(--surface); border: 1px solid var(--line); }
+.chip.tf.on { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+.tbar { height: 9px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
+.tbar i { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
+.tmiss { font-size: 12px; color: var(--warn); background: var(--warn-bg); border-radius: 10px; padding: 5px 9px; }
+.tquick { background: var(--gold-soft); border-radius: 12px; padding: 8px; flex-wrap: wrap; }
+.tquick .btn { height: 34px; padding: 0 12px; font-size: 12.5px; }
