@@ -490,7 +490,7 @@ export function PushCfgTab({ go }) {
       <div className="card stack gap8" style={{ padding: 14 }}>
         <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
           <b>🔔 كل الإشعارات من الشاشة دي</b>
-          <span className="chip" style={{ height: 26, padding: '0 12px', fontSize: 12 }}>{live.toLocaleString('ar-EG')} شغالة من {total.toLocaleString('ar-EG')}</span>
+          <span className="chip" style={{ height: 26, padding: '0 12px', fontSize: 12 }}>{live} شغالة من {total}</span>
         </div>
         <span className="small muted">
           لكل نوع: مفتاح تشغيل/إيقاف، ميعاد بتوقيت القاهرة، نص أو قالب، ومعاينة قبل الحفظ. النوع اللي مفتاحه مقفول مش بيتبعت في معاده.
