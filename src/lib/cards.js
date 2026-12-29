@@ -210,7 +210,7 @@ function cardPaper(x, W, H) {
 }
 
 // وش الكارت: الورق الكريمي والموجة البني والكنيسة بالقلم، وفوقهم الصورة والاسم والرقم.
-export async function memberCardBlob({ name = '', photo = null, logo = null, number = '', joined = '', status = 'عضو نشط', patron = CARD_PATRON } = {}) {
+export async function memberCardBlob({ name = '', photo = null, logo = null, number = '', joined = '', status = 'عضو نشط', patron = CARD_PATRON, fit = null } = {}) {
   await fonts()
   const W = 1080
   const H = 680
@@ -315,8 +315,23 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.rect(-IW / 2, -PH / 2 + 14, IW, IH)
   x.clip()
   if (im) {
-    const sc = Math.max(IW / im.width, IH / im.height)
-    x.drawImage(im, -IW / 2 + (IW - im.width * sc) / 2, -PH / 2 + 14 + (IH - im.height * sc) / 2, im.width * sc, im.height * sc)
+    // ضبط العضو لصورته: تكبير/تصغير، تحريك يمين وشمال وفوق وتحت، وقلب
+    const z = Math.min(3, Math.max(0.5, Number(fit?.zoom) || 1))
+    const dx = Math.min(1, Math.max(-1, Number(fit?.dx) || 0))
+    const dy = Math.min(1, Math.max(-1, Number(fit?.dy) || 0))
+    const sc = Math.max(IW / im.width, IH / im.height) * z
+    const dw = im.width * sc
+    const dh = im.height * sc
+    const cx = -IW / 2 + (IW - dw) / 2 + (dx * (dw - IW)) / 2
+    const cy = -PH / 2 + 14 + (IH - dh) / 2 + (dy * (dh - IH)) / 2
+    if (fit?.flip) {
+      x.save()
+      x.scale(-1, 1)
+      x.drawImage(im, -cx - dw, cy, dw, dh)
+      x.restore()
+    } else {
+      x.drawImage(im, cx, cy, dw, dh)
+    }
   } else {
     x.fillStyle = '#e7dcc4'
     x.fillRect(-IW / 2, -PH / 2 + 14, IW, IH)
@@ -353,28 +368,47 @@ export async function memberCardBlob({ name = '', photo = null, logo = null, num
   x.fillStyle = CARD_MUTED
   x.fillText(pLabel, PX + nw + 12, 604)
 
-  // الاسم على سطر واحد: الأول بحبر غامق والتاني بأحمر الشعار
+  // الاسم: الأول بحبر غامق والباقي بأحمر الشعار.
+  // لو طويل بيلتف على سطرين، ولو لسه طويل بيصغر — ومابيقربش من الصورة في أي حال.
   const parts = String(name || 'اسم المخدوم').trim().split(/\s+/).filter(Boolean)
-  const first = parts.shift() || 'اسم المخدوم'
-  const rest = parts.join(' ')
-  const NAME_MAX = RIGHT - 398
+  if (!parts.length) parts.push('اسم المخدوم')
+  const NAME_MAX = RIGHT - 406 // حد الصورة + مسافة أمان
+  const wrapAt = (sz) => {
+    x.font = `800 ${sz}px Alexandria, sans-serif`
+    const lines = []
+    let cur = ''
+    parts.forEach((w) => {
+      const t = cur ? cur + ' ' + w : w
+      if (x.measureText(t).width > NAME_MAX && cur) { lines.push(cur); cur = w } else cur = t
+    })
+    if (cur) lines.push(cur)
+    return lines
+  }
   let size = 88
-  const setFont = () => { x.font = `800 ${size}px Alexandria, sans-serif` }
-  setFont()
-  while (size > 44 && (x.measureText(first + ' ' + rest).width > NAME_MAX)) {
+  let lines = wrapAt(size)
+  while (size > 30 && (lines.length > 2 || lines.some((l) => x.measureText(l).width > NAME_MAX))) {
     size -= 2
-    setFont()
+    lines = wrapAt(size)
   }
+  if (lines.length > 2) {
+    lines = lines.slice(0, 2)
+    while (lines[1].length > 1 && x.measureText(lines[1] + '…').width > NAME_MAX) lines[1] = lines[1].slice(0, -1)
+    lines[1] += '…'
+  }
+  const lineH = Math.round(size * 1.06)
+  const bottomY = 336
   const spaceW = x.measureText(' ').width
-  const firstW = x.measureText(first).width
-  const baseY = 312
   x.textAlign = 'right'
-  x.fillStyle = CARD_INK
-  x.fillText(first, RIGHT, baseY)
-  if (rest) {
-    x.fillStyle = CARD_RED
-    x.fillText(rest, RIGHT - firstW - spaceW, baseY)
-  }
+  let li = 0
+  let cx = RIGHT
+  parts.forEach((w, i) => {
+    const ww = x.measureText(w).width
+    if (cx < RIGHT && cx - ww < RIGHT - NAME_MAX) { li += 1; cx = RIGHT }
+    if (li > lines.length - 1) return
+    x.fillStyle = i === 0 ? CARD_INK : CARD_RED
+    x.fillText(w, cx, bottomY - (lines.length - 1 - li) * lineH)
+    cx -= ww + spaceW
+  })
 
   // الجدول: الانضمام + الحالة
   const rowY = 410
@@ -433,17 +467,6 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   x.closePath()
   x.fill()
 
-  // شريط كريمي رأسي ورا اللوجو
-  x.fillStyle = '#f4e4c6'
-  x.beginPath()
-  x.moveTo(869, -20)
-  x.lineTo(1021, -20)
-  x.lineTo(1021, 205)
-  x.quadraticCurveTo(1021, 272, 945, 272)
-  x.quadraticCurveTo(869, 272, 869, 205)
-  x.closePath()
-  x.fill()
-
   // اللوجو
   const lg = roundLogo(await asImg(logo), 160)
   if (lg) {
@@ -471,37 +494,37 @@ export async function memberCardBackBlob({ qr = '', logo = null } = {}) {
   x.font = '600 22px ' + BODYF
   x.fillText(CARD_VERSE_REF, 780, 138)
 
-  // الـQR في نص الكارت + إطار بني + شريط «امسح الكود»
+  // الـQR على ورق الكارت نفسه — من غير مربع ولا إطار حواليه
   const q = await asImg(qr)
-  const PX0 = 70
-  const PY0 = 160
-  const PW0 = 660
-  const PH0 = 485
-  x.fillStyle = '#fdf8ee'
-  x.fillRect(PX0, PY0, PW0, PH0)
-  x.strokeStyle = CARD_BROWN
-  x.lineWidth = 12
-  x.strokeRect(PX0 + 6, PY0 + 6, PW0 - 12, PH0 - 12)
   const FS = 400
-  const FX = PX0 + (PW0 - FS) / 2
-  const FY = PY0 + 12
+  const FX = 300
+  const FY = 146
   if (q) x.drawImage(q, FX, FY, FS, FS)
-  // شريط «امسح الكود»
-  const pw = 300
-  const ph = 46
-  const px = PX0 + (PW0 - pw) / 2
-  const py = FY + FS + 14
-  x.fillStyle = CARD_BROWN
+  // خط رفيع تحت الكود + «امسح الكود» بلون البني، بدل الشريط الممتلئ
+  const lineW = 240
+  const lineX = FX + (FS - lineW) / 2
+  const lineY = FY + FS + 26
+  x.strokeStyle = 'rgba(42,33,24,0.3)'
+  x.lineWidth = 2
   x.beginPath()
-  x.roundRect ? x.roundRect(px, py, pw, ph, 26) : x.rect(px, py, pw, ph)
-  x.fill()
+  x.moveTo(lineX, lineY)
+  x.lineTo(lineX + lineW, lineY)
+  x.stroke()
   x.textAlign = 'center'
-  x.fillStyle = CARD_CREAM
-  x.font = '700 24px ' + BODYF
-  x.fillText('امسح الكود', px + pw / 2, py + 31)
+  x.fillStyle = CARD_BROWN
+  x.font = '700 26px ' + BODYF
+  x.fillText('امسح الكود', FX + FS / 2, lineY + 34)
+
+
+  // اسم الأسرة تحت الكود — يوزّن الفراغ من غير أي لينك مكتوب
+  x.textAlign = 'center'
+  x.fillStyle = 'rgba(42,33,24,0.55)'
+  x.font = '700 17px ' + MONO
+  try { x.letterSpacing = '5px' } catch { /* مش مدعوم */ }
+  x.fillText('AVA MINA FAMILY', FX + FS / 2, 646)
+  try { x.letterSpacing = '0px' } catch { /* مش مدعوم */ }
 
   // الإصدار في الشريط البني
-  x.textAlign = 'center'
   x.fillStyle = '#d8bf9e'
   x.font = '500 18px ' + BODYF
   x.fillText('إصدار ' + CARD_YEAR, 945, 640)

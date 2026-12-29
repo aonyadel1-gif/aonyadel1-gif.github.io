@@ -482,7 +482,7 @@ function CardPdfExport({ members }) {
     setBusy(true); setMsg(''); setProg({ done: 0, total: list.length })
     try {
       const QRCode = (await import('qrcode')).default
-      const qrUrl = await QRCode.toDataURL(CARD_LINK, { width: 640, margin: 1, errorCorrectionLevel: 'H', color: { dark: '#2a2118', light: '#fbf7ea' } })
+      const qrUrl = await QRCode.toDataURL(CARD_LINK, { width: 640, margin: 1, errorCorrectionLevel: 'H', color: { dark: '#2a2118', light: '#f4ecd800' } })
       const [qrImg, logoImg] = await Promise.all([imgOf(qrUrl), imgOf('/logo-192.png')])
       const cards = []
       for (let i = 0; i < list.length; i += 1) {
