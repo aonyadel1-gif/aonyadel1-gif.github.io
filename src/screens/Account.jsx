@@ -281,9 +281,6 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
       </div>
 
       <section className="card reveal d2" style={{ padding: '6px 16px', marginTop: 12 }}>
-        <Row label={t('notifications')}>
-          <span className="small muted">{t('bdayNotify')}</span>
-        </Row>
         <InstallRow />
         <Row label={t('welcomeScreen')}>
           <button type="button" className="btn btn-d btn-sm" onClick={onWelcome}>
