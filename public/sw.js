@@ -1,7 +1,7 @@
 // Service worker: بيخلّي التطبيق يفتح ويشتغل على النت الضعيف أو من غير نت.
 // بيانات Supabase ما بتتخزنش هنا (عشان بيانات الأعضاء والدخول ما تتعرضش من كاش قديم).
 
-const VERSION = 'ava-v38'
+const VERSION = 'ava-v39'
 const SHELL = ['/index.html', '/offline.html', '/logo.webp', '/logo-192.png', '/badge-96.png', '/manifest.webmanifest']
 
 // كل ملفات /assets (الشاشات الكسولة كمان) عشان التطبيق يفتح بدون نت. لو فشل ده ما بيوقفش التثبيت.
@@ -215,6 +215,36 @@ self.addEventListener('push', (e) => {
     ]),
   )
 })
+// كروم بيغيّر الاشتراك من نفسه أحيانًا (تحديث المتصفح، إعادة تثبيت، مسح بيانات الموقع).
+// من غير المعالج ده الاشتراك القديم بيموت في صمت والجديد ما بيتسجّلش، والإشعارات تقف للجهاز ده.
+// بنعيد الاشتراك هنا، ونحفظ الجديد في كاش، والتطبيق بيرفعه للسيرفر أول ما يفتح.
+const PUSH_PUB = 'BBQYsBo1KOwmPk7pqlEukqHqTPk3erk1R8hBbyBswD9udN5XJscQy1u0UnJgWKmo7i6E0D4_PLgDloyXgqjfNFY'
+function b64ToU8(s) {
+  const p = '='.repeat((4 - (s.length % 4)) % 4)
+  const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'))
+  const u = new Uint8Array(b.length)
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i)
+  return u
+}
+
+self.addEventListener('pushsubscriptionchange', (e) => {
+  e.waitUntil((async () => {
+    try {
+      const sub = await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: b64ToU8(PUSH_PUB),
+      })
+      const j = sub.toJSON()
+      try {
+        const c = await caches.open('ava-push')
+        await c.put('/pending-sub', new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } }))
+      } catch { /* الكاش مش متاح */ }
+      const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const cl of cs) { try { cl.postMessage({ type: 'ava-push-resub', sub: j }) } catch { /* ignore */ } }
+    } catch { /* مش قادرين نعيد الاشتراك دلوقتي — التطبيق هيصلحه لما يفتح */ }
+  })())
+})
+
 self.addEventListener('notificationclick', (e) => {
   // «سمعت»: يتشال من الشريط ويتعلم مقروء من غير ما يفتح التطبيق
   const heardId = (e.notification.data && e.notification.data.id) || ''

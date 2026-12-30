@@ -23,6 +23,50 @@ function sameKey(sub) {
   return a.length === b.length && a.every((x, i) => x === b[i])
 }
 
+// حفظ اشتراك الجهاز في السيرفر (مصدر واحد بدل ما يتكرر في كل مكان)
+async function saveSub(sub) {
+  if (!isConfigured || !sub) return
+  let j = null
+  try { j = sub.toJSON ? sub.toJSON() : sub } catch { j = sub }
+  if (!j || !j.endpoint) return
+  const p256dh = (j.keys && j.keys.p256dh) || ''
+  const auth = (j.keys && j.keys.auth) || ''
+  let { error } = await supabase.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: p256dh, p_auth: auth })
+  if (error) {
+    ;({ error } = await supabase
+      .from('push_subscriptions')
+      .upsert({ endpoint: j.endpoint, p256dh, auth }, { onConflict: 'endpoint', ignoreDuplicates: true }))
+  }
+}
+
+// الـservice worker لما كروم يغيّر الاشتراك بيحفظ الجديد في كاش، والتطبيق بيرفعه أول ما يفتح
+const PENDING_SUB = '/pending-sub'
+async function savePendingSub() {
+  try {
+    if (typeof caches === 'undefined') return false
+    const c = await caches.open('ava-push')
+    const r = await c.match(PENDING_SUB)
+    if (!r) return false
+    const j = await r.json().catch(() => null)
+    await c.delete(PENDING_SUB)
+    if (!j || !j.endpoint) return false
+    await saveSub(j)
+    return true
+  } catch { return false }
+}
+
+let listening = false
+function listenResub() {
+  if (listening || typeof navigator === 'undefined' || !navigator.serviceWorker) return
+  listening = true
+  try {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      const d = e.data || {}
+      if (d.type === 'ava-push-resub' && d.sub) saveSub(d.sub).catch(() => {})
+    })
+  } catch { /* ignore */ }
+}
+
 export async function pushState() {
   if (!pushSupported()) return 'unsupported'
   const reg = await navigator.serviceWorker.ready
@@ -41,16 +85,7 @@ export async function pushEnable() {
     sub = null
   }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(PUSH_PUB) })
-  if (isConfigured) {
-    const j = sub.toJSON()
-    let { error } = await supabase.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })
-    if (error) {
-      ;({ error } = await supabase
-        .from('push_subscriptions')
-        .upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint', ignoreDuplicates: true }))
-    }
-    if (error) throw error
-  }
+  await saveSub(sub)
   return true
 }
 
@@ -58,11 +93,18 @@ export async function pushEnable() {
 // (المفتاح بيتغير أحياناً، والاشتراك القديم بيرجع 403 من خدمة الإشعارات ومش بيوصله حاجة)
 export async function pushHeal() {
   if (!pushSupported()) return false
+  listenResub()
   try {
     if (Notification.permission !== 'granted') return false
+    // اشتراك جدده الـservice worker وهو التطبيق مقفول: نرفعه للسيرفر
+    await savePendingSub()
     const reg = await navigator.serviceWorker.ready
     const sub = await reg.pushManager.getSubscription()
-    if (sub && sameKey(sub)) return false
+    if (sub && sameKey(sub)) {
+      // نفس المفتاح بس الـendpoint ممكن يكون اتغيّر — نحفظه في كل فتحة عشان الداتابيز تفضل مظبوطة
+      await saveSub(sub)
+      return false
+    }
     if (sub) {
       await dropSub(sub.endpoint)
       try { await sub.unsubscribe() } catch { /* ignore */ }
