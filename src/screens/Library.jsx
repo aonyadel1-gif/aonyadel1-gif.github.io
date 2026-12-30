@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { media } from '../lib/settings.js'
+import { safeHref } from '../lib/href.js'
 import { useMe } from '../lib/member.js'
 import { Icon, Skeleton, EmptyState } from '../components/ui.jsx'
 
@@ -132,7 +133,8 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
   const onMeta = () => { if (audioRef.current && prog?.pos_sec > 5) audioRef.current.currentTime = prog.pos_sec }
 
   const savePage = (n) => { setPage(n); if (uid) saveProg(r.id, { page: n, pos_sec: 0 }) }
-  const href = u && isPdf(r) && page > 1 ? `${u}#page=${page}` : u
+  const safeU = safeHref(u)
+  const href = safeU && isPdf(r) && page > 1 ? `${safeU}#page=${page}` : safeU
   const isFav = marks.some((m) => m.item_id === r.id && m.kind === 'fav')
   const isLater = marks.some((m) => m.item_id === r.id && m.kind === 'later')
   const media_ = blobUrl || u
@@ -155,7 +157,7 @@ function ItemSheet({ r, onClose, uid, me, marks, toggleMark, prog, saveProg, sec
         )}
 
         <div className="row gap8" style={{ flexWrap: 'wrap', margin: '6px 0' }}>
-          {(r.kind === 'file' || r.kind === 'link' || !r.kind || (r.kind === 'video' && !r.path)) && u && (
+          {(r.kind === 'file' || r.kind === 'link' || !r.kind || (r.kind === 'video' && !r.path)) && safeU && (
             <a className="btn btn-p btn-sm" href={href} target="_blank" rel="noopener noreferrer">{prog?.page > 1 && isPdf(r) ? `كمّل من صفحة ${page}` : 'فتح'}</a>
           )}
           {off && !blobUrl && r.kind !== 'audio' && r.kind !== 'video' && <button type="button" className="btn btn-soft btn-sm" onClick={openOffline}>فتح النسخة المحمّلة</button>}

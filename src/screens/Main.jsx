@@ -5,6 +5,7 @@ import { isConfigured } from '../lib/supabase.js'
 import { Icon, Skeleton, EmptyState, ErrorState } from '../components/ui.jsx'
 import { readCache, writeCache } from '../lib/net.js'
 import { media } from '../lib/settings.js'
+import { safeHref } from '../lib/href.js'
 import { useMe } from '../lib/member.js'
 import Countdown from '../components/Countdown.jsx'
 import { DQ_CAT, dqWho, dqSave, dqForget, dqDigits, dqToday, dqOpen, dqAnswer, dqStats, dqErrText } from '../lib/daily.js'
@@ -479,7 +480,7 @@ export function Library({ onBack }) {
               <a
                 className="btn btn-soft btn-sm"
                 style={{ marginTop: 12 }}
-                href={r.url || media(r.path)}
+                href={safeHref(r.url) || media(r.path)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
