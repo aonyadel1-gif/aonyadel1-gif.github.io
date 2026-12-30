@@ -169,6 +169,23 @@ async function queueHeard(id) {
   } catch { /* الكاش مش متاح — مش مشكلة */ }
 }
 
+// تفضيلات الإشعار اللي العضو بيظبطها من التطبيق (اهتزاز + إن الإشعار يفضل على الشاشة).
+// التطبيق بيكتبها في كاش 'ava-push' لأن الـservice worker مابيقراش localStorage.
+const VIB = {
+  none: [],
+  short: [120, 90, 120],
+  medium: [220, 120, 220, 120, 220],
+  long: [320, 140, 320, 140, 320, 140, 320],
+}
+async function notifPrefs() {
+  try {
+    const c = await caches.open('ava-push')
+    const r = await c.match('/notif-prefs')
+    if (r) return (await r.json()) || {}
+  } catch { /* الكاش مش متاح */ }
+  return {}
+}
+
 // إشعارات آية اليوم وسؤال اليوم
 self.addEventListener('push', (e) => {
   let d = {}
@@ -202,6 +219,10 @@ self.addEventListener('push', (e) => {
   e.waitUntil(
     Promise.all([
       (async () => {
+        // تفضيلات الجهاز: الاهتزاز اللي العضو اختاره، وهل الإشعار يفضل لحد ما يتصرف
+        const pref = await notifPrefs()
+        if (pref && VIB[pref.vib]) opts.vibrate = VIB[pref.vib]
+        if (pref && pref.stay) opts.requireInteraction = true
         const title = await personalize(d.title || 'أسرة آڤا مينا', kind)
         opts.body = await personalize(opts.body, kind)
         await self.registration.showNotification(clip(title, 64), { ...opts, body: clip(opts.body, 120) })
