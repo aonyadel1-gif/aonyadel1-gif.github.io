@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { isConfigured } from '../lib/supabase.js'
 import { submitPrayer, submitSuggestion } from '../lib/data.js'
 import { Icon, Skeleton } from '../components/ui.jsx'
+import NotifSettings from '../components/NotifSettings.jsx'
 import { Head, List, useData } from './Main.jsx'
 import { useMe } from '../lib/member.js'
 import { fetchBdBoard, BdPosterDetail } from './Home.jsx'
@@ -275,10 +276,11 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
         <PalettePicker />
       )}
 
+      <div style={{ marginTop: 12 }}>
+        <NotifSettings />
+      </div>
+
       <section className="card reveal d2" style={{ padding: '6px 16px', marginTop: 12 }}>
-        <Row label={t('notifications')}>
-          <span className="small muted">{t('bdayNotify')}</span>
-        </Row>
         <InstallRow />
         <Row label={t('welcomeScreen')}>
           <button type="button" className="btn btn-d btn-sm" onClick={onWelcome}>

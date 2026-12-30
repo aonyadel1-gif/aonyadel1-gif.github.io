@@ -91,10 +91,50 @@ export async function pushEnable() {
 
 // تصحيح ذاتي: لو الإذن متاح بس الاشتراك ضايع أو معمول بمفتاح VAPID قديم، نجدده من غير ما نزعّج العضو.
 // (المفتاح بيتغير أحياناً، والاشتراك القديم بيرجع 403 من خدمة الإشعارات ومش بيوصله حاجة)
+// تفضيلات إشعار الموبايل على الجهاز: شكل الاهتزاز وإن الإشعار يفضل على الشاشة.
+// بتتخزن في localStorage (عشان الواجهة تقراها) وفي كاش 'ava-push' (لأن الـservice worker مابيقراش localStorage).
+// الصوت نفسه مش من الويب — أندرويد بيمنع تحديد نغمة من الويب، فالنغمة بتتظبط من إعدادات الموبايل.
+export const VIB_OPTIONS = [
+  ['none', 'بدون'],
+  ['short', 'قصير'],
+  ['medium', 'متوسط'],
+  ['long', 'طويل'],
+]
+const PREF_LS = 'ava.notif.prefs.v1'
+const PREF_CACHE = '/notif-prefs'
+const PREF_DEF = { vib: 'short', stay: false }
+
+export function getNotifPrefs() {
+  try {
+    const j = JSON.parse(localStorage.getItem(PREF_LS) || 'null')
+    if (j && typeof j === 'object') return { ...PREF_DEF, ...j }
+  } catch { /* ignore */ }
+  return { ...PREF_DEF }
+}
+
+export async function saveNotifPrefs(patch) {
+  const next = { ...getNotifPrefs(), ...(patch || {}) }
+  try { localStorage.setItem(PREF_LS, JSON.stringify(next)) } catch { /* ignore */ }
+  await syncNotifPrefs(next)
+  return next
+}
+
+// كتابة التفضيلات في الكاش اللي الـservice worker بيقراه وقت وصول الإشعار
+export async function syncNotifPrefs(prefs) {
+  try {
+    if (typeof caches === 'undefined') return false
+    const c = await caches.open('ava-push')
+    await c.put(PREF_CACHE, new Response(JSON.stringify(prefs || getNotifPrefs()), { headers: { 'Content-Type': 'application/json' } }))
+    return true
+  } catch { return false }
+}
+
 export async function pushHeal() {
   if (!pushSupported()) return false
   listenResub()
   try {
+    // تفضيلات الإشعار تتحدّث في الكاش مع كل فتحة، عشان الـservice worker يلاقيها
+    syncNotifPrefs().catch(() => false)
     if (Notification.permission !== 'granted') return false
     // اشتراك جدده الـservice worker وهو التطبيق مقفول: نرفعه للسيرفر
     await savePendingSub()
