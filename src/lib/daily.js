@@ -51,14 +51,17 @@ function dqCheck(data) {
   return data
 }
 
-// بينادي النسخة الآمنة الأول (بتاخد العضو من الجلسة). لو الدالة لسه مش موجودة على
-// الداتابيز (PGRST202) بيرجع للنسخة القديمة بالاسم والرقم عشان سؤال اليوم مايقفش
-// على حد. أول ما daily_open_me/daily_answer_me تتنشأ، الطريق الآمن بيشتغل لوحده.
+// بينادي النسخة الآمنة الأول (بتاخد العضو من الجلسة). وبيرجع للنسخة القديمة بالاسم
+// والرقم في حالتين، عشان سؤال اليوم مايقفش على حد أبداً:
+//  1) الدالة لسه مش موجودة على الداتابيز (PGRST202 / schema cache).
+//  2) الدالة موجودة بس الجلسة مش مربوطة بعضو، فبترمي not_member.
+// أول ما الجلسة تبقى مربوطة، الطريق الآمن بيشتغل لوحده من غير أي تدخل.
+const DQ_FALLBACK = /PGRST202|does not exist|not find the function|schema cache|not_member/i
 async function dqCall(secureName, secureArgs, legacyName, legacyArgs) {
   const r = await supabase.rpc(secureName, secureArgs)
   if (!r.error) return r
-  const msg = `${r.error.message || ''} ${r.error.code || ''}`
-  if (/PGRST202|does not exist|not find the function|schema cache/i.test(msg)) {
+  const msg = `${r.error.message || ''} ${r.error.code || ''} ${r.error.details || ''} ${r.error.hint || ''}`
+  if (DQ_FALLBACK.test(msg)) {
     return supabase.rpc(legacyName, legacyArgs)
   }
   return r
