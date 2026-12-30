@@ -4,6 +4,7 @@ import { useCdOn, occasionTarget } from '../lib/countdowns.js'
 import Countdown, { BigCountdown, Cd, startsAtOf } from '../components/Countdown.jsx'
 import { demo, load, eventFromRow } from '../lib/data.js'
 import { readCache, writeCache } from '../lib/net.js'
+import { safeHref } from '../lib/href.js'
 import { Icon, BackBtn, Avatar, Skeleton, EmptyState, ErrorState, useOnline } from '../components/ui.jsx'
 import { useMe } from '../lib/member.js'
 import StoryCard from '../components/StoryCard.jsx'
@@ -160,6 +161,7 @@ function VoiceAnn() {
 
 function AnnounceBar({ text, link }) {
   const [dismissed, setDismissed] = useState(() => readCache('ann') === text)
+  const href = safeHref(link)
   if (!text || dismissed) return null
   const close = () => {
     writeCache('ann', text)
@@ -185,9 +187,9 @@ function AnnounceBar({ text, link }) {
     textDecoration: 'none',
     marginBottom: 12,
   }
-  if (link) {
+  if (href) {
     return (
-      <a href={link} target="_blank" rel="noopener noreferrer" style={style} className="reveal">
+      <a href={href} target="_blank" rel="noopener noreferrer" style={style} className="reveal">
         {body}
       </a>
     )

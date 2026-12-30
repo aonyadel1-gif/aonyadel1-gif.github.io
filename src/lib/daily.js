@@ -51,6 +51,19 @@ function dqCheck(data) {
   return data
 }
 
+// بينادي النسخة الآمنة الأول (بتاخد العضو من الجلسة). لو الدالة لسه مش موجودة على
+// الداتابيز (PGRST202) بيرجع للنسخة القديمة بالاسم والرقم عشان سؤال اليوم مايقفش
+// على حد. أول ما daily_open_me/daily_answer_me تتنشأ، الطريق الآمن بيشتغل لوحده.
+async function dqCall(secureName, secureArgs, legacyName, legacyArgs) {
+  const r = await supabase.rpc(secureName, secureArgs)
+  if (!r.error) return r
+  const msg = `${r.error.message || ''} ${r.error.code || ''}`
+  if (/PGRST202|does not exist|not find the function|schema cache/i.test(msg)) {
+    return supabase.rpc(legacyName, legacyArgs)
+  }
+  return r
+}
+
 export async function dqToday() {
   const { data, error } = await supabase.rpc('daily_today')
   if (error) throw error
@@ -58,18 +71,19 @@ export async function dqToday() {
 }
 
 export async function dqOpen(q, who) {
-  const { data, error } = await supabase.rpc('daily_open', { p_q: q.id, p_name: who.name, p_phone: who.phone })
+  // النسخة الآمنة: العضو بيتعرف من الجلسة نفسها مش من اسم ورقم في المتصفح.
+  const { data, error } = await dqCall('daily_open_me', { p_q: q.id }, 'daily_open', { p_q: q.id, p_name: who.name, p_phone: who.phone })
   if (error) throw error
   return dqCheck(data)
 }
 
 export async function dqAnswer(q, who, choice) {
-  const { data, error } = await supabase.rpc('daily_answer', {
-    p_q: q.id,
-    p_name: who.name,
-    p_phone: who.phone,
-    p_choice: choice,
-  })
+  const { data, error } = await dqCall(
+    'daily_answer_me',
+    { p_q: q.id, p_choice: choice },
+    'daily_answer',
+    { p_q: q.id, p_name: who.name, p_phone: who.phone, p_choice: choice },
+  )
   if (error) throw error
   return dqCheck(data)
 }

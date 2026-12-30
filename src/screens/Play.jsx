@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { isConfigured, supabase } from '../lib/supabase.js'
 import { media } from '../lib/settings.js'
+import { safeHref } from '../lib/href.js'
 import { Icon, BackBtn } from '../components/ui.jsx'
 import { Head, useData } from './Main.jsx'
 import { QZ } from '../lib/deut.js'
@@ -267,8 +268,8 @@ function CompCard({ c }) {
             <b>{t('compWinners')}:</b> {c.winners}
           </p>
         )}
-        {!closed && c.link && (
-          <a className="btn btn-gold btn-sm" style={{ marginTop: 12 }} href={c.link} target="_blank" rel="noopener noreferrer">
+        {!closed && safeHref(c.link) && (
+          <a className="btn btn-gold btn-sm" style={{ marginTop: 12 }} href={safeHref(c.link)} target="_blank" rel="noopener noreferrer">
             {t('compJoin')}
           </a>
         )}

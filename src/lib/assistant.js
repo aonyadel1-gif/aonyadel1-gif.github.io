@@ -54,7 +54,7 @@ export const KB = [
     id: 'signin',
     k: ['دخول', 'ازاي ادخل', 'الكود', 'كود', 'مش واصل', 'مش جاي', 'ايميل', 'login', 'بسجل دخول', 'الرابط', 'كيف أدخل', 'لم يصل', 'لن يأتي'],
     a: 'الدخول بالاسم ورقم الهاتف كما سجلتهما، ولا حاجة لكود أو بريد. إن لم تجد عضويتك فتأكد من كتابة الاسم والرقم كما سجلتهما، أو تواصل مع الأمين. وبعد قبول الأمين لعضويتك تدخل التطبيق.',
-    en: 'You sign in with your email and a 6-digit code that arrives by email. If it does not arrive, check the address and the spam folder, then ask the secretary.',
+    en: 'You sign in with your full name and phone number exactly as you registered them. No code and no email needed. If your membership does not come up, re-check the spelling of the name and the phone number, or contact the secretary. After the secretary accepts your membership you can get in.',
     go: 'settings',
     goLabel: 'الإعدادات',
   },
