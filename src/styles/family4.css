@@ -94,9 +94,6 @@
 .sb-mini { height: 7px; border: 1.5px solid var(--c-edge, var(--line)); border-radius: 5px; overflow: hidden; background: var(--c-paper, var(--surface2, var(--surface))); }
 .sb-mini i { display: block; height: 100%; background: var(--c-lime, var(--gold)); }
 .sb-why { font-size: 12px; color: var(--muted); padding: 6px 2px 0; }
-.sb-set { display: grid; gap: 8px; }
-.sb-set-row { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; font-size: 13px; }
-.sb-set-row input { text-align: center; }
 .sb-rank-list { display: grid; gap: 6px; }
 .sb-rank-li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; }
 
