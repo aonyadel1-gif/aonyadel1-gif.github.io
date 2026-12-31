@@ -98,7 +98,8 @@ export function GreetingsTab() {
       // إشعار في صندوق كل عضو + إشعار على الموبايل زي باقي التهاني
       const nTitle = card ? `🎄 ${title}` : title
       const nBody = text.trim() || (card ? 'كارت الكريسماس بتاعك مستنيك في الرئيسية 🎄' : '')
-      await saveManualNotifications({ memberIds: ids, title: nTitle, body: nBody, go: 'home' })
+      // الإشعار بيفتح على التهنئة نفسها على الرئيسية (مش الرئيسية من أولها)
+      await saveManualNotifications({ memberIds: ids, title: nTitle, body: nBody, go: 'greeting' })
       sendPushBatched(ids, { title: nTitle, body: nBody }).catch(() => {})
       setMsg(`✅ اتبعتت لـ ${chosen.length} عضو${card ? ' — كل واحد هيشوف كارت باسمه' : ''}`)
       setText(''); setFiles([]); setPicked({})
