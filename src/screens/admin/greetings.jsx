@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { Btn, Item, Tag, Loading, ask, useTable } from './kit.jsx'
 import { useMe } from '../../lib/member.js'
-import { renderXmasCard, XMAS_MARK, cardFileName } from '../../lib/xmasCard.js'
+import { renderXmasCard, XMAS_MARK, cardFileName, DEFAULT_FIT, fitKey, parseFit } from '../../lib/xmasCard.js'
 import { saveBlob } from '../../lib/memberData.js'
 import { makeZip } from '../../lib/zip.js'
 import { saveManualNotifications } from '../../lib/notif.js'
@@ -24,6 +24,7 @@ export function GreetingsTab() {
   const [card, setCard] = useState(false) // وضع كارت الكريسماس: الكارت بيتولد لكل عضو بصورته واسمه
   const [sample, setSample] = useState('')
   const { me, photo: myPhoto } = useMe()
+  const fitsRef = useRef(null) // ضبط صورة كل عضو (من card_fits_all) — بيتقري مرة واحدة
   const sent = useTable('greetings')
   const recs = useTable('greeting_recipients', { order: 'greeting_id', select: 'greeting_id,member_id,seen_at' })
   useEffect(() => {
@@ -107,14 +108,26 @@ export function GreetingsTab() {
     }
     setBusy(false)
   }
-  // كارت عضو واحد: بنجيب صورته من التخزين ونرسمها باسمه
+  // ضبط الصور اللي الأعضاء حفظوه (site_settings / cpf_<member_id>) — عشان كارت التحميل والـZIP
+  // يطلع زي ما العضو ظبطه بالظبط
+  const loadFits = async () => {
+    if (fitsRef.current) return fitsRef.current
+    const { data, error } = await supabase.from('site_settings').select('key,value').like('key', 'cpf_%')
+    if (error) { fitsRef.current = new Map(); return fitsRef.current }
+    fitsRef.current = new Map(
+      (data || []).map((r) => [String(r.key).replace('cpf_', ''), parseFit(r.value)]),
+    )
+    return fitsRef.current
+  }
+  // كارت عضو واحد: بنجيب صورته من التخزين ونرسمها باسمه وضبطه
   const memberCard = async (m, quiet) => {
     let photo = null
     if (m.photo_path) {
       const d = await supabase.storage.from('member-photos').download(m.photo_path)
       if (!d.error) photo = d.data
     }
-    const b = await renderXmasCard({ name: m.full_name, photo })
+    const fit = (await loadFits()).get(String(m.id)) || DEFAULT_FIT
+    const b = await renderXmasCard({ name: m.full_name, photo, fit })
     if (b && !quiet) saveBlob(b, cardFileName(m.full_name))
     return b
   }

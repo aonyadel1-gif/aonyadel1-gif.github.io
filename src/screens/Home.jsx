@@ -648,7 +648,7 @@ function MemberGreetings() {
             <div key={g.id} className="card" style={{ padding: 14 }}>
               <p className="h3" style={{ margin: '0 0 8px' }}>{g.occasion} {!g.seen && <span className="tag" style={{ marginInlineStart: 6 }}>جديد</span>}</p>
               {isCard ? (
-                <XmasCard name={me?.full_name || ''} photo={photo} text={g.message} />
+                <XmasCard name={me?.full_name || ''} photo={photo} memberId={me?.id} text={g.message} />
               ) : (
                 <>
                   {g.urls.map((u) => <img key={u} src={u} alt={g.occasion} loading="lazy" style={{ width: '100%', borderRadius: 12, marginBottom: 8 }} />)}

@@ -18,8 +18,27 @@ const SPEC = {
   font: '700 {size}px "Baloo Bhaijaan 2", "Amiri", serif',
 }
 
+// حدود النافذة بعد اللف — بتستخدمها شاشة تعديل الصورة عشان تعرض البرواز لوحده
+export const WINDOW_BOX = { x: 109, y: 333, w: 446, h: 476 }
+// نفس شكل ضبط صورة كارت العضوية: zoom + dx/dy من -1 لـ 1 (نسبة من المساحة المتاحة للحركة)
+export const DEFAULT_FIT = { zoom: 1, dx: 0, dy: 0 }
+
+// بنقرا/بنكتب الضبط في نفس مكان ضبط صور الأعضاء: site_settings بالمفتاح cpf_<member_id>
+export const fitKey = (memberId) => 'cpf_' + memberId
+export function parseFit(v) {
+  const [z, dx, dy] = String(v || '').split(',').map(Number)
+  return {
+    zoom: Math.min(3, Math.max(1, z || 1)),
+    dx: Math.min(1, Math.max(-1, dx || 0)),
+    dy: Math.min(1, Math.max(-1, dy || 0)),
+  }
+}
+export const fitValue = (f) => [f.zoom, f.dx, f.dy].map((n) => (Math.round((Number(n) || 0) * 1000) / 1000)).join(',')
+
 let tplImg = null
 let heartImg = null
+const blobCache = new WeakMap()
+const urlCache = new Map()
 
 function font(size) {
   return SPEC.font.replace('{size}', size)
@@ -42,6 +61,20 @@ function asImg(src) {
     i.onerror = () => res(null)
     i.src = src
   })
+}
+
+// الصورة بتتحمّل مرة واحدة وبتفضل في الكاش — شاشة التعديل بترسم عشرات المرات
+function img(src) {
+  if (!src) return Promise.resolve(null)
+  if (src instanceof Blob) {
+    if (!blobCache.has(src)) blobCache.set(src, asImg(src))
+    return blobCache.get(src)
+  }
+  if (typeof src === 'string') {
+    if (!urlCache.has(src)) urlCache.set(src, asImg(src))
+    return urlCache.get(src)
+  }
+  return Promise.resolve(null)
 }
 
 async function ready() {
@@ -90,16 +123,28 @@ function fitName(x, raw) {
   return first
 }
 
-export async function renderXmasCard({ photo, name } = {}) {
-  await ready()
-  const c = document.createElement('canvas')
-  c.width = SPEC.width
-  c.height = SPEC.height
-  const x = c.getContext('2d')
-  x.drawImage(tplImg, 0, 0, SPEC.width, SPEC.height)
+// مكان الصورة جوه النافذة: تغطية كاملة + تكبير + إزاحة، ومتقصوصة على حدود النافذة
+function place(image, fit) {
+  const W = SPEC.win
+  const f = fit || DEFAULT_FIT
+  const zoom = Math.max(1, Math.min(3, Number(f.zoom) || 1))
+  const base = Math.max(W.w / image.width, W.h / image.height)
+  const s = base * zoom
+  const dw = image.width * s
+  const dh = image.height * s
+  // dx/dy نسبة من المساحة المتاحة للحركة على كل ناحية (زي كارت العضوية بالظبط)
+  const travelX = Math.max(0, (dw - W.w) / 2)
+  const travelY = Math.max(0, (dh - W.h) / 2)
+  const nx = Math.min(1, Math.max(-1, Number(f.dx) || 0))
+  const ny = Math.min(1, Math.max(-1, Number(f.dy) || 0))
+  let dx = (W.w - dw) / 2 + nx * travelX
+  let dy = (W.h - dh) / 2 + ny * travelY
+  dx = Math.min(0, Math.max(W.w - dw, dx))
+  dy = Math.min(0, Math.max(W.h - dh, dy))
+  return { dx, dy, dw, dh }
+}
 
-  // 1) الصورة: بتغطي النافذة بالكامل، ومقصورة عليها، من غير ما تخرج بره
-  const img = await asImg(photo)
+function drawWindow(x, image, fit) {
   const W = SPEC.win
   x.save()
   x.translate(W.x, W.y)
@@ -107,18 +152,17 @@ export async function renderXmasCard({ photo, name } = {}) {
   x.beginPath()
   x.rect(0, 0, W.w, W.h)
   x.clip()
-  if (img) {
-    const s = Math.max(W.w / img.width, W.h / img.height)
-    const dw = img.width * s
-    const dh = img.height * s
-    x.drawImage(img, (W.w - dw) / 2, (W.h - dh) / 2, dw, dh)
+  if (image) {
+    const p = place(image, fit)
+    x.drawImage(image, p.dx, p.dy, p.dw, p.dh)
   } else {
     x.fillStyle = SPEC.noPhoto
     x.fillRect(0, 0, W.w, W.h)
   }
   x.restore()
+}
 
-  // 2) الاسم + القلب على ورقة الاسم
+function drawName(x, name) {
   const T = SPEC.tag
   const H = SPEC.heartBox
   x.save()
@@ -135,7 +179,43 @@ export async function renderXmasCard({ photo, name } = {}) {
   x.fillText(f.text, left + f.w / 2, SPEC.group.cy + (f.asc - f.desc) / 2)
   if (heartImg) x.drawImage(heartImg, left + f.w + H.gap, SPEC.group.cy - H.h / 2, H.w, H.h)
   x.restore()
+}
 
+// بترسم الكارت كامل جوه كانفس جاهز (بمقاس أصغر لو عايزين معاينة سريعة)
+export async function drawCard(canvas, { photo, name, fit, width } = {}) {
+  await ready()
+  const k = (Number(width) || SPEC.width) / SPEC.width
+  canvas.width = Math.round(SPEC.width * k)
+  canvas.height = Math.round(SPEC.height * k)
+  const x = canvas.getContext('2d')
+  x.setTransform(k, 0, 0, k, 0, 0)
+  x.clearRect(0, 0, SPEC.width, SPEC.height)
+  if (tplImg) x.drawImage(tplImg, 0, 0, SPEC.width, SPEC.height)
+  drawWindow(x, await img(photo), fit)
+  drawName(x, name)
+  return canvas
+}
+
+// بترسم البرواز لوحده مكبّر — شاشة تعديل الصورة بتعرضها عشان الإيد تتحرك بدقة
+export async function drawWindowOnly(canvas, { photo, fit, width } = {}) {
+  await ready()
+  const k = (Number(width) || 600) / WINDOW_BOX.w
+  canvas.width = Math.round(WINDOW_BOX.w * k)
+  canvas.height = Math.round(WINDOW_BOX.h * k)
+  const x = canvas.getContext('2d')
+  x.setTransform(k, 0, 0, k, 0, 0)
+  x.clearRect(0, 0, WINDOW_BOX.w, WINDOW_BOX.h)
+  x.translate(-WINDOW_BOX.x, -WINDOW_BOX.y)
+  // خلفية ورق البولارويد تحت الصورة، عشان لو حصل فراغ يبان لون الورق
+  x.fillStyle = SPEC.noPhoto
+  x.fillRect(WINDOW_BOX.x, WINDOW_BOX.y, WINDOW_BOX.w, WINDOW_BOX.h)
+  drawWindow(x, await img(photo), fit)
+  return canvas
+}
+
+export async function renderXmasCard({ photo, name, fit, width } = {}) {
+  const c = document.createElement('canvas')
+  await drawCard(c, { photo, name, fit, width })
   return await new Promise((res) => c.toBlob(res, 'image/png'))
 }
 
