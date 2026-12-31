@@ -24,6 +24,8 @@ import { media } from '../lib/settings.js'
 import AttReminder from '../components/AttReminder.jsx'
 import MonthlyBoard from '../components/MonthlyBoard.jsx'
 import MyTools from '../components/MyTools.jsx'
+import XmasCard from '../components/XmasCard.jsx'
+import { XMAS_MARK } from '../lib/xmasCard.js'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -608,6 +610,7 @@ function StaffReminders({ onOpen }) {
 // تهاني الأمين للأعضاء (جدول greetings)
 function MemberGreetings() {
   const [rows, setRows] = useState([])
+  const { me, photo } = useMe()
   useEffect(() => {
     if (!isConfigured) return
     let alive = true
@@ -619,6 +622,7 @@ function MemberGreetings() {
         for (const g of data) {
           const urls = []
           for (const pth of g.image_paths || []) {
+            if (pth === XMAS_MARK) continue // كارت الكريسماس بيتولد عند العضو، مش ملف في التخزين
             const { data: s2 } = await supabase.storage.from('member-posters').createSignedUrl(pth, 600)
             if (s2?.signedUrl) urls.push(s2.signedUrl)
           }
@@ -638,13 +642,22 @@ function MemberGreetings() {
     <section style={{ marginTop: 18 }}>
       <p className="eyebrow" style={{ margin: '0 0 8px' }}>💌 تهنئة من الأسرة</p>
       <div style={{ display: 'grid', gap: 12 }}>
-        {rows.map((g) => (
-          <div key={g.id} className="card" style={{ padding: 14 }}>
-            <p className="h3" style={{ margin: '0 0 8px' }}>{g.occasion} {!g.seen && <span className="tag" style={{ marginInlineStart: 6 }}>جديد</span>}</p>
-            {g.urls.map((u) => <img key={u} src={u} alt={g.occasion} loading="lazy" style={{ width: '100%', borderRadius: 12, marginBottom: 8 }} />)}
-            {g.message ? <p className="small" style={{ whiteSpace: 'pre-line', margin: '4px 0 0' }}>{g.message}</p> : null}
-          </div>
-        ))}
+        {rows.map((g) => {
+          const isCard = (g.image_paths || []).includes(XMAS_MARK)
+          return (
+            <div key={g.id} className="card" style={{ padding: 14 }}>
+              <p className="h3" style={{ margin: '0 0 8px' }}>{g.occasion} {!g.seen && <span className="tag" style={{ marginInlineStart: 6 }}>جديد</span>}</p>
+              {isCard ? (
+                <XmasCard name={me?.full_name || ''} photo={photo} text={g.message} />
+              ) : (
+                <>
+                  {g.urls.map((u) => <img key={u} src={u} alt={g.occasion} loading="lazy" style={{ width: '100%', borderRadius: 12, marginBottom: 8 }} />)}
+                  {g.message ? <p className="small" style={{ whiteSpace: 'pre-line', margin: '4px 0 0' }}>{g.message}</p> : null}
+                </>
+              )}
+            </div>
+          )
+        })}
       </div>
     </section>
   )
