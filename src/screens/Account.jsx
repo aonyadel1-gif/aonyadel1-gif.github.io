@@ -7,7 +7,7 @@ import NotifSettings from '../components/NotifSettings.jsx'
 import { Head, List, useData } from './Main.jsx'
 import { useMe } from '../lib/member.js'
 import { fetchBdBoard, BdPosterDetail } from './Home.jsx'
-import { pushState, pushEnable, pushDisable } from '../lib/push.js'
+import { pushState, pushEnable, pushDisable, pushEnv, pushErrKey } from '../lib/push.js'
 
 function Row({ label, children }) {
   return (
@@ -72,6 +72,9 @@ const TAP_WINDOW_MS = 2000
 function PushCard({ onNotify }) {
   const { t } = useStore()
   const [st, setSt] = useState('...')
+  const env = pushEnv()
+  // مقفولة من إعدادات الموبايل: الزرار لوحده مش هيفتحها، فالخطوات بتفضل مكتوبة تحتيه
+  const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied'
   useEffect(() => {
     pushState().then(setSt).catch(() => setSt('off'))
   }, [])
@@ -88,8 +91,9 @@ function PushCard({ onNotify }) {
         setSt('on')
         onNotify?.(t('pushOnOk'))
       }
-    } catch {
-      onNotify?.(t('pushErr'))
+    } catch (e) {
+      // السبب الحقيقي للفشل، والكلام على حسب الجهاز (مش كلام آيفون على أندرويد)
+      onNotify?.(t(pushErrKey(e)))
     }
   }
   return (
@@ -99,7 +103,8 @@ function PushCard({ onNotify }) {
       <button type="button" className={`btn ${on ? 'btn-d' : 'btn-p'} btn-sm`} onClick={toggle}>
         {on ? t('pushOn') : t('pushOff')}
       </button>
-      <p className="small muted" style={{ margin: 0, opacity: 0.75 }}>{t('pushIosNote')}</p>
+      {denied && <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>{t('pushErrDenied')}</p>}
+      {!denied && env.ios && !env.standalone && <p className="small muted" style={{ margin: 0, opacity: 0.75 }}>{t('pushIosNote')}</p>}
     </section>
   )
 }

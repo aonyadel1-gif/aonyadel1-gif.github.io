@@ -14,6 +14,55 @@ export function newMemberId() {
   return crypto.randomUUID()
 }
 
+// هوية العضو على الجهاز: الاسم والرقم اللي دخل بيهم آخر مرة.
+// السبب: جلسة العضو مجهولة ومرتبطة بتخزين المتصفح، فلو التخزين اتنضّف (أو الجهاز بدّل)
+// بترجع هوية جديدة، والعضو كان يلاقي نفسه بره التطبيق ويلزمه يكتب الاسم والرقم من الأول.
+// بنحفظ نفس الحاجة اللي هو بيكتبها بإيده عشان التطبيق يدخّله لوحده على نفس الجهاز.
+const WHO_KEY = 'ava.who.v1'
+export function rememberMember(name, phone) {
+  const n = String(name || '').trim()
+  const p = String(phone || '').replace(/\D/g, '')
+  if (n.length < 3 || p.length < 8) return false
+  try {
+    localStorage.setItem(WHO_KEY, JSON.stringify({ name: n, phone: p, ts: Date.now() }))
+    // دخل خلاص: أي هدنة من محاولة قديمة مالهاش لازمة
+    try { localStorage.removeItem('ava.who.hold') } catch { /* ignore */ }
+    return true
+  } catch {
+    return false
+  }
+}
+export function savedMember() {
+  try {
+    const v = JSON.parse(localStorage.getItem(WHO_KEY) || 'null')
+    return v && v.name && v.phone ? v : null
+  } catch {
+    return null
+  }
+}
+export function forgetMember() {
+  try { localStorage.removeItem(WHO_KEY) } catch { /* ignore */ }
+  clearEnterHold()
+}
+
+// بعد محاولة دخول فاشلة بنهدّي شوية بدل ما نكررها مع كل فتحة (السيرفر بيحسب المحاولات).
+// why = 'device' (الجهاز مستني موافقة الأمين) أو 'locked' (محاولات كثيرة).
+const HOLD_KEY = 'ava.who.hold'
+export function holdEnter(ms, why) {
+  try { localStorage.setItem(HOLD_KEY, JSON.stringify({ until: Date.now() + ms, why: String(why || '') })) } catch { /* ignore */ }
+}
+export function enterHeld() {
+  try {
+    const v = JSON.parse(localStorage.getItem(HOLD_KEY) || 'null')
+    return v && v.until && Date.now() < v.until ? v : null
+  } catch {
+    return null
+  }
+}
+export function clearEnterHold() {
+  try { localStorage.removeItem(HOLD_KEY) } catch { /* ignore */ }
+}
+
 // صف العضو المربوط بالحساب الحالي (الدالة my_member بترجع صفه هو بس)
 export async function fetchMe() {
   if (!isConfigured || !supabase) return null
@@ -201,5 +250,8 @@ export async function memberEnter(phone, name) {
   if (!isConfigured || !supabase) return 'ok'
   const { data, error } = await supabase.rpc('member_enter', { p_phone: phone, p_name: name })
   if (error) throw error
-  return String(data || '')
+  const code = String(data || '')
+  // دخل خلاص: بنحفظ اللي دخل بيه على الجهاز عشان الفتحة الجاية تدخّله لوحدها
+  if (code === 'ok') rememberMember(name, phone)
+  return code
 }
