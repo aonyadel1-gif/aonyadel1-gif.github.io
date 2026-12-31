@@ -12,6 +12,7 @@ import { cairoDay } from '../../lib/follow.js'
 import { useSettings } from './tabs3.jsx'
 import { computeBoard, saveBoard } from '../../lib/board.js'
 import { cacheFlag } from '../../lib/features.js'
+import { birthdayWish } from '../../lib/wording.js'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const num = (S, k, d) => {
@@ -190,7 +191,7 @@ export function NumbersTab({ go }) {
               <span className="small"><b>{m.full_name}</b> · {b.d} {MN[b.mo - 1]} · هيكمّل {b.age}</span>
               <span className="row gap8">
                 <Btn kind="p" disabled={busy === m.id} onClick={() => makePoster(m)}>{busy === m.id ? '...' : 'جهّز البوستر'}</Btn>
-                <a className="btn btn-soft btn-sm" href={waLink(m.phone, `كل سنة وانت طيب يا ${String(m.full_name || '').split(' ')[0]} 🎂\nأسرة آڤا مينا بتحبك وبتتمنالك سنة سعيدة.`)} target="_blank" rel="noopener noreferrer">💬 تهنئة</a>
+                <a className="btn btn-soft btn-sm" href={waLink(m.phone, birthdayWish(m))} target="_blank" rel="noopener noreferrer">💬 تهنئة</a>
               </span>
             </div>
             {poster[m.id] && (
