@@ -9,7 +9,13 @@ const assetsList = () => ({
   closeBundle() {
     try {
       const files = readdirSync('dist/assets').map((f) => '/assets/' + f)
-      writeFileSync('dist/assets-list.json', JSON.stringify(files))
+      // خط كارت الكريسماس بس (٤٢ كيلو) عشان الاسم يطلع صح من غير نت.
+      // كروت الكريسماس نفسها (٢.٤ ميجا للقالب) مش بتتحمّل مسبقًا — بتتخزن أول ما تتفتح.
+      const extra = []
+      try {
+        for (const f of readdirSync('dist/fonts')) if (f.startsWith('BalooBhaijaan2-')) extra.push('/fonts/' + f)
+      } catch { /* ignore */ }
+      writeFileSync('dist/assets-list.json', JSON.stringify([...files, ...extra]))
     } catch { /* ignore */ }
   },
 })
