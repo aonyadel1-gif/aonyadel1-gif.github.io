@@ -170,25 +170,27 @@ export function TaskDigestTab({ go }) {
   const [note, setNote] = useState('')
 
   const load = useCallback(async (p) => {
-    const { data, error } = await supabase.rpc('task_list_pw', { p_pass: p })
-    if (error) return 'error'
-    if (data?.r !== 'ok') return data?.r || 'error'
-    const list = data.rows || []
-    const subs = {}
-    for (const t of list) {
-      const r = await supabase.rpc('task_subs_pw', { p_pass: p, p_task: t.id })
-      if (r.data?.r === 'ok') subs[t.id] = r.data.rows || []
-    }
-    const [st, mem, me, amins] = await Promise.all([
-      supabase.from('staff').select('email'),
-      supabase.from('members').select('email, full_name').limit(2000),
-      supabase.auth.getUser(),
-      loadAmins(),
-    ])
-    const myEmail = String(me?.data?.user?.email || '').trim().toLowerCase()
-    setRoster(buildTaskRoster({ staff: st.data || [], members: mem.data || [], amins, admins: [myEmail] }))
-    setRows(list.map((t) => ({ ...t, subs: subs[t.id] || [] })))
-    return 'ok'
+    try {
+      const { data, error } = await supabase.rpc('task_list_pw', { p_pass: p })
+      if (error) return 'error'
+      if (data?.r !== 'ok') return data?.r || 'error'
+      const list = data.rows || []
+      const subs = {}
+      for (const t of list) {
+        const r = await supabase.rpc('task_subs_pw', { p_pass: p, p_task: t.id })
+        if (r.data?.r === 'ok') subs[t.id] = r.data.rows || []
+      }
+      const [st, mem, me, amins] = await Promise.all([
+        supabase.from('staff').select('email'),
+        supabase.from('members').select('email, full_name').limit(2000),
+        supabase.auth.getUser(),
+        loadAmins(),
+      ])
+      const myEmail = String(me?.data?.user?.email || '').trim().toLowerCase()
+      setRoster(buildTaskRoster({ staff: st.data || [], members: mem.data || [], amins, admins: [myEmail] }))
+      setRows(list.map((t) => ({ ...t, subs: subs[t.id] || [] })))
+      return 'ok'
+    } catch { return 'error' }
   }, [])
 
   // الفتح نفسه: البوابة بتفتح لما الكلمة تتحقق من السيرفر (نفس كلمة سر «تاسكات الخدام»)
