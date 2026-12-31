@@ -6,7 +6,7 @@ import { drawCard, drawWindowOnly, DEFAULT_FIT } from '../lib/xmasCard.js'
 const clamp1 = (v) => Math.min(1, Math.max(-1, v))
 const clampZoom = (z) => Math.min(3, Math.max(1, z))
 
-export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
+export default function CardPhotoEditor({ photo, name, fit, gender, onClose, onSave }) {
   const [f, setF] = useState({ ...DEFAULT_FIT, ...(fit || {}) })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -22,10 +22,10 @@ export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
       if (winRef.current) drawWindowOnly(winRef.current, { photo, fit: f, width: 700 }).catch(() => {})
-      if (cardRef.current) drawCard(cardRef.current, { photo, name, fit: f, width: 480 }).catch(() => {})
+      if (cardRef.current) drawCard(cardRef.current, { photo, name, fit: f, width: 480, gender }).catch(() => {})
     })
     return () => cancelAnimationFrame(frame.current)
-  }, [f, photo, name])
+  }, [f, photo, name, gender])
 
   const down = (e) => {
     e.currentTarget.setPointerCapture?.(e.pointerId)
