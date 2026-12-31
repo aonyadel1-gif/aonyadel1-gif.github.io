@@ -1,6 +1,10 @@
 node_modules
 dist
 
+# أي ملفات .env محلية أو سرية متتحفظش — ما عدا .env.production (فيه المفتاح العام اللي البناء بيستخدمه)
+.env*
+!.env.production
+
 # ملفات المعاينة المحلية (متتحفظش في الريبو)
 src/mock/sb-video.js
 harness*.vite.config.js

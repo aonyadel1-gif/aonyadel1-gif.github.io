@@ -51,6 +51,22 @@ function dqCheck(data) {
   return data
 }
 
+// بينادي النسخة الآمنة الأول (بتاخد العضو من الجلسة). وبيرجع للنسخة القديمة بالاسم
+// والرقم في حالتين، عشان سؤال اليوم مايقفش على حد أبداً:
+//  1) الدالة لسه مش موجودة على الداتابيز (PGRST202 / schema cache).
+//  2) الدالة موجودة بس الجلسة مش مربوطة بعضو، فبترمي not_member.
+// أول ما الجلسة تبقى مربوطة، الطريق الآمن بيشتغل لوحده من غير أي تدخل.
+const DQ_FALLBACK = /PGRST202|does not exist|not find the function|schema cache|not_member/i
+async function dqCall(secureName, secureArgs, legacyName, legacyArgs) {
+  const r = await supabase.rpc(secureName, secureArgs)
+  if (!r.error) return r
+  const msg = `${r.error.message || ''} ${r.error.code || ''} ${r.error.details || ''} ${r.error.hint || ''}`
+  if (DQ_FALLBACK.test(msg)) {
+    return supabase.rpc(legacyName, legacyArgs)
+  }
+  return r
+}
+
 export async function dqToday() {
   const { data, error } = await supabase.rpc('daily_today')
   if (error) throw error
@@ -58,18 +74,19 @@ export async function dqToday() {
 }
 
 export async function dqOpen(q, who) {
-  const { data, error } = await supabase.rpc('daily_open', { p_q: q.id, p_name: who.name, p_phone: who.phone })
+  // النسخة الآمنة: العضو بيتعرف من الجلسة نفسها مش من اسم ورقم في المتصفح.
+  const { data, error } = await dqCall('daily_open_me', { p_q: q.id }, 'daily_open', { p_q: q.id, p_name: who.name, p_phone: who.phone })
   if (error) throw error
   return dqCheck(data)
 }
 
 export async function dqAnswer(q, who, choice) {
-  const { data, error } = await supabase.rpc('daily_answer', {
-    p_q: q.id,
-    p_name: who.name,
-    p_phone: who.phone,
-    p_choice: choice,
-  })
+  const { data, error } = await dqCall(
+    'daily_answer_me',
+    { p_q: q.id, p_choice: choice },
+    'daily_answer',
+    { p_q: q.id, p_name: who.name, p_phone: who.phone, p_choice: choice },
+  )
   if (error) throw error
   return dqCheck(data)
 }
