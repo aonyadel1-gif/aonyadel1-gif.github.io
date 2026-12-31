@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { Btn, Item, Tag, Loading, ask, useTable } from './kit.jsx'
 import { useMe } from '../../lib/member.js'
-import { renderXmasCard, XMAS_MARK, cardFileName } from '../../lib/xmasCard.js'
+import { renderXmasCard, XMAS_MARK, cardFileName, DEFAULT_FIT } from '../../lib/xmasCard.js'
 import { saveBlob } from '../../lib/memberData.js'
 import { makeZip } from '../../lib/zip.js'
 import { saveManualNotifications } from '../../lib/notif.js'
@@ -24,6 +24,7 @@ export function GreetingsTab() {
   const [card, setCard] = useState(false) // وضع كارت الكريسماس: الكارت بيتولد لكل عضو بصورته واسمه
   const [sample, setSample] = useState('')
   const { me, photo: myPhoto } = useMe()
+  const fitsRef = useRef(null) // ضبط صورة كل عضو (من card_fits_all) — بيتقري مرة واحدة
   const sent = useTable('greetings')
   const recs = useTable('greeting_recipients', { order: 'greeting_id', select: 'greeting_id,member_id,seen_at' })
   useEffect(() => {
@@ -107,14 +108,23 @@ export function GreetingsTab() {
     }
     setBusy(false)
   }
-  // كارت عضو واحد: بنجيب صورته من التخزين ونرسمها باسمه
+  // ضبط الصور اللي الأعضاء حفظوه — عشان كارت التحميل والـZIP يطلع زي ما العضو ظبطه بالظبط
+  const loadFits = async () => {
+    if (fitsRef.current) return fitsRef.current
+    const { data, error } = await supabase.rpc('card_fits_all')
+    if (error) { fitsRef.current = new Map(); return fitsRef.current }
+    fitsRef.current = new Map((data || []).map((r) => [r.member_id, { zoom: Number(r.zoom) || 1, x: Number(r.offset_x) || 0, y: Number(r.offset_y) || 0 }]))
+    return fitsRef.current
+  }
+  // كارت عضو واحد: بنجيب صورته من التخزين ونرسمها باسمه وضبطه
   const memberCard = async (m, quiet) => {
     let photo = null
     if (m.photo_path) {
       const d = await supabase.storage.from('member-photos').download(m.photo_path)
       if (!d.error) photo = d.data
     }
-    const b = await renderXmasCard({ name: m.full_name, photo })
+    const fit = (await loadFits()).get(m.id) || DEFAULT_FIT
+    const b = await renderXmasCard({ name: m.full_name, photo, fit })
     if (b && !quiet) saveBlob(b, cardFileName(m.full_name))
     return b
   }
