@@ -82,53 +82,6 @@ function QuizResults() {
   )
 }
 
-export function CompsTab() {
-  return (
-    <CrudTab
-      table="competitions"
-      addLabel="مسابقة جديدة"
-      emptyText="لا توجد مسابقات بعد. أضف أول مسابقة."
-      imageField="image_path"
-      title={(c) => c.title}
-      tag={(c) => <Tag tone={c.status === 'closed' ? 'bad' : 'ok'}>{c.status === 'closed' ? 'انتهت' : 'مفتوحة'}</Tag>}
-      sub={(c) => [c.prize && 'الجايزة: ' + c.prize, c.deadline && 'آخر موعد: ' + c.deadline, c.winners && 'الفائزين: ' + c.winners].filter(Boolean).join(' • ')}
-      fields={[
-        { name: 'title', label: 'اسم المسابقة', required: true },
-        { name: 'title_en', label: 'الاسم بالإنجليزي (اختياري)' },
-        { name: 'description', label: 'الوصف والشروط', type: 'textarea', rows: 4 },
-        { name: 'description_en', label: 'الوصف بالإنجليزي (اختياري)', type: 'textarea', rows: 4 },
-        { name: 'prize', label: 'الجايزة' },
-        { name: 'deadline', label: 'آخر موعد', type: 'date' },
-        { name: 'link', label: 'رابط المشاركة (اختياري، https://)', type: 'url', dir: 'ltr' },
-        { name: 'status', label: 'الحالة', type: 'select', options: [['open', 'مفتوحة'], ['closed', 'انتهت']], def: 'open' },
-        { name: 'winners', label: 'الفائزون (إن انتهت)' },
-        { name: 'image_path', label: 'صورة المسابقة (اختياري)', type: 'image', folder: 'competitions' },
-      ]}
-      toRow={(v) => {
-        const lk = (v.link || '').trim()
-        if (lk && !/^https?:\/\//i.test(lk)) throw new Error('الرابط لازم يبدأ بـ https://')
-        const n = (k) => (v[k] ?? '').toString().trim() || null
-        return {
-          title: v.title.trim(), description: n('description'), title_en: n('title_en'), description_en: n('description_en'),
-          prize: n('prize'), deadline: n('deadline'), link: lk || null, status: v.status || 'open', winners: n('winners'),
-        }
-      }}
-      extra={(c, reload) => (
-        <Btn
-          onClick={async () => {
-            const { error } = await supabase.from('competitions').update({ status: c.status === 'closed' ? 'open' : 'closed' }).eq('id', c.id)
-            if (error) return window.alert(error.message)
-            reload()
-          }}
-        >
-          {c.status === 'closed' ? 'افتحها' : 'اقفلها'}
-        </Btn>
-      )}
-      header={<><CertTool /><QuizResults /></>}
-    />
-  )
-}
-
 export function ArchiveTab() {
   return (
     <CrudTab

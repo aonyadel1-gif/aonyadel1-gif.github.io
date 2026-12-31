@@ -76,7 +76,6 @@ function xhrUpload(bucket, path, blob, contentType, upsert, token, onPct) {
   })
 }
 
-export const MAX_MB = 25
 export async function uploadWithRetry(bucket, path, blob, contentType, tries = 3) {
   let last
   const pct = (n) => { try { window.dispatchEvent(new CustomEvent('ava-up', { detail: { pct: n } })) } catch { /* ignore */ } }

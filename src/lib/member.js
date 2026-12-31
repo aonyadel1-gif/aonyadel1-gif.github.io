@@ -181,13 +181,6 @@ export async function uploadMemberPhoto(id, file) {
 }
 
 // ربط الحساب بالعضوية بالرقم (نفس الدالة اللي الموقع الحالي بيستخدمها)
-export async function linkMyMember(phone) {
-  if (!isConfigured || !supabase) return { demo: true }
-  const { error } = await supabase.rpc('link_my_member', { p_phone: phone })
-  if (error) throw error
-  return { demo: false }
-}
-
 // الربط بالاسم + الموبايل (الاتنين لازم يطابقوا العضوية)
 export async function linkMyMemberChecked(phone, name) {
   if (!isConfigured || !supabase) return { demo: true }

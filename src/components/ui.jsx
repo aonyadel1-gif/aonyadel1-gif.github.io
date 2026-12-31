@@ -106,20 +106,6 @@ export function Avatar({ src, name = '', size = 56 }) {
   )
 }
 
-export function Top({ left, right, title, eyebrow, children }) {
-  return (
-    <header className="row between" style={{ padding: '18px 22px 12px', gap: 12 }}>
-      <div className="row gap12" style={{ minWidth: 0 }}>{left}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        {title && <h1 className="title">{title}</h1>}
-        {children}
-      </div>
-      <div className="row gap8">{right}</div>
-    </header>
-  )
-}
-
 export function BackBtn({ onClick, label }) {
   return (
     <button type="button" className="ibtn" onClick={onClick} aria-label={label}>

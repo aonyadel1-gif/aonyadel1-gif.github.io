@@ -153,4 +153,3 @@ export function VersesTab() {
     </div>
   )
 }
-export { T as stripTashkeel }

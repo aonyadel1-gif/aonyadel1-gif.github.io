@@ -77,12 +77,3 @@ export function parseQuestions(text) {
   return { items: out, errs }
 }
 
-export const SAMPLE = `1. مين هو أول ملك على إسرائيل؟
-أ) شاول
-ب) داود
-ج) سليمان
-د) صموئيل
-الإجابة: أ
-
-2. موسى النبي قاد الشعب خارج مصر.
-الإجابة: صح`

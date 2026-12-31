@@ -4,7 +4,6 @@
 import { supabase } from './supabase.js'
 
 export const DAY_MS = 864e5
-export const WEEK_MS = 7 * DAY_MS
 
 // تاريخ اليوم بتوقيت القاهرة (نفس الطريقة المستخدمة في باقي التطبيق)
 export const cairoDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
@@ -18,30 +17,7 @@ export const addDays = (dayStr, n) => {
 export const norm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ')
 
 // حالة الافتقاد لكل عضو: { member_id: { assigned_email, status, next_at } }
-export async function loadFollowState() {
-  const { data, error } = await supabase.from('follow_state').select('*')
-  if (error) throw error
-  const o = {}
-  ;(data || []).forEach((x) => {
-    o[x.member_id] = x
-  })
-  return o
-}
-
 // قائمة الخدام (الأمناء + الخدام) بالاسم
-export async function loadStaff() {
-  const a = await supabase.from('staff').select('email')
-  const b = await supabase.from('staff_requests').select('email,full_name')
-  const nm = {}
-  ;(b.data || []).forEach((x) => {
-    nm[String(x.email || '').toLowerCase()] = x.full_name
-  })
-  return (a.data || [])
-    .map((x) => ({ email: x.email, name: nm[String(x.email || '').toLowerCase()] || x.email }))
-    .filter((x) => x.email)
-    .sort((x, y) => String(x.name).localeCompare(String(y.name), 'ar'))
-}
-
 // تعيين مجموعة أعضاء لخادم واحد (فردي أو بالجملة) — upsert على member_id
 // فبيغيّر الخادم المسؤول بس، ويسيب الحالة وميعاد المتابعة زي ما هما.
 export async function assignTo(ids, email, by) {

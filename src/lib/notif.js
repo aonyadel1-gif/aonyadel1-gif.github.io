@@ -15,7 +15,6 @@ function emit(n) {
   })
 }
 
-export const unreadNow = () => count
 
 // العدد اللي على الجرس، بيتحدّث في كل شاشة بتستعمله
 export function useUnread() {

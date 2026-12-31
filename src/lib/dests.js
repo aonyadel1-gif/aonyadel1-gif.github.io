@@ -61,7 +61,3 @@ export const DESTS = [
 
 export const DEST_GROUPS = ['الأساسيات', 'الأنشطة', 'حسابي', 'معلومات']
 
-export function shareUrl(base, id, item) {
-  const b = base || (typeof window !== 'undefined' ? new URL('./', window.location.href).href : '/')
-  return b + '?go=' + encodeURIComponent(id) + (item ? '&item=' + encodeURIComponent(item) : '')
-}
