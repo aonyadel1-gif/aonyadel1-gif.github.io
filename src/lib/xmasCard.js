@@ -5,7 +5,8 @@ export const XMAS_MARK = 'card:xmas'
 const SPEC = {
   width: 1199,
   height: 1312,
-  template: '/cards/xmas-card.png',
+  template: '/cards/xmas-card.png',          // كارت الولد (وهو الافتراضي)
+  girlTemplate: '/cards/xmas-girl-card.png', // كارت البنت
   heart: '/cards/xmas-heart.png',
   // نافذة الصورة: نبدأ من نقطة الأصل، نلف -12.59°، وبعدين نغطي مستطيل 376×401.8
   win: { x: 109, y: 415, deg: -12.59, w: 376.0, h: 401.8 },
@@ -35,8 +36,12 @@ export function parseFit(v) {
 }
 export const fitValue = (f) => [f.zoom, f.dx, f.dy].map((n) => (Math.round((Number(n) || 0) * 1000) / 1000)).join(',')
 
-let tplImg = null
+const tplCache = new Map()
 let heartImg = null
+let fontsDone = false
+
+// كارت البنت للبنت، وكارت الولد لأي حد تاني
+export const templateFor = (gender) => (String(gender || '').trim() === 'بنت' ? SPEC.girlTemplate : SPEC.template)
 const blobCache = new WeakMap()
 const urlCache = new Map()
 
@@ -77,18 +82,23 @@ function img(src) {
   return Promise.resolve(null)
 }
 
-async function ready() {
-  try {
-    await Promise.all([
-      document.fonts.load(font(84), 'آڤا مينا'),
-      document.fonts.load(font(40), 'آڤا مينا'),
-    ])
-    await document.fonts.ready
-  } catch {
-    /* الخط مش موجود: بنكمل بخط احتياطي */
+async function ready(gender) {
+  if (!fontsDone) {
+    try {
+      await Promise.all([
+        document.fonts.load(font(84), 'آڤا مينا'),
+        document.fonts.load(font(40), 'آڤا مينا'),
+      ])
+      await document.fonts.ready
+    } catch {
+      /* الخط مش موجود: بنكمل بخط احتياطي */
+    }
+    fontsDone = true
   }
-  if (!tplImg) tplImg = await asImg(SPEC.template)
   if (!heartImg) heartImg = await asImg(SPEC.heart)
+  const src = templateFor(gender)
+  if (!tplCache.has(src)) tplCache.set(src, await asImg(src))
+  return tplCache.get(src)
 }
 
 function measure(x, text, size) {
@@ -182,15 +192,15 @@ function drawName(x, name) {
 }
 
 // بترسم الكارت كامل جوه كانفس جاهز (بمقاس أصغر لو عايزين معاينة سريعة)
-export async function drawCard(canvas, { photo, name, fit, width } = {}) {
-  await ready()
+export async function drawCard(canvas, { photo, name, fit, width, gender } = {}) {
+  const tpl = await ready(gender)
   const k = (Number(width) || SPEC.width) / SPEC.width
   canvas.width = Math.round(SPEC.width * k)
   canvas.height = Math.round(SPEC.height * k)
   const x = canvas.getContext('2d')
   x.setTransform(k, 0, 0, k, 0, 0)
   x.clearRect(0, 0, SPEC.width, SPEC.height)
-  if (tplImg) x.drawImage(tplImg, 0, 0, SPEC.width, SPEC.height)
+  if (tpl) x.drawImage(tpl, 0, 0, SPEC.width, SPEC.height)
   drawWindow(x, await img(photo), fit)
   drawName(x, name)
   return canvas
@@ -213,9 +223,9 @@ export async function drawWindowOnly(canvas, { photo, fit, width } = {}) {
   return canvas
 }
 
-export async function renderXmasCard({ photo, name, fit, width } = {}) {
+export async function renderXmasCard({ photo, name, fit, width, gender } = {}) {
   const c = document.createElement('canvas')
-  await drawCard(c, { photo, name, fit, width })
+  await drawCard(c, { photo, name, fit, width, gender })
   return await new Promise((res) => c.toBlob(res, 'image/png'))
 }
 

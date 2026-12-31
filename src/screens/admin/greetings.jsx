@@ -35,13 +35,13 @@ export function GreetingsTab() {
     if (!card) { setSample(''); return undefined }
     let alive = true
     let u = ''
-    renderXmasCard({ name: me?.full_name || 'اسم العضو', photo: myPhoto }).then((b) => {
+    renderXmasCard({ name: me?.full_name || 'اسم العضو', photo: myPhoto, gender: me?.gender }).then((b) => {
       if (!alive || !b) return
       u = URL.createObjectURL(b)
       setSample(u)
     }).catch(() => {})
     return () => { alive = false; if (u) URL.revokeObjectURL(u) }
-  }, [card, me?.full_name, myPhoto])
+  }, [card, me?.full_name, me?.gender, myPhoto])
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files])
   const shown = members.filter((m) => !q.trim() || (m.full_name || '').includes(q.trim()))
   const chosen = members.filter((m) => picked[m.id])
@@ -128,7 +128,7 @@ export function GreetingsTab() {
       if (!d.error) photo = d.data
     }
     const fit = (await loadFits()).get(String(m.id)) || DEFAULT_FIT
-    const b = await renderXmasCard({ name: m.full_name, photo, fit })
+    const b = await renderXmasCard({ name: m.full_name, photo, fit, gender: m.gender })
     if (b && !quiet) saveBlob(b, cardFileName(m.full_name))
     return b
   }

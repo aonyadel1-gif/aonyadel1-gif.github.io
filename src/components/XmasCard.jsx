@@ -36,11 +36,11 @@ export default function XmasCard({ name, photo, text, memberId, gender, fit: fit
 
   useEffect(() => {
     let alive = true
-    const key = `${name || ''}|${photo || ''}|${fitValue(fit)}`
+    const key = `${name || ''}|${photo || ''}|${fitValue(fit)}|${gender || ''}`
     if (made.current === key) return undefined
     made.current = key
     setUrl('')
-    renderXmasCard({ name, photo, fit })
+    renderXmasCard({ name, photo, fit, gender })
       .then((b) => {
         if (!alive || !b) return
         blob.current = b
@@ -52,7 +52,7 @@ export default function XmasCard({ name, photo, text, memberId, gender, fit: fit
     return () => {
       alive = false
     }
-  }, [name, photo, fit])
+  }, [name, photo, fit, gender])
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
 
@@ -121,7 +121,7 @@ export default function XmasCard({ name, photo, text, memberId, gender, fit: fit
       )}
 
       {edit && (
-        <CardPhotoEditor photo={photo} name={name} fit={fit} onClose={() => setEdit(false)} onSave={saveFit} />
+        <CardPhotoEditor photo={photo} name={name} fit={fit} gender={gender} onClose={() => setEdit(false)} onSave={saveFit} />
       )}
     </>
   )
