@@ -6,7 +6,9 @@ import { supabase } from '../../lib/supabase.js'
 import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { saveManualNotifications } from '../../lib/notif.js'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
-import { tasksPdfBlob } from '../../lib/tasksPdf.js'
+import { tasksPdfBlob, digestPdfBlob } from '../../lib/tasksPdf.js'
+import { buildDigest } from '../../lib/taskDigest.js'
+import { Icon } from '../../components/ui.jsx'
 import { saveBlob } from '../../lib/memberData.js'
 import { buildTaskRoster, aminsOf } from '../../lib/taskRoster.js'
 
@@ -218,6 +220,7 @@ export function TaskAdminTab() {
   const [dlg, setDlg] = useState(null)
   const [view, setView] = useState(null)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [digestBusy, setDigestBusy] = useState(false)
   const lock = useCallback((r) => { if (r === 'bad_pass' || r === 'locked') setPass(null) }, [])
 
   // التاسكات + تسليمات كل تاسك + قايمة الخدام وأسمائهم — مرة واحدة بعد فتح الصفحة
@@ -279,6 +282,35 @@ export function TaskAdminTab() {
     }
   }
 
+  // «تحميل كل التاسكات PDF»: ملف واحد فيه كل تاسك وتحته تسليماته بمحتواها الكامل
+  async function makeDigestPdf() {
+    if (digestBusy || !rows.length) return
+    setDigestBusy(true)
+    try {
+      const blocks = buildDigest({ tasks: rows, subsByTask: subs })
+      // الصور المرفقة: لينك موقّع لكل صورة (البكت خاص) — أول ١٢ صورة بس
+      const images = {}
+      let n = 0
+      for (const t of rows) {
+        for (const s of subs[t.id] || []) {
+          for (const f of s.files || []) {
+            if (n >= 12 || !f?.path || images[f.path] || !/^image\//.test(f.type || '')) continue
+            const u = await supabase.storage.from('task-files').createSignedUrl(f.path, 3600)
+            if (u.data?.signedUrl) { images[f.path] = u.data.signedUrl; n += 1 }
+          }
+        }
+      }
+      const blob = await digestPdfBlob({ blocks, images })
+      const d = new Date()
+      const p2 = (x) => String(x).padStart(2, '0')
+      saveBlob(blob, `ava-tasks-content-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.pdf`)
+    } catch {
+      window.alert('تعذر عمل الملف — جرّب تاني')
+    } finally {
+      setDigestBusy(false)
+    }
+  }
+
   // مد الميعاد بسرعة: من الميعاد القديم، أو من دلوقتي لو عدّى
   async function extend(t, days) {
     const old = new Date(t.deadline).getTime()
@@ -321,9 +353,15 @@ export function TaskAdminTab() {
 
   return (
     <div className="stack gap12">
+      <div className="taskpdf-cta">
+        <Btn kind="p" disabled={digestBusy || !rows.length} onClick={makeDigestPdf}>
+          <Icon name="down" size="sm" /> {digestBusy ? '...' : 'تحميل كل التاسكات PDF'}
+        </Btn>
+        <span className="small muted">ملف واحد فيه كل تاسك وتحته تسليماته بمحتواها الكامل — من غير أسماء.</span>
+      </div>
       <div className="row gap8">
         <Btn kind="p" onClick={() => setDlg({})}>＋ تاسك جديد</Btn>
-        <Btn disabled={pdfBusy || !rows.length} onClick={makePdf}>{pdfBusy ? '...' : 'PDF'}</Btn>
+        <Btn disabled={pdfBusy || !rows.length} onClick={makePdf}>{pdfBusy ? '...' : 'كشف الحالة PDF'}</Btn>
       </div>
 
       {!!rows.length && (
