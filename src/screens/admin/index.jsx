@@ -8,6 +8,7 @@ import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, ServantsTab, Dai
 
 import { CertA4Tab } from './certA4.jsx'
 import { TaskAdminTab, TaskSubmitTab } from './tasks.jsx'
+import { TaskDigestTab } from './taskDigest.jsx'
 import { QuizTab, QuizUploadTab } from './quizzes.jsx'
 import { TrainingTab } from './training.jsx'
 import { AttendanceTab } from './attendance.jsx'
@@ -69,6 +70,7 @@ export const ADMIN_TABS = {
   frm: FormsTab,
   trn: TrainingTab,
   tk: TaskAdminTab,
+  tfl: TaskDigestTab,
   tsk: TaskSubmitTab,
   cert: withM(CertA4Tab),
   feat: FeaturesTab,

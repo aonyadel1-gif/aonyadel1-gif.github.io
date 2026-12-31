@@ -7,7 +7,8 @@ import { startsAtOf, Cd } from '../../components/Countdown.jsx'
 import { saveManualNotifications } from '../../lib/notif.js'
 import { Btn, Item, Tag, Modal, FormDialog, ask } from './kit.jsx'
 import { tasksPdfBlob } from '../../lib/tasksPdf.js'
-import { saveBlob, membersByEmail } from '../../lib/memberData.js'
+import { saveBlob } from '../../lib/memberData.js'
+import { buildTaskRoster, aminsOf } from '../../lib/taskRoster.js'
 
 // تاسك جديد = إشعار لكل الخدام: صندوق الإشعارات في التطبيق، وكمان إشعار على الموبايل
 // (الخدام اللي معاهم حساب إشعارات مفعّل). البريد هو اللي بيربط صف الخادم بعضويته.
@@ -212,7 +213,6 @@ export function TaskAdminTab() {
   const [rows, setRows] = useState([])
   const [subs, setSubs] = useState({})
   const [roster, setRoster] = useState([])
-  const [membersRaw, setMembersRaw] = useState([])
   const [filter, setFilter] = useState('all')
   const [quick, setQuick] = useState('')
   const [dlg, setDlg] = useState(null)
@@ -232,19 +232,17 @@ export function TaskAdminTab() {
       if (r.data?.r === 'ok') map[t.id] = r.data.rows || []
     }
     setSubs(map)
-    const [st, mem, me] = await Promise.all([
+    const [st, mem, me, am] = await Promise.all([
       supabase.from('staff').select('email'),
       supabase.from('members').select('email, full_name').limit(2000),
       supabase.auth.getUser(),
+      supabase.rpc('admin_people'),
     ])
     const myEmail = String(me?.data?.user?.email || '').toLowerCase()
-    setMembersRaw(mem.data || [])
-    const byEmail = membersByEmail(mem.data || [])
-    const list2 = (st.data || [])
-      .map((s) => String(s.email || '').trim().toLowerCase())
-      .filter((e) => e && e !== myEmail)
-      .map((e) => ({ email: e, name: String(byEmail.get(e)?.full_name || '').trim() }))
-    setRoster(list2)
+    // قايمة واحدة في كل حاجة (الشاشة والكشف): خدام بس — من غير الأمناء وأمينة الأسرة والصفوف من غير اسم
+    const submitted = new Set()
+    for (const t of list) for (const x of map[t.id] || []) submitted.add(String(x?.email || '').trim().toLowerCase())
+    setRoster(buildTaskRoster({ staff: st.data || [], members: mem.data || [], amins: aminsOf(am?.data), admins: [myEmail], submitted }))
     return 'ok'
   }, [lock])
 
@@ -270,15 +268,7 @@ export function TaskAdminTab() {
     if (!rows.length || pdfBusy) return
     setPdfBusy(true)
     try {
-      const me = await supabase.auth.getUser()
-      const myEmail = me?.data?.user?.email || ''
-      const blob = await tasksPdfBlob({
-        tasks: rows,
-        subsByTask: subs,
-        staff: roster.map((r) => ({ email: r.email })),
-        members: membersRaw.length ? membersRaw : roster.map((r) => ({ email: r.email, full_name: r.name })),
-        admins: myEmail ? [myEmail] : [],
-      })
+      const blob = await tasksPdfBlob({ tasks: rows, subsByTask: subs, roster })
       const d = new Date()
       const p2 = (n) => String(n).padStart(2, '0')
       saveBlob(blob, `ava-tasks-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.pdf`)
