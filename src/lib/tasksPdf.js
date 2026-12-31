@@ -6,7 +6,7 @@
 // وبعدين نحط الصورة JPEG جوه PDF بنفس طريقة cardsPdf.js — من غير أي مكتبة.
 // ---------------------------------------------------------------------------
 
-import { membersByEmail } from './memberData.js'
+import { buildTaskRoster } from './taskRoster.js'
 
 const A4 = { w: 595.28, h: 841.89 }            // A4 طولي بالنقط
 const W = 1240                                  // 150dpi
@@ -164,7 +164,7 @@ function makePen(ctx, logo) {
   return pen
 }
 
-function drawHeader(pen, { first, title, dateLine }) {
+function drawHeader(pen, { first, title, dateLine, subtitle }) {
   const { ctx } = pen
   const h = first ? 152 : 96
   pen.roundRect(M, pen.y, W - 2 * M, h, 26, C.navy)
@@ -177,7 +177,7 @@ function drawHeader(pen, { first, title, dateLine }) {
       ctx.restore()
     }
     pen.text('أسرة آڤا مينا', W - M - 100, pen.y + 62, { font: `800 38px ${F_DISP}`, color: '#fff', size: 38 })
-    pen.text('كشف التاسكات — الاسم والميعاد والحالة لكل خادم', W - M - 100, pen.y + 104, { color: '#e8e4d8', size: 19 })
+    pen.text(subtitle || 'كشف التاسكات — الاسم والميعاد والحالة لكل خادم', W - M - 100, pen.y + 104, { color: '#e8e4d8', size: 19 })
     pen.roundRect(M + 20, pen.y + 26, 176, 100, 16, C.gold)
     pen.text('اتعمل يوم', M + 108, pen.y + 66, { color: '#fff', size: 17, align: 'center' })
     pen.text(dateLine, M + 108, pen.y + 100, { font: `700 19px ${F_BODY}`, color: '#fff', size: 19, align: 'center' })
@@ -293,20 +293,16 @@ function drawTask(pen, task, roster, doneCount) {
  * members: [{ email, full_name }]
  * admins: [email] — أمناء بيتشالوا من القايمة (اختياري)
  */
-export async function tasksPdfBlob({ tasks = [], subsByTask = {}, staff = [], members = [], admins = [], today = new Date() }) {
+export async function tasksPdfBlob({ tasks = [], subsByTask = {}, roster: givenRoster = null, staff = [], members = [], admins = [], amins = [], today = new Date() }) {
   await loadFonts()
   const logo = await loadImage('/logo-192.png')
 
-  const byEmail = membersByEmail(members)
-  const adminSet = new Set(admins.map((e) => String(e || '').toLowerCase()))
-
-  const roster = staff
-    .map((s) => String(s.email || '').trim().toLowerCase())
-    .filter((e) => e && !adminSet.has(e))
-    .map((e) => {
-      const m = byEmail.get(e)
-      return { email: e, name: (m && m.full_name ? String(m.full_name).trim() : '') }
-    })
+  // القايمة واحدة في كل حاجة: نفس دالة الشاشة (خدام بس — من غير الأمناء وأمينة الأسرة والصفوف من غير اسم)
+  const roster = Array.isArray(givenRoster) && givenRoster.length
+    ? givenRoster
+      .map((r) => ({ email: String(r.email || '').trim().toLowerCase(), name: String(r.name || '').replace(/\s+/g, ' ').trim() }))
+      .filter((r) => r.email && r.name)
+    : buildTaskRoster({ staff, members, admins, amins })
 
   const day = today.getDate()
   const dateLine = `${day} ${AR_MONTHS[today.getMonth() + 1]} ${today.getFullYear()}`
@@ -352,5 +348,124 @@ export async function tasksPdfBlob({ tasks = [], subsByTask = {}, staff = [], me
   }
 
   pages.push({ jpeg: await jpegBytes(canvas), w: W, h: H })
+  return imagesPdfBlob(pages)
+}
+
+/* ------------------------------ تفريغ التاسكات ------------------------------ */
+// ورقة «تفريغ التاسكات»: كل تاسك في كارت واحد، جواه أسماء اللي سلّموه مرتّبة أبجديًا
+// في عمودين. نفس ورقة التطبيق (ورق كريمي، حدود، ألوان)، ومفيش أسماء برّه قايمة الخدام.
+const DG_ROW = 34
+const DG_HEAD = 74
+const DG_PAD = 22
+
+function drawDigestCard(pen, b, { first, cont, slice, rowsPerCol }) {
+  const cardW = W - 2 * M
+  const top = pen.y
+  const headH = first ? DG_HEAD : 50
+  const bodyH = rowsPerCol * DG_ROW + 20
+  const cardH = headH + bodyH
+  pen.roundRect(M, top, cardW, cardH, 16, C.surface, C.line)
+
+  // العنوان (يمين) والعدد (شمال)
+  const title = cont ? `${b.title} (تابع)` : b.title
+  pen.text(title, W - M - DG_PAD, top + (first ? 36 : 33), { font: `800 ${first ? 26 : 21}px ${F_DISP}`, color: C.navy, size: first ? 26 : 21 })
+  pen.text(`${b.done} من ${b.total}`, M + DG_PAD, top + (first ? 36 : 33), { font: `700 ${first ? 20 : 18}px ${F_BODY}`, color: C.gold, size: first ? 20 : 18, align: 'left' })
+  if (first) {
+    const pct = b.total ? Math.round((b.done * 100) / b.total) : 0
+    const barW = cardW - DG_PAD * 2
+    pen.roundRect(M + DG_PAD, top + 48, barW, 9, 5, C.marble)
+    if (pct > 0) pen.roundRect(M + DG_PAD, top + 48, Math.max(12, (barW * pct) / 100), 9, 5, C.ok)
+    pen.text(b.deadline ? `آخر ميعاد: ${arWhen(b.deadline)}` : 'مفيش ميعاد', M + DG_PAD, top + 70, { color: C.muted, size: 15, align: 'left' })
+  }
+
+  // الأسماء: عمودين، العمود اليمين الأول
+  const colGap = 26
+  const colW = (cardW - DG_PAD * 2 - colGap) / 2
+  const xRight = W - M - DG_PAD
+  const xLeft = xRight - colW - colGap
+  const y0 = top + headH
+  slice.forEach((n, i) => {
+    const col = i < rowsPerCol ? 0 : 1
+    const row = i < rowsPerCol ? i : i - rowsPerCol
+    const x = col === 0 ? xRight : xLeft
+    const y = y0 + row * DG_ROW
+    pen.ctx.fillStyle = C.ok
+    pen.ctx.beginPath()
+    pen.ctx.arc(x - 8, y + 13, 4, 0, Math.PI * 2)
+    pen.ctx.fill()
+    pen.text(n.name, x - 22, y + 20, { font: `600 19px ${F_BODY}`, color: C.ink, size: 19 })
+  })
+  pen.y = top + cardH + 14
+}
+
+/**
+ * blocks: [{ id, title, deadline, total, done, names: [{ name }], extras: [name] }]
+ * rosterCount: عدد الخدام في القايمة (للهيدر)
+ */
+export async function digestPdfBlob({ blocks = [], rosterCount = 0, today = new Date() }) {
+  await loadFonts()
+  const logo = await loadImage('/logo-192.png')
+
+  const day = today.getDate()
+  const dateLine = `${day} ${AR_MONTHS[today.getMonth() + 1]} ${today.getFullYear()}`
+  const totalDone = blocks.reduce((n, b) => n + b.done, 0)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = W; canvas.height = H
+  const ctx = canvas.getContext('2d')
+  const pages = []
+
+  const newPage = (first) => {
+    ctx.fillStyle = C.marble
+    ctx.fillRect(0, 0, W, H)
+    const pen = makePen(ctx, logo)
+    drawHeader(pen, { first, title: 'تفريغ التاسكات', dateLine, subtitle: 'تفريغ التاسكات — أسماء اللي سلّموا كل تاسك' })
+    if (first) drawChips(pen, [`عدد التاسكات: ${blocks.length}`, `الخدام في القايمة: ${rosterCount}`, `التسليمات: ${totalDone}`])
+    pen.text('نسخة من بيانات التطبيق لحظة الضغط على الزر', M, H - 34, { color: C.muted, size: 15, align: 'left' })
+    pen.text(`صفحة ${pages.length + 1}`, W - M, H - 34, { color: C.muted, size: 15 })
+    return pen
+  }
+
+  const flush = async () => { pages.push({ jpeg: await jpegBytes(canvas), w: W, h: H }) }
+  let pen = newPage(true)
+
+  for (const b of blocks) {
+    const names = b.names || []
+    if (!names.length) {
+      if (pen.y + DG_HEAD + DG_ROW > H - FOOT) { await flush(); pen = newPage(false) }
+      drawDigestCard(pen, b, { first: true, cont: false, slice: [], rowsPerCol: 0 })
+      pen.text('محدش سلّم لسه.', W - M - DG_PAD, pen.y - 14 - 20, { color: C.muted, size: 18 })
+      pen.y += 4
+      continue
+    }
+    let idx = 0
+    let first = true
+    while (idx < names.length) {
+      const headH = first ? DG_HEAD : 50
+      const avail = H - FOOT - (pen.y + headH + 20)
+      if (avail < DG_ROW * 3) { await flush(); pen = newPage(false); continue }
+      const rowsFit = Math.floor(avail / DG_ROW)
+      const slice = names.slice(idx, idx + rowsFit * 2)
+      const rowsPerCol = Math.ceil(slice.length / 2)
+      drawDigestCard(pen, b, { first, cont: !first, slice, rowsPerCol })
+      idx += slice.length
+      first = false
+      if (idx < names.length) { await flush(); pen = newPage(false) }
+    }
+    if (b.extras && b.extras.length) {
+      const font = `400 16px ${F_BODY}`
+      const lines = pen.wrap(`تسليم من برّه قايمة الخدام: ${b.extras.join('، ')}`, W - 2 * M - 40, font)
+      for (const l of lines) {
+        if (pen.y + 24 > H - FOOT) { await flush(); pen = newPage(false) }
+        pen.text(l, W - M - 20, pen.y + 16, { font, color: C.muted, size: 16 })
+        pen.y += 24
+      }
+    }
+    pen.y += 4
+  }
+
+  if (!blocks.length) pen.text('مفيش تاسكات لحد دلوقتي.', W - M, pen.y + 40, { color: C.muted, size: 22 })
+
+  await flush()
   return imagesPdfBlob(pages)
 }
