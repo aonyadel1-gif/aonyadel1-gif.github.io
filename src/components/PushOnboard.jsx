@@ -3,7 +3,7 @@
 // مابيمنعش أي حاجة: لو العضو قفله أو حصل أي فشل، التطبيق بيكمل عادي.
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { pushSupported, pushState, pushEnable } from '../lib/push.js'
+import { pushSupported, pushState, pushEnable, pushErrKey } from '../lib/push.js'
 import { readState, writeState, isDismissed, setModalOpen, dismissThisOpen, resetDismiss } from '../lib/pushPrompt.js'
 import { Icon } from './ui.jsx'
 import '../styles/pushonb.css'
@@ -98,13 +98,15 @@ export default function PushOnboard({ onNotify }) {
       writeState({ ...readState(), done: true })
       setMode('')
       onNotify?.(t('اتفعّلت الإشعارات ✓'))
-    } catch {
-      // فشل بهدوء: مابنكسّرش أي حاجة. لو العضو رفض من إعدادات الموبايل نوريه إزاي يفتحها
+    } catch (e) {
+      // فشل بهدوء: مابنكسّرش أي حاجة. لو العضو رفض من إعدادات الموبايل نوريه إزاي يفتحها،
+      // وغير كده نقول السبب الحقيقي على حسب جهازه
       const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default'
-      if (perm === 'denied') setMode('blocked')
+      const k = pushErrKey(e)
+      if (perm === 'denied' || k === 'pushErrDenied') setMode('blocked')
       else {
         setMode('')
-        onNotify?.(t('مقدرناش نفعّلها. جرّب تفتح التطبيق من الموبايل بعد تثبيته.'))
+        onNotify?.(t(k))
       }
     }
     setBusy(false)

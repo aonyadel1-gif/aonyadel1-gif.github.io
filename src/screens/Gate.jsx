@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { useMe, memberEnter } from '../lib/member.js'
+import { useMe, memberEnter, savedMember, rememberMember, forgetMember, holdEnter, enterHeld } from '../lib/member.js'
 import { Logo, BackBtn, Icon } from '../components/ui.jsx'
 import { ensureGuard, reGuard } from '../lib/backnav.js'
 import { groupsForYear, openGroup } from '../lib/groups.js'
@@ -59,6 +59,33 @@ export function GroupLinks({ year }) {
         <a key={g.url} className="btn btn-d" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={g.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); openGroup(g.url) }}>{g.label}</a>
       ))}
     </div>
+  )
+}
+
+// الجهاز بيفضل فاكر العضو اللي سجل أو دخل عليه: بنحفظ الاسم والرقم بعد أي دخول ناجح،
+// وبنحاول ندخّله لوحدنا أول ما التطبيق يفتح. السبب إن جلسة العضو مجهولة وعلى تخزين
+// المتصفح، فأي تنظيف للجهاز كان بيرجّعه بره التطبيق ويطلب منه يكتب الاسم والرقم من الأول.
+const firstNameOf = (n) => String(n || '').trim().split(/\s+/)[0] || ''
+
+// شاشة «مستني موافقة» واحدة للحالتين: عضو لسه الأمين ما قبلوش، وجهاز جديد مستني موافقة.
+// الاتنين مش خروج من التطبيق، وكل واحدة فيهم ليها زرار تحديث بيحاول تاني بنفس البيانات المحفوظة.
+function EntryHold({ title, note, msg, busy, onRefresh, onSwitch }) {
+  return (
+    <Shell>
+      <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+        <p className="h3" style={{ margin: '0 0 8px' }}>{title}</p>
+        <p className="small muted" style={{ margin: 0, lineHeight: 1.9 }}>{note}</p>
+      </div>
+      {msg && <p className="hint" style={{ margin: '12px 0 0' }} role="alert">{msg}</p>}
+      <GroupLinks />
+      <button className="btn btn-p" type="button" style={{ marginTop: 16, width: '100%' }} disabled={busy} onClick={onRefresh}>
+        {busy ? '…' : 'تحديث الحالة'}
+      </button>
+      {/* موبايل العيلة بيتشترك: لازم يبقى فيه طريق يدخل بيه عضو تاني من نفس الجهاز */}
+      <button className="btn btn-ghost" type="button" style={{ marginTop: 8, width: '100%' }} onClick={onSwitch}>
+        دخول بعضوية تانية على نفس الجهاز
+      </button>
+    </Shell>
   )
 }
 
@@ -206,8 +233,14 @@ function ServantAuth({ onBack, initialCode = '', startTab = 'login' }) {
 }
 
 export default function Gate({ children }) {
-  const { isAdmin, signOut, t } = useStore()
+  const { isAdmin, signOut, t, session } = useStore()
   const { loading, me, error, reload } = useMe()
+  // محاولة الدخول التلقائي بالبيانات المحفوظة على الجهاز: مرة واحدة في كل فتحة
+  const autoTried = useRef(false)
+  const [autoBusy, setAutoBusy] = useState(false)
+  const [deviceAsk, setDeviceAsk] = useState(false)
+  // الجهاز اللي عليه بيانات محفوظة: شاشة الانتظار هي الافتراضي، مش شاشة الدخول
+  const [pendingName, setPendingName] = useState(() => firstNameOf((savedMember() || {}).name))
   // دخول/تسجيل الخدام مخفي عن الأعضاء: يُفتح فقط من رابط خاص (#servant) يعطيه الأمين للخدام
   const [mode, setMode] = useState(() => (typeof window !== 'undefined' && /^#\/?servant/i.test(window.location.hash) ? 'servant' : 'link')) // link | register | servant
   const [name, setName] = useState('')
@@ -240,6 +273,74 @@ export default function Gate({ children }) {
   }, [])
   passing.current = false
 
+  // دخول تلقائي: الجهاز ده سجل أو دخل قبل كده، فمش هنطلب من العضو يكتب اسمه ورقمه تاني.
+  // بيعمل محاولة واحدة بس في الفتحة، وبيهدى شوية لو المحاولة اتقفلت من السيرفر.
+  useEffect(() => {
+    if (loading || me || error || autoTried.current) return
+    if (mode === 'servant' || mode === 'register') return
+    if (session?.user?.email) return // حساب أمين/خادم بالإيميل، مش عضو
+    const who = savedMember()
+    if (!who) return
+    // محاولة سابقة لسه في الهدنة: منكررهاش، بس بنفضل نوري شاشة الانتظار الصح
+    const hold = enterHeld()
+    if (hold) {
+      if (hold.why === 'device') setDeviceAsk(true)
+      return
+    }
+    autoTried.current = true
+    setAutoBusy(true)
+    memberEnter(who.phone, who.name)
+      .then((r) => {
+        if (r === 'ok') { setPendingName(''); setDeviceAsk(false); reload(); return }
+        if (r === 'other_device') { holdEnter(6 * 60 * 60 * 1000, 'device'); setDeviceAsk(true); return }
+        if (r === 'locked') { holdEnter(15 * 60 * 1000, 'locked'); setMsg(ENTER_MSG.locked); return }
+        if (r === 'not_found' || r === 'bad_name' || r === 'bad_phone') { forgetMember(); return }
+        // لسه مستني موافقة الأمين: نوريه شاشة المراجعة بدل شاشة الدخول،
+        // ومنحاولش تاني مع كل فتحة (السيرفر بيحسب المحاولات) — الزرار بيحاول على طول
+        holdEnter(10 * 60 * 1000, 'pending')
+        setPendingName(firstNameOf(who.name))
+      })
+      .catch(() => {})
+      .finally(() => setAutoBusy(false))
+  }, [loading, me, error, mode, session]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // عضو تاني على نفس الجهاز: بننسى المحفوظ ونرجّعه لشاشة الدخول
+  const switchMember = () => {
+    forgetMember()
+    autoTried.current = true
+    setPendingName('')
+    setDeviceAsk(false)
+    setMsg('')
+    setMode('link')
+  }
+
+  // عضو تاني على جهاز فيه عضوية مربوطة: خروج كامل وبعدها شاشة الدخول
+  const switchSigned = async () => {
+    try { await signOut() } catch { /* ignore */ }
+    switchMember()
+  }
+
+  // «تحديث الحالة» في شاشة الانتظار: بيعيد المحاولة بنفس البيانات المحفوظة
+  const retryEnter = async () => {
+    const who = savedMember()
+    if (!who) { reload(); return }
+    setAutoBusy(true)
+    setMsg('')
+    try {
+      const r = await memberEnter(who.phone, who.name)
+      if (r === 'ok') { setPendingName(''); setDeviceAsk(false); reload() }
+      else if (r === 'other_device') { setPendingName(''); setDeviceAsk(true) }
+      else if (r === 'not_found' || r === 'bad_name' || r === 'bad_phone') {
+        forgetMember(); setPendingName(''); setDeviceAsk(false); setMsg(ENTER_MSG.not_found)
+      } else if (r === 'locked') { holdEnter(15 * 60 * 1000, 'locked'); setMsg(ENTER_MSG.locked) }
+      else setMsg('لسه مستني موافقة أمين الأسرة. جرّب تاني بعد شوية.')
+    } catch {
+      setMsg('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى')
+    } finally {
+      setAutoBusy(false)
+    }
+  }
+
   if (isAdmin) { passing.current = true; return children }
   if (loading) return <Shell><p className="muted" style={{ textAlign: 'center' }}>…</p></Shell>
   if (error) {
@@ -253,7 +354,16 @@ export default function Gate({ children }) {
     )
   }
   if (me && me.status === 'accepted' && !me.entry_ok) {
-    return <ReviewCard accepted name={String(me.full_name || '').split(' ')[0]} year={me.year} onRefresh={reload} onSignOut={signOut} />
+    // مش خروج: الجهاز ده لسه محتاج موافقة الأمين
+    return (
+      <EntryHold
+        title="الجهاز ده محتاج موافقة أمين الأسرة"
+        note={`حسابك يا ${String(me.full_name || '').split(' ')[0]} مسجل عندنا، بس الدخول من الجهاز ده محتاج موافقة أمين الأسرة (بيحصل لما العضو يدخل من جهاز جديد). أول ما يوافق اضغط «تحديث الحالة» وهتدخل عادي.`}
+        busy={autoBusy}
+        onRefresh={reload}
+        onSwitch={switchSigned}
+      />
+    )
   }
   if (me && me.status === 'accepted') {
     const miss = missingRequired(me, !!me.photo_path)
@@ -278,6 +388,35 @@ export default function Gate({ children }) {
     return <ReviewCard name={String(me.full_name || '').split(' ')[0]} year={me.year} onRefresh={reload} onSignOut={signOut} />
   }
 
+  // لسه بنحاول ندخّله بالبيانات المحفوظة: نستنى شوية بدل ما نوريه شاشة الدخول وتختفي
+  if (autoBusy) return <Shell><p className="muted" style={{ textAlign: 'center' }}>…</p></Shell>
+
+  if (deviceAsk && mode === 'link') {
+    return (
+      <EntryHold
+        title="الجهاز ده محتاج موافقة أمين الأسرة"
+        note={`حسابك يا ${firstNameOf((savedMember() || {}).name)} مسجل عندنا، بس الدخول من الجهاز ده محتاج موافقة أمين الأسرة (بيحصل لما العضو يدخل من جهاز جديد). أول ما يوافق اضغط «تحديث الحالة» وهتدخل عادي.`}
+        msg={msg}
+        busy={autoBusy}
+        onRefresh={retryEnter}
+        onSwitch={switchMember}
+      />
+    )
+  }
+
+  if (pendingName && mode === 'link') {
+    return (
+      <EntryHold
+        title="طلبك قيد المراجعة"
+        note={`استلمنا بياناتك يا ${pendingName}. فور قبول أمين الأسرة عضويتك هتدخل التطبيق على طول من غير ما تكتب حاجة تاني.`}
+        msg={msg}
+        busy={autoBusy}
+        onRefresh={retryEnter}
+        onSwitch={switchMember}
+      />
+    )
+  }
+
   if (mode === 'servant') return <ServantAuth onBack={() => { setMode('link'); setSCode('') }} initialCode={sCode} startTab="reg" />
 
   if (mode === 'register') {
@@ -285,7 +424,18 @@ export default function Gate({ children }) {
       <div className="shell">
         {msg && <p className="hint" style={{ margin: 0, padding: '14px 22px 0', textAlign: 'center' }} role="status">{msg}</p>}
         <Suspense fallback={null}>
-          <Join onBack={() => setMode('link')} onNotify={(t) => setMsg(t)} onRegistered={async (r) => { try { await memberEnter(r.phone, r.name) } catch { /* يدخل بالاسم والرقم يدوياً */ } reload() }} onDone={() => { setMsg('تم التسجيل. اكتب اسمك ورقمك لندخلك.'); setMode('link') }} />
+          <Join
+            onBack={() => setMode('link')}
+            onNotify={(t) => setMsg(t)}
+            onRegistered={async (r) => {
+              // الجهاز يفضل فاكر العضو بعد التسجيل، حتى لو السيرفر لسه بيراجع الطلب
+              rememberMember(r.name, r.phone)
+              autoTried.current = false
+              try { await memberEnter(r.phone, r.name) } catch { /* يدخل بالاسم والرقم يدوياً */ }
+              reload()
+            }}
+            onDone={() => { setMsg(savedMember() ? '' : 'تم التسجيل. اكتب اسمك ورقمك لندخلك.'); setMode('link') }}
+          />
         </Suspense>
       </div>
     )

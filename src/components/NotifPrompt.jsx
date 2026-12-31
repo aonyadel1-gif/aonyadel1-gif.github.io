@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon } from './ui.jsx'
-import { pushSupported, pushState, pushEnable, pushHeal } from '../lib/push.js'
+import { pushSupported, pushState, pushEnable, pushHeal, pushErrKey } from '../lib/push.js'
 import { readState, writeState, onPromptChange, isModalOpen, isDismissed, ASK_AGAIN, NEVER } from '../lib/pushPrompt.js'
 import '../styles/notif.css'
 
@@ -71,11 +71,13 @@ export default function NotifPrompt({ onNotify }) {
       writeState({ done: true })
       setMode('')
       onNotify?.(t('اتفعّلت الإشعارات ✓'))
-    } catch {
-      // لو رفض من إعدادات الموبايل، نعرض له طريقة التفعيل ومابنرجعش نسأله
+    } catch (e) {
+      // لو رفض من إعدادات الموبايل، نعرض له طريقة التفعيل ومابنرجعش نسأله.
+      // غير كده نقول السبب الحقيقي اللي رجع من المتصفح، مش كلام عام.
       const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default'
-      if (perm === 'denied') setMode('blocked')
-      else onNotify?.(t('مقدرناش نفعّلها. جرّب تفتح التطبيق من الموبايل بعد تثبيته.'))
+      const k = pushErrKey(e)
+      if (perm === 'denied' || k === 'pushErrDenied') setMode('blocked')
+      else onNotify?.(t(k))
     }
     setBusy(false)
   }

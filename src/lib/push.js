@@ -1,4 +1,6 @@
 import { supabase, isConfigured } from './supabase.js'
+import { withTimeout } from './net.js'
+import { diag } from './diag.js'
 
 // إشعارات آية اليوم وسؤال اليوم (Web Push). المفتاح العام لازم يطابق VAPID_PUBLIC_KEY في Supabase
 const PUSH_PUB = 'BBQYsBo1KOwmPk7pqlEukqHqTPk3erk1R8hBbyBswD9udN5XJscQy1u0UnJgWKmo7i6E0D4_PLgDloyXgqjfNFY'
@@ -13,6 +15,53 @@ function b64ToU8(s) {
 
 export const pushSupported = () =>
   'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https?:$/.test(location.protocol)
+
+// بيئة الإشعارات على الجهاز اللي فاتح التطبيق دلوقتي.
+// السبب: الكلام اللي كان بيتقال للعضو لما التفعيل يفشل كان مكتوب للآيفون بس،
+// وكان بيطلع لأصحاب أندرويد برضه، فبقى لازم نعرف الجهاز والمتصفح قبل ما نتكلم.
+export function pushEnv() {
+  let ua = ''
+  let platform = ''
+  let touch = 0
+  try {
+    ua = navigator.userAgent || ''
+    platform = navigator.platform || ''
+    touch = navigator.maxTouchPoints || 0
+  } catch { /* مش مشكلة */ }
+  const ios = /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && touch > 1)
+  const android = /Android/i.test(ua)
+  // متصفح جوه تطبيق تاني (واتساب/فيسبوك/انستجرام): الإشعارات مش بتشتغل منه
+  const inapp = /; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\/|Twitter|GSA\//i.test(ua)
+  let standalone = false
+  try {
+    standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true
+  } catch { standalone = false }
+  const secure = location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+  return { ios, android, inapp, standalone, secure, supported: pushSupported() }
+}
+
+// فشل التفعيل بنوعه، عشان الشاشة تقول السبب الحقيقي بدل كلام عام
+function pushFail(code, cause) {
+  const e = new Error(code)
+  e.code = code
+  if (cause) e.cause = cause
+  return e
+}
+
+// كود الفشل → مفتاح الكلام اللي يتقال للعضو (النصوص في i18n)
+export function pushErrKey(err) {
+  const code = String((err && err.code) || '')
+  const env = pushEnv()
+  if (code === 'denied') return 'pushErrDenied'
+  if (code === 'ios-install') return 'pushErrIos'
+  if (code === 'insecure') return 'pushErrInsecure'
+  if (code === 'no-sw') return 'pushErrNoSw'
+  if (code === 'subscribe') return 'pushErrSubscribe'
+  if (code === 'unsupported') return env.inapp ? 'pushErrInapp' : 'pushErrUnsupported'
+  if (env.ios && !env.standalone) return 'pushErrIos'
+  if (env.inapp) return 'pushErrInapp'
+  return 'pushErr'
+}
 
 // اشتراك قديم بمفتاح مختلف مش هيوصله إشعار أبداً، فنعتبره غير مفعّل ونعيد الاشتراك
 function sameKey(sub) {
@@ -75,16 +124,48 @@ export async function pushState() {
 }
 
 export async function pushEnable() {
-  const perm = await Notification.requestPermission()
-  if (perm !== 'granted') throw new Error('denied')
-  const reg = await navigator.serviceWorker.ready
+  const env = pushEnv()
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    diag('push_fail', { code: 'unsupported' })
+    throw pushFail('unsupported')
+  }
+  if (!env.secure) {
+    diag('push_fail', { code: 'insecure' })
+    throw pushFail('insecure')
+  }
+  // الآيفون في المتصفح: مفيش إشعارات غير بعد التثبيت على الشاشة الرئيسية
+  if (env.ios && !env.standalone) {
+    diag('push_fail', { code: 'ios-install' })
+    throw pushFail('ios-install')
+  }
+  let perm = 'denied'
+  try { perm = await Notification.requestPermission() } catch { perm = 'denied' }
+  if (perm !== 'granted') {
+    diag('push_fail', { code: 'denied' })
+    throw pushFail('denied')
+  }
+  let reg = null
+  try {
+    reg = await withTimeout(navigator.serviceWorker.ready, 15000)
+  } catch (e) {
+    diag('push_fail', { code: 'no-sw' })
+    throw pushFail('no-sw', e)
+  }
   let sub = await reg.pushManager.getSubscription()
   if (sub && !sameKey(sub)) {
     await dropSub(sub.endpoint)
-    await sub.unsubscribe()
+    try { await sub.unsubscribe() } catch { /* ignore */ }
     sub = null
   }
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(PUSH_PUB) })
+  if (!sub) {
+    try {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(PUSH_PUB) })
+    } catch (e) {
+      // سبب فشل التسجيل الحقيقي بيتسجل عشان الأمين يعرف الأعضاء بيقفوا فين
+      diag('push_fail', { code: 'subscribe', name: String((e && e.name) || ''), msg: String((e && e.message) || '').slice(0, 80) })
+      throw pushFail('subscribe', e)
+    }
+  }
   await saveSub(sub)
   return true
 }
