@@ -19,8 +19,10 @@ const C = {
   line: '#e3dccd', navy: '#1c2b4a', gold: '#a8803a', goldText: '#7d5b22',
   goldSoft: '#efe4cc', ok: '#2f7457', okBg: '#dcefe6', danger: '#9a3b2c', dangerBg: '#f3ded8',
 }
-const F_DISP = 'Alexandria, sans-serif'
-const F_BODY = '"IBM Plex Sans Arabic", sans-serif'
+// خطوط الورقة: العربي الأول، وبعدهم خط الإيموجي عشان 🔥 والقلوب تطلع صح مش مربعات
+const F_EMOJI = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Android Emoji", sans-serif'
+const F_DISP = `Alexandria, ${F_EMOJI}`
+const F_BODY = `"IBM Plex Sans Arabic", ${F_EMOJI}`
 
 const AR_DAYS = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
 const AR_MONTHS = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -43,7 +45,8 @@ export function arWhen(ts, withTime = true) {
 }
 
 async function loadFonts() {
-  try {
+  // لو خط مش راضي يتحمّل (نت بطيء أو بلوكر) منستناش أكتر من ٤ ثواني — التصدير بيكمل بالخط البديل
+  const load = (async () => {
     await Promise.all([
       document.fonts.load(`800 40px ${F_DISP}`),
       document.fonts.load(`600 20px ${F_BODY}`),
@@ -51,16 +54,26 @@ async function loadFonts() {
       document.fonts.load(`700 20px ${F_BODY}`),
     ])
     await document.fonts.ready
+  })()
+  try {
+    await Promise.race([load, new Promise((r) => setTimeout(r, 4000))])
   } catch { /* الخطوط هتشتغل بالبديل لو مش متاحة */ }
 }
 
-function loadImage(src) {
+function loadImage(src, cors = false) {
   return new Promise((resolve) => {
     const img = new Image()
+    if (cors) img.crossOrigin = 'anonymous'
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
     img.src = src
   })
+}
+
+// صورة مرفقة في تسليم: بنحطها بأقصى عرض 600px وأقصى ارتفاع 380px عشان الملف مايتقلش
+function picSize(img) {
+  const s = Math.min(1, 600 / (img.naturalWidth || 1), 380 / (img.naturalHeight || 1))
+  return { w: Math.max(40, Math.round((img.naturalWidth || 1) * s)), h: Math.max(30, Math.round((img.naturalHeight || 1) * s)) }
 }
 
 const encoder = new TextEncoder()
@@ -149,14 +162,24 @@ function makePen(ctx, logo) {
     },
     wrap(str, maxW, font) {
       ctx.font = font
-      const words = String(str || '').split(/\s+/).filter(Boolean)
       const lines = []
       let cur = ''
-      for (const w of words) {
+      const flushCur = () => { if (cur) { lines.push(cur); cur = '' } }
+      for (const w of String(str || '').split(/\s+/).filter(Boolean)) {
+        // كلمة أطول من السطر (زي لينك طويل): بنقصها بالسطر بدل ما تطلع بره الورقة
+        if (ctx.measureText(w).width > maxW) {
+          flushCur()
+          let buf = ''
+          for (const ch of w) {
+            if (buf && ctx.measureText(buf + ch).width > maxW) { lines.push(buf); buf = ch } else buf += ch
+          }
+          if (buf) cur = buf
+          continue
+        }
         const test = cur ? `${cur} ${w}` : w
         if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w } else cur = test
       }
-      if (cur) lines.push(cur)
+      flushCur()
       return lines.length ? lines : ['']
     },
     logo,
@@ -352,116 +375,196 @@ export async function tasksPdfBlob({ tasks = [], subsByTask = {}, roster: givenR
 }
 
 /* ------------------------------ تفريغ التاسكات ------------------------------ */
-// ورقة «تفريغ التاسكات»: كل تاسك في كارت واحد، جواه أسماء اللي سلّموه مرتّبة أبجديًا
-// في عمودين. نفس ورقة التطبيق (ورق كريمي، حدود، ألوان)، ومفيش أسماء برّه قايمة الخدام.
-const DG_ROW = 34
-const DG_HEAD = 74
+// ورقة «تفريغ التاسكات»: كل تاسك وتحته **محتوى التسليمات** (النص + اللينكات + أسماء الملفات)،
+// من غير أي أسماء خدام. نفس ورقة التطبيق (ورق كريمي، حدود، ألوان).
 const DG_PAD = 22
+const DG_LH = 30
+const DG_SLH = 26
+const DG_F = `400 19px ${F_BODY}`
+const DG_SF = `400 17px ${F_BODY}`
+const DG_FILES = `600 17px ${F_BODY}`
 
-function drawDigestCard(pen, b, { first, cont, slice, rowsPerCol }) {
+function wrapLines(pen, text, maxW, font) {
+  const out = []
+  for (const raw of String(text || '').split('\n')) {
+    if (!raw.trim()) { out.push(''); continue }
+    out.push(...pen.wrap(raw, maxW, font))
+  }
+  return out
+}
+
+function drawDigestHead(pen, b, cont) {
   const cardW = W - 2 * M
   const top = pen.y
-  const headH = first ? DG_HEAD : 50
-  const bodyH = rowsPerCol * DG_ROW + 20
-  const cardH = headH + bodyH
-  pen.roundRect(M, top, cardW, cardH, 16, C.surface, C.line)
+  const h = cont ? 52 : 74
+  pen.roundRect(M, top, cardW, h, 16, C.navy)
+  pen.text(cont ? `${b.title} (تابع)` : b.title, W - M - DG_PAD, top + (cont ? 34 : 40), { font: `800 ${cont ? 22 : 27}px ${F_DISP}`, color: '#fff', size: cont ? 22 : 27 })
+  pen.text(`${b.items.length} تسليم`, M + DG_PAD, top + (cont ? 34 : 40), { font: `700 18px ${F_BODY}`, color: '#e8e4d8', size: 18, align: 'left' })
+  if (!cont) pen.text(b.deadline ? `آخر ميعاد: ${arWhen(b.deadline)}` : 'مفيش ميعاد', M + DG_PAD, top + 64, { color: '#cfc9ba', size: 15, align: 'left' })
+  pen.y = top + h + 12
+}
 
-  // العنوان (يمين) والعدد (شمال)
-  const title = cont ? `${b.title} (تابع)` : b.title
-  pen.text(title, W - M - DG_PAD, top + (first ? 36 : 33), { font: `800 ${first ? 26 : 21}px ${F_DISP}`, color: C.navy, size: first ? 26 : 21 })
-  pen.text(`${b.done} من ${b.total}`, M + DG_PAD, top + (first ? 36 : 33), { font: `700 ${first ? 20 : 18}px ${F_BODY}`, color: C.gold, size: first ? 20 : 18, align: 'left' })
-  if (first) {
-    const pct = b.total ? Math.round((b.done * 100) / b.total) : 0
-    const barW = cardW - DG_PAD * 2
-    pen.roundRect(M + DG_PAD, top + 48, barW, 9, 5, C.marble)
-    if (pct > 0) pen.roundRect(M + DG_PAD, top + 48, Math.max(12, (barW * pct) / 100), 9, 5, C.ok)
-    pen.text(b.deadline ? `آخر ميعاد: ${arWhen(b.deadline)}` : 'مفيش ميعاد', M + DG_PAD, top + 70, { color: C.muted, size: 15, align: 'left' })
+function itemHeight(pen, it, innerW, pics = {}) {
+  const body = it.body ? wrapLines(pen, it.body, innerW, DG_F) : []
+  const links = it.links ? wrapLines(pen, it.links, innerW, DG_SF) : []
+  let h = 22 + (body.length || (it.noPlaceholder ? 0 : 1)) * DG_LH
+  if (links.length) h += 8 + links.length * DG_SLH
+  for (const f of it.files || []) {
+    const p = pics[f?.path]
+    h += p ? p.h + 26 : 26
   }
+  return h + 8
+}
 
-  // الأسماء: عمودين، العمود اليمين الأول
-  const colGap = 26
-  const colW = (cardW - DG_PAD * 2 - colGap) / 2
-  const xRight = W - M - DG_PAD
-  const xLeft = xRight - colW - colGap
-  const y0 = top + headH
-  slice.forEach((n, i) => {
-    const col = i < rowsPerCol ? 0 : 1
-    const row = i < rowsPerCol ? i : i - rowsPerCol
-    const x = col === 0 ? xRight : xLeft
-    const y = y0 + row * DG_ROW
-    pen.ctx.fillStyle = C.ok
-    pen.ctx.beginPath()
-    pen.ctx.arc(x - 8, y + 13, 4, 0, Math.PI * 2)
-    pen.ctx.fill()
-    pen.text(n.name, x - 22, y + 20, { font: `600 19px ${F_BODY}`, color: C.ink, size: 19 })
-  })
-  pen.y = top + cardH + 14
+function drawItem(pen, it, innerW, h, pics = {}) {
+  const cardW = W - 2 * M
+  const top = pen.y
+  pen.roundRect(M, top, cardW, h, 14, C.surface, C.line)
+  // رقم التسليم
+  const cx = W - M - DG_PAD - 14
+  pen.ctx.fillStyle = C.goldSoft
+  pen.ctx.beginPath(); pen.ctx.arc(cx, top + 26, 14, 0, Math.PI * 2); pen.ctx.fill()
+  pen.text(String(it.n), cx, top + 32, { font: `700 16px ${F_BODY}`, color: C.goldText, size: 16, align: 'center' })
+  const x = W - M - DG_PAD - 40
+  let y = top + 22
+  const body = it.body ? wrapLines(pen, it.body, innerW, DG_F) : []
+  if (body.length) {
+    for (const l of body) { if (l) pen.text(l, x, y + 20, { font: DG_F, color: C.ink, size: 19 }); y += DG_LH }
+  } else if (!it.noPlaceholder) {
+    pen.text('(من غير نص — ملفات أو لينكات)', x, y + 20, { font: DG_SF, color: C.muted, size: 17 })
+    y += DG_LH
+  }
+  if (it.links) {
+    y += 8
+    for (const l of wrapLines(pen, it.links, innerW, DG_SF)) {
+      if (l) pen.text(l, x, y + 17, { font: DG_SF, color: C.navy, size: 17 })
+      y += DG_SLH
+    }
+  }
+  for (const f of it.files || []) {
+    const size = f?.size ? ` — ${Math.round(f.size / 1024)} ك.ب` : ''
+    const p = pics[f?.path]
+    if (p) {
+      // الصورة نفسها جوه الـPDF، وتحتها اسمها
+      try { pen.ctx.drawImage(p.img, W - M - DG_PAD - p.w, y, p.w, p.h) } catch { /* لو فشل الرسم نكمل بالاسم */ }
+      y += p.h + 4
+      pen.text(`${String(f?.name || 'صورة')}${size}`, x, y + 14, { font: `400 14px ${F_BODY}`, color: C.muted, size: 14 })
+      y += 22
+    } else {
+      pen.text(`ملف: ${String(f?.name || 'بدون اسم')}${size}`, x, y + 18, { font: DG_FILES, color: C.goldText, size: 17 })
+      y += 26
+    }
+  }
+  pen.y = top + h + 12
 }
 
 /**
- * blocks: [{ id, title, deadline, total, done, names: [{ name }], extras: [name] }]
- * rosterCount: عدد الخدام في القايمة (للهيدر)
+ * blocks: [{ id, title, description, deadline, items: [{ n, body, links, files: [{name,size}] }] }]
  */
-export async function digestPdfBlob({ blocks = [], rosterCount = 0, today = new Date() }) {
+function chunkText(pen, text, innerW, maxLines) {
+  const lines = wrapLines(pen, text, innerW, DG_F)
+  if (lines.length <= maxLines) return [String(text || '')]
+  const out = []
+  for (let i = 0; i < lines.length; i += maxLines) out.push(lines.slice(i, i + maxLines).join('\n'))
+  return out
+}
+
+/**
+ * blocks: [{ id, title, description, deadline, items, files }] — من buildDigest في lib/taskDigest.js
+ * images: { [filePath]: signedUrl } — الصور المرفقة بتتحط جوه الـPDF (أول ١٢ صورة)
+ */
+export async function digestPdfBlob({ blocks = [], images = {}, today = new Date() }) {
   await loadFonts()
   const logo = await loadImage('/logo-192.png')
 
+  // الصور: أول ١٢ صورة بس، ولو صورة مش راضية تتحمّل بنكتب اسمها
+  const pics = {}
+  let picCount = 0
+  const filesOf = (b) => (b.items || []).flatMap((it) => it.files || [])
+  for (const b of blocks) {
+    for (const f of filesOf(b)) {
+      if (picCount >= 12) break
+      if (!f?.path || pics[f.path] || !/^image\//.test(f.type || '')) continue
+      const url = images[f.path]
+      if (!url) continue
+      const img = await loadImage(url, true)
+      if (!img || !img.naturalWidth) continue
+      const { w, h } = picSize(img)
+      pics[f.path] = { img, w, h }
+      picCount += 1
+    }
+  }
+
   const day = today.getDate()
   const dateLine = `${day} ${AR_MONTHS[today.getMonth() + 1]} ${today.getFullYear()}`
-  const totalDone = blocks.reduce((n, b) => n + b.done, 0)
+  const totalItems = blocks.reduce((n, b) => n + (b.items || []).length, 0)
 
   const canvas = document.createElement('canvas')
   canvas.width = W; canvas.height = H
   const ctx = canvas.getContext('2d')
   const pages = []
+  const flush = async () => { pages.push({ jpeg: await jpegBytes(canvas), w: W, h: H }) }
 
   const newPage = (first) => {
     ctx.fillStyle = C.marble
     ctx.fillRect(0, 0, W, H)
     const pen = makePen(ctx, logo)
-    drawHeader(pen, { first, title: 'تفريغ التاسكات', dateLine, subtitle: 'تفريغ التاسكات — أسماء اللي سلّموا كل تاسك' })
-    if (first) drawChips(pen, [`عدد التاسكات: ${blocks.length}`, `الخدام في القايمة: ${rosterCount}`, `التسليمات: ${totalDone}`])
+    drawHeader(pen, { first, title: 'تفريغ التاسكات', dateLine, subtitle: 'تفريغ التاسكات — محتوى تسليمات كل تاسك' })
+    if (first) drawChips(pen, [`عدد التاسكات: ${blocks.length}`, `التسليمات: ${totalItems}`])
     pen.text('نسخة من بيانات التطبيق لحظة الضغط على الزر', M, H - 34, { color: C.muted, size: 15, align: 'left' })
     pen.text(`صفحة ${pages.length + 1}`, W - M, H - 34, { color: C.muted, size: 15 })
     return pen
   }
 
-  const flush = async () => { pages.push({ jpeg: await jpegBytes(canvas), w: W, h: H }) }
   let pen = newPage(true)
+  const cardW = W - 2 * M
+  const innerW = cardW - DG_PAD * 2 - 46
+  const MAX_LINES = 34 // أقصى عدد سطور في كارت واحد — الباقي بينزل كارت تاني (عشان مفيش كارت أكبر من صفحة)
+
+  // بيرسم كارت نص، وبيقسمه على قد المساحة الفاضية في الصفحة (عشان الورق مايبقاش فاضي)
+  const drawTextCard = async (b, n, text, extraFiles = []) => {
+    let remaining = wrapLines(pen, text, innerW, DG_F)
+    if (!remaining.length) remaining = ['']
+    while (remaining.length) {
+      const fit = Math.max(3, Math.min(MAX_LINES, Math.floor((H - FOOT - pen.y - 44) / DG_LH)))
+      const chunk = remaining.slice(0, fit)
+      const isLast = chunk.length === remaining.length
+      const card = { n, body: chunk.join('\n'), links: '', files: isLast ? extraFiles : [], noPlaceholder: true }
+      const h = itemHeight(pen, card, innerW, pics)
+      if (pen.y + h > H - FOOT) { await flush(); pen = newPage(false); drawDigestHead(pen, b, true); continue }
+      drawItem(pen, card, innerW, h, pics)
+      remaining = remaining.slice(fit)
+    }
+  }
 
   for (const b of blocks) {
-    const names = b.names || []
-    if (!names.length) {
-      if (pen.y + DG_HEAD + DG_ROW > H - FOOT) { await flush(); pen = newPage(false) }
-      drawDigestCard(pen, b, { first: true, cont: false, slice: [], rowsPerCol: 0 })
-      pen.text('محدش سلّم لسه.', W - M - DG_PAD, pen.y - 14 - 20, { color: C.muted, size: 18 })
-      pen.y += 4
+    if (pen.y + 74 + 170 > H - FOOT) { await flush(); pen = newPage(false) }
+    drawDigestHead(pen, b, false)
+    if (b.description) {
+      for (const l of wrapLines(pen, b.description, innerW, DG_SF)) {
+        if (pen.y + DG_SLH > H - FOOT) { await flush(); pen = newPage(false); drawDigestHead(pen, b, true) }
+        if (l) pen.text(l, W - M - DG_PAD, pen.y + 17, { font: DG_SF, color: C.muted, size: 17 })
+        pen.y += DG_SLH
+      }
+      pen.y += 8
+    }
+
+    if (!b.items.length) {
+      pen.text('محدش سلّم لسه.', W - M - DG_PAD, pen.y + 20, { color: C.muted, size: 18 })
+      pen.y += 40
       continue
     }
-    let idx = 0
-    let first = true
-    while (idx < names.length) {
-      const headH = first ? DG_HEAD : 50
-      const avail = H - FOOT - (pen.y + headH + 20)
-      if (avail < DG_ROW * 3) { await flush(); pen = newPage(false); continue }
-      const rowsFit = Math.floor(avail / DG_ROW)
-      const slice = names.slice(idx, idx + rowsFit * 2)
-      const rowsPerCol = Math.ceil(slice.length / 2)
-      drawDigestCard(pen, b, { first, cont: !first, slice, rowsPerCol })
-      idx += slice.length
-      first = false
-      if (idx < names.length) { await flush(); pen = newPage(false) }
-    }
-    if (b.extras && b.extras.length) {
-      const font = `400 16px ${F_BODY}`
-      const lines = pen.wrap(`تسليم من برّه قايمة الخدام: ${b.extras.join('، ')}`, W - 2 * M - 40, font)
-      for (const l of lines) {
-        if (pen.y + 24 > H - FOOT) { await flush(); pen = newPage(false) }
-        pen.text(l, W - M - 20, pen.y + 16, { font, color: C.muted, size: 16 })
-        pen.y += 24
+    for (const it of b.items) {
+      const text = [it.body, it.links].filter(Boolean).join('\n')
+      if (text.trim()) await drawTextCard(b, it.n, text, it.files || [])
+      else if ((it.files || []).length) {
+        const card = { n: it.n, body: '', links: '', files: it.files, noPlaceholder: true }
+        const h = itemHeight(pen, card, innerW, pics)
+        if (pen.y + h > H - FOOT) { await flush(); pen = newPage(false); drawDigestHead(pen, b, true) }
+        drawItem(pen, card, innerW, h, pics)
       }
     }
-    pen.y += 4
+    pen.y += 6
   }
 
   if (!blocks.length) pen.text('مفيش تاسكات لحد دلوقتي.', W - M, pen.y + 40, { color: C.muted, size: 22 })
