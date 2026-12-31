@@ -284,7 +284,7 @@ function AppInner() {
         go({ ...base, tab: 'library', stack: [] })
       } else {
         go({ ...base, tab: 'home', stack: [] })
-        const id = g.go === 'story' ? 'n-story' : 'n-verse'
+        const id = g.go === 'greeting' ? 'n-greeting' : g.go === 'story' ? 'n-story' : 'n-verse'
         let n = 0
         const iv = setInterval(() => { const el = document.getElementById(id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); clearInterval(iv) } else if (++n > 20) clearInterval(iv) }, 250)
       }

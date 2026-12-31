@@ -6,8 +6,9 @@ import { saveBlob } from '../lib/memberData.js'
 import { shareImage } from '../lib/shareImage.js'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import CardPhotoEditor from './CardPhotoEditor.jsx'
+import { cardShareText } from '../lib/wording.js'
 
-export default function XmasCard({ name, photo, text, memberId, fit: fitProp }) {
+export default function XmasCard({ name, photo, text, memberId, gender, fit: fitProp }) {
   const [url, setUrl] = useState('')
   const [open, setOpen] = useState(false)
   const [edit, setEdit] = useState(false)
@@ -75,7 +76,7 @@ export default function XmasCard({ name, photo, text, memberId, fit: fitProp }) 
   }
   const share = async () => {
     if (!blob.current) return
-    const r = await shareImage(blob.current, cardFileName(name), 'كل سنة وانت طيب 🎄 — أسرة آڤا مينا')
+    const r = await shareImage(blob.current, cardFileName(name), cardShareText({ gender }))
     if (r === 'saved') setNote('اتحمّل، وتقدر تبعته زي ما تحب')
   }
 
