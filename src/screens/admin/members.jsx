@@ -15,6 +15,7 @@ import { FT, isOn } from '../../lib/features.js'
 import { memberCardBlob, memberCardBackBlob, cardNumber, cardJoined, cardStatus, CARD_LINK, CARD_YEAR } from '../../lib/cards.js'
 import { cardsPdfBlob, CARDS_PER_PAGE } from '../../lib/cardsPdf.js'
 import { pubUrl } from './kit.jsx'
+import { birthdayGreet, followUpMsg } from '../../lib/wording.js'
 
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى' }
@@ -570,7 +571,7 @@ export const DeptsTab = () => <Gate><GroupInner keyName="department" /></Gate>
 const FST = { talked: ['✅ اتكلمنا', 'ok'], no_answer: ['📵 مردش', ''], needs_follow: ['⚠️ محتاج متابعة', ''] }
 const dayMs = 864e5
 const ago = (t) => { const d = Math.floor((Date.now() - new Date(t).getTime()) / dayMs); return d <= 0 ? 'النهاردة' : d === 1 ? 'من يوم' : d === 2 ? 'من يومين' : d <= 10 ? `من ${d} أيام` : `من ${d} يوم` }
-const waMsg = (m) => `سلام ونعمة يا ${(m.full_name || '').split(' ')[0]} 🌿\nوحشتنا في أسرة آڤا مينا، عامل إيه وأخبارك إيه؟ كنا حابين نطمن عليك ونسمع منك.`
+const waMsg = (m) => followUpMsg(m)
 
 function FollowRow({ x, i, miss, st, staff, amin, saveSt, reload }) {
   const { S } = useStore()
@@ -810,7 +811,7 @@ function PhotosInner() {
 }
 export const PhotosTab = () => <Gate><PhotosInner /></Gate>
 
-const greet = (m) => `كل سنة وانت طيب يا ${m.full_name.split(' ')[0]} ❤️\nربنا يفرّح قلبك ويبارك حياتك ويحفظك قريب منه.\nأسرة آڤا مينا`
+const greet = (m) => birthdayGreet(m)
 
 function BdInner() {
   const { all } = useMembers()

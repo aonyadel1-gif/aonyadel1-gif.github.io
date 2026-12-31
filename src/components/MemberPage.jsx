@@ -9,6 +9,7 @@ import { useStore } from '../lib/store.jsx'
 import { FT, isOn } from '../lib/features.js'
 import { Modal, waLink, dt } from '../screens/admin/kit.jsx'
 import '../styles/family4.css'
+import { checkInMsg } from '../lib/wording.js'
 
 const KINDS = { call: '📞 اتصال', wa: '💬 واتساب', visit: '🏠 زيارة', meet: '🤝 لقاء', other: '📝 أخرى', talked: '✅ اتكلمنا', no_answer: '📵 مردش', needs_follow: '⚠️ محتاج متابعة', voice: '🎙️ ملاحظة صوتية' }
 const FST = { talked: ['✅ اتكلمنا', 'ok'], no_answer: ['📵 مردش', ''], needs_follow: ['⚠️ محتاج متابعة', 'bad'] }
@@ -102,7 +103,7 @@ export default function MemberPage({ memberId, name = '', onClose }) {
   const st = fs?.status ? FST[fs.status] || [fs.status, ''] : null
   const tel = String(m?.phone || '').replace(/[^\d+]/g, '')
   const wa = m?.phone
-    ? waLink(m.phone, `سلام ونعمة يا ${String(m.full_name || '').split(' ')[0]} 🌿\nعامل إيه؟ كنا حابين نطمن عليك ونسمع أخبارك.\nأسرة آڤا مينا`)
+    ? waLink(m.phone, checkInMsg(m))
     : ''
 
   if (!on) return null

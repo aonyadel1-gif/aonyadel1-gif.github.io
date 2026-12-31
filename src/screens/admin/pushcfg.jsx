@@ -4,6 +4,7 @@ import { FormDialog, Modal, Btn, Tag, Toggle, ask, cairoDay, upImg, pubUrl } fro
 import { saveManualNotifications } from '../../lib/notif.js'
 import { OpenStats, PushExtras } from './pushExtra.jsx'
 import { sendPushBatched } from '../../lib/push.js'
+import { birthdayPushTitle, birthdayPushBody, isGirl } from '../../lib/wording.js'
 
 const VARS = [['{name}', 'اسم العضو الأول'], ['{verse}', 'نص آية اليوم'], ['{ref}', 'مرجع الآية'], ['{story}', 'عنوان قصة اليوم'], ['{story_ref}', 'مرجع القصة'], ['{summary}', 'ملخص القصة'], ['{lesson}', 'درس القصة'], ['{question}', 'تنبيه سؤال اليوم (لو فيه)'], ['{events}', 'فعاليات النهارده (لو فيه)']]
 const EXTRA = { library: [['{item}', 'اسم الملف الجديد'], ['{section}', 'اسم القسم']], birthday: [['{name}', 'الاسم الأول']] }
@@ -40,7 +41,7 @@ function ManualSend({ onClose }) {
   const [res, setRes] = useState('')
   useEffect(() => {
     (async () => {
-      const a = await supabase.from('members').select('id,full_name,birth_date').eq('status', 'accepted').order('full_name').limit(2000)
+      const a = await supabase.from('members').select('id,full_name,birth_date,gender').eq('status', 'accepted').order('full_name').limit(2000)
       const b = await supabase.from('push_subscriptions').select('member_id').limit(5000)
       const d = {}; (b.data || []).forEach((x) => { if (x.member_id) d[x.member_id] = (d[x.member_id] || 0) + 1 })
       setMs(a.data || []); setDev(d)
@@ -56,12 +57,25 @@ function ManualSend({ onClose }) {
     if (!(await ask(`إرسال التهنئة لـ ${ids.length} شخص (${withDev} منهم عنده التطبيق ومفعّل الإشعارات)؟`))) return
     setBusy(true); setRes('')
     const one = (id) => (ms.find((m) => m.id === id) || {})
-    const ttl = (id) => title.trim() || ('🎂 كل سنة وإنت طيب يا ' + String(one(id).full_name || '').trim().split(' ')[0])
-    const bdy = body.trim() || 'أسرة آڤا مينا بتحبك وبتتمنالك سنة سعيدة'
-    // على دفعات صغيرة عشان مايتقطعش بمهلة الـ15 ثانية
-    const r = await sendPushBatched(ids, { title: title.trim() || undefined, body: body.trim() || undefined, hasDevice: (id) => !!dev[id] })
+    const ttl = (id) => title.trim() || birthdayPushTitle(one(id))
+    const bdy = (id) => body.trim() || birthdayPushBody(one(id))
+    // على دفعات صغيرة عشان مايتقطعش بمهلة الـ15 ثانية.
+    // بنقسم ولد/بنت عشان النص الافتراضي يطلع بصيغة كل واحد فيهم.
+    const girls = ids.filter((id) => isGirl(one(id)))
+    const boys = ids.filter((id) => !isGirl(one(id)))
+    const send = (list) => (list.length
+      ? sendPushBatched(list, { title: title.trim() || birthdayPushTitle(one(list[0])), body: body.trim() || birthdayPushBody(one(list[0])), hasDevice: (id) => !!dev[id] })
+      : Promise.resolve({ ok: 0, sent: 0, skipped: 0, failed: [] }))
+    const r1 = await send(boys)
+    const r2 = await send(girls)
+    const r = {
+      ok: (r1.ok || 0) + (r2.ok || 0),
+      sent: (r1.sent || 0) + (r2.sent || 0),
+      skipped: (r1.skipped || 0) + (r2.skipped || 0),
+      failed: [...(r1.failed || []), ...(r2.failed || [])],
+    }
     // نفس التهنئة بتتحفظ في صندوق إشعارات كل عضو اتبعتله (لو الإرسال للموبايل فشل، الصندوق بيفضل شغال)
-    for (const id of ids) await saveManualNotifications({ memberIds: [id], title: ttl(id), body: bdy, go: 'birthdays' })
+    for (const id of ids) await saveManualNotifications({ memberIds: [id], title: ttl(id), body: bdy(id), go: 'birthdays' })
     setBusy(false)
     setRes(`اتحفظ في صندوق ${ids.length} عضو ✓ · ${r.ok ? `اتبعت لـ ${r.ok} عضو عنده جهاز (${r.sent} جهاز)` : 'مفيش جهاز مفعّل'}` + (r.skipped ? ` · ${r.skipped} مالوش جهاز` : '') + (r.failed.length ? ` · فشل ${r.failed.length}` : ''))
   }

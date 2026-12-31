@@ -9,6 +9,7 @@ import { useStore } from '../../lib/store.jsx'
 import { NoAssignedNote, useStaffOnly } from '../../components/NoAssigned.jsx'
 import { FT, isOn } from '../../lib/features.js'
 import '../../styles/family4.css'
+import { attendancePraise } from '../../lib/wording.js'
 
 const KIND = { meeting: 'اجتماع', trip: 'رحلة', carnival: 'كرنفال', day: 'يوم أسرة', service: 'خدمة', other: 'فعالية' }
 const fd = (d) => new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
@@ -249,7 +250,7 @@ function Regulars({ all, events, cfg, att }) {
             <b style={{ overflowWrap: 'anywhere' }}>{m.full_name}</b>
             <div className="small muted">{s.pct}% · حضر {s.pres} من {s.total} {attBadges(s).map((b) => b[0]).join(' ')}</div>
           </div>
-          {m.phone ? <a className="btn btn-soft btn-sm" href={waLink(m.phone, `مبروك يا ${(m.full_name || '').split(' ')[0]} 🏅\nانت من المواظبين في أسرة آڤا مينا، نسبة حضورك ${s.pct}%. ربنا يباركك ويديك فرح الخدمة.`)} target="_blank" rel="noopener noreferrer">🏅 تهنئة</a> : null}
+          {m.phone ? <a className="btn btn-soft btn-sm" href={waLink(m.phone, attendancePraise(m, s.pct))} target="_blank" rel="noopener noreferrer">🏅 تهنئة</a> : null}
         </div>
       ))}
     </div>
