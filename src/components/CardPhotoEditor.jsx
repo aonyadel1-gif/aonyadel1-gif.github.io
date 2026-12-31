@@ -1,8 +1,10 @@
-// تعديل صورة الكارت: العضو يحرّك صورته ويكبّرها جوه برواز البولارويد، ويشوف الكارت بيتغير قدامه
+// تعديل صورة الكارت: العضو يحرّك صورته ويكبّرها جوه برواز البولارويد،
+// بنفس إحساس وحدة تعديل صورة كارت العضوية (سحب بالإيد + منزلقات + رجّع زي الأول).
 import { useEffect, useRef, useState } from 'react'
-import { drawCard, drawWindowOnly, WINDOW_BOX, DEFAULT_FIT } from '../lib/xmasCard.js'
+import { drawCard, drawWindowOnly, DEFAULT_FIT } from '../lib/xmasCard.js'
 
-const clampZoom = (z) => Math.max(1, Math.min(3, z))
+const clamp1 = (v) => Math.min(1, Math.max(-1, v))
+const clampZoom = (z) => Math.min(3, Math.max(1, z))
 
 export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
   const [f, setF] = useState({ ...DEFAULT_FIT, ...(fit || {}) })
@@ -24,13 +26,6 @@ export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
     })
     return () => cancelAnimationFrame(frame.current)
   }, [f, photo, name])
-
-  // قد إيه بكسل كارت في كل بكسل شاشة، عشان السحب يبقى مضبوط
-  const ratio = () => {
-    const el = winRef.current
-    const w = el?.getBoundingClientRect().width || 300
-    return WINDOW_BOX.w / w
-  }
 
   const down = (e) => {
     e.currentTarget.setPointerCapture?.(e.pointerId)
@@ -56,12 +51,14 @@ export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
       }
       return
     }
-    // بإصبع واحد: تحريك
+    // بإصبع واحد: تحريك — نفس حساب كارت العضوية
     if (!drag.current) return
-    const k = ratio()
-    const dx = (e.clientX - drag.current.x) * k
-    const dy = (e.clientY - drag.current.y) * k
-    setF({ ...drag.current.fit, x: drag.current.fit.x + dx, y: drag.current.fit.y + dy })
+    const r = e.currentTarget.getBoundingClientRect()
+    setF({
+      ...drag.current.fit,
+      dx: clamp1(drag.current.fit.dx + (e.clientX - drag.current.x) / (r.width * 0.55)),
+      dy: clamp1(drag.current.fit.dy + (e.clientY - drag.current.y) / (r.height * 0.55)),
+    })
   }
 
   const up = (e) => {
@@ -78,7 +75,7 @@ export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
     setBusy(true)
     setMsg('')
     try {
-      await onSave({ zoom: f.zoom, x: f.x, y: f.y })
+      await onSave(f)
     } catch {
       setMsg('مقدرتش أحفظ التعديل — جرّب تاني')
       setBusy(false)
@@ -88,12 +85,31 @@ export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
     onClose()
   }
 
+  const sl = (k, min, max, step, label, fmt) => (
+    <label className="small" style={{ color: '#cfc3ae', display: 'block' }}>
+      <span className="row between" style={{ alignItems: 'center', gap: 8 }}>
+        <span>{label}</span>
+        <span style={{ color: '#f5eee2' }}>{fmt ? fmt(f[k]) : ''}</span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={f[k]}
+        onChange={(e) => setF((v) => ({ ...v, [k]: Number(e.target.value) }))}
+        style={{ width: '100%' }}
+        aria-label={label}
+      />
+    </label>
+  )
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="تعديل الصورة"
-      style={{ position: 'fixed', inset: 0, zIndex: 95, background: 'rgba(8,6,4,.94)', overflowY: 'auto', padding: '14px 14px 22px' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 95, background: 'rgba(8,6,4,.97)', overflowY: 'auto', padding: '14px 14px 22px' }}
     >
       <div className="stack gap10" style={{ maxWidth: 430, margin: '0 auto' }}>
         <div className="row between" style={{ alignItems: 'center' }}>
@@ -111,23 +127,11 @@ export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
         />
         <p className="small" style={{ margin: 0, color: '#cfc3ae', textAlign: 'center' }}>اسحب الصورة بإيدك تحرّكها، وبإصبعين تكبّرها وتصغّرها</p>
 
-        <div className="row gap8" style={{ alignItems: 'center' }}>
-          <span className="small" style={{ color: '#cfc3ae' }}>−</span>
-          <input
-            type="range"
-            min="1"
-            max="3"
-            step="0.01"
-            value={f.zoom}
-            onChange={(e) => setF((v) => ({ ...v, zoom: Number(e.target.value) }))}
-            aria-label="تكبير الصورة"
-            style={{ flex: 1 }}
-          />
-          <span className="small" style={{ color: '#cfc3ae' }}>+</span>
-          <span className="small" style={{ color: '#f5eee2', minWidth: 44, textAlign: 'center' }}>{Math.round(f.zoom * 100)}%</span>
-        </div>
+        {sl('zoom', 1, 3, 0.02, 'حجم الصورة', (v) => Math.round(v * 100) + '%')}
+        {sl('dx', -1, 1, 0.01, 'يمين / شمال', (v) => (Math.abs(v) < 0.02 ? 'في النص' : v > 0 ? 'يمين' : 'شمال'))}
+        {sl('dy', -1, 1, 0.01, 'فوق / تحت', (v) => (Math.abs(v) < 0.02 ? 'في النص' : v > 0 ? 'تحت' : 'فوق'))}
 
-        <div style={{ maxWidth: 220, margin: '0 auto' }}>
+        <div style={{ maxWidth: 200, margin: '0 auto' }}>
           <canvas ref={cardRef} style={{ width: '100%', display: 'block', borderRadius: 12 }} />
         </div>
 
@@ -135,7 +139,7 @@ export default function CardPhotoEditor({ photo, name, fit, onClose, onSave }) {
 
         <div className="row gap8" style={{ flexWrap: 'nowrap' }}>
           <button type="button" className="btn btn-p" style={{ flex: '1 1 0', width: 'auto', minWidth: 0, whiteSpace: 'nowrap' }} disabled={busy} onClick={save}>{busy ? '...' : 'حفظ'}</button>
-          <button type="button" className="btn" style={{ flex: '0 0 auto', width: 'auto', whiteSpace: 'nowrap', padding: '0 18px' }} disabled={busy} onClick={() => setF({ ...DEFAULT_FIT })}>إعادة ضبط</button>
+          <button type="button" className="btn" style={{ flex: '0 0 auto', width: 'auto', whiteSpace: 'nowrap', padding: '0 18px' }} disabled={busy} onClick={() => setF({ ...DEFAULT_FIT })}>رجّع زي الأول</button>
         </div>
       </div>
     </div>

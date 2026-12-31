@@ -20,7 +20,20 @@ const SPEC = {
 
 // حدود النافذة بعد اللف — بتستخدمها شاشة تعديل الصورة عشان تعرض البرواز لوحده
 export const WINDOW_BOX = { x: 109, y: 333, w: 446, h: 476 }
-export const DEFAULT_FIT = { zoom: 1, x: 0, y: 0 }
+// نفس شكل ضبط صورة كارت العضوية: zoom + dx/dy من -1 لـ 1 (نسبة من المساحة المتاحة للحركة)
+export const DEFAULT_FIT = { zoom: 1, dx: 0, dy: 0 }
+
+// بنقرا/بنكتب الضبط في نفس مكان ضبط صور الأعضاء: site_settings بالمفتاح cpf_<member_id>
+export const fitKey = (memberId) => 'cpf_' + memberId
+export function parseFit(v) {
+  const [z, dx, dy] = String(v || '').split(',').map(Number)
+  return {
+    zoom: Math.min(3, Math.max(1, z || 1)),
+    dx: Math.min(1, Math.max(-1, dx || 0)),
+    dy: Math.min(1, Math.max(-1, dy || 0)),
+  }
+}
+export const fitValue = (f) => [f.zoom, f.dx, f.dy].map((n) => (Math.round((Number(n) || 0) * 1000) / 1000)).join(',')
 
 let tplImg = null
 let heartImg = null
@@ -114,13 +127,18 @@ function fitName(x, raw) {
 function place(image, fit) {
   const W = SPEC.win
   const f = fit || DEFAULT_FIT
-  const zoom = Math.max(1, Math.min(4, Number(f.zoom) || 1))
+  const zoom = Math.max(1, Math.min(3, Number(f.zoom) || 1))
   const base = Math.max(W.w / image.width, W.h / image.height)
   const s = base * zoom
   const dw = image.width * s
   const dh = image.height * s
-  let dx = (W.w - dw) / 2 + (Number(f.x) || 0)
-  let dy = (W.h - dh) / 2 + (Number(f.y) || 0)
+  // dx/dy نسبة من المساحة المتاحة للحركة على كل ناحية (زي كارت العضوية بالظبط)
+  const travelX = Math.max(0, (dw - W.w) / 2)
+  const travelY = Math.max(0, (dh - W.h) / 2)
+  const nx = Math.min(1, Math.max(-1, Number(f.dx) || 0))
+  const ny = Math.min(1, Math.max(-1, Number(f.dy) || 0))
+  let dx = (W.w - dw) / 2 + nx * travelX
+  let dy = (W.h - dh) / 2 + ny * travelY
   dx = Math.min(0, Math.max(W.w - dw, dx))
   dy = Math.min(0, Math.max(W.h - dh, dy))
   return { dx, dy, dw, dh }

@@ -1,13 +1,13 @@
 // كارت الكريسماس بتاع العضو: بيتولد في المتصفح بصورته واسمه، ويتفرج عليه بالحجم الكامل
 // ويتحمّل ويتشارك، ويقدر يظبط صوته جوه البرواز ويحفظ الضبط.
 import { useEffect, useRef, useState } from 'react'
-import { renderXmasCard, cardFileName, DEFAULT_FIT } from '../lib/xmasCard.js'
+import { renderXmasCard, cardFileName, DEFAULT_FIT, fitKey, parseFit, fitValue } from '../lib/xmasCard.js'
 import { saveBlob } from '../lib/memberData.js'
 import { shareImage } from '../lib/shareImage.js'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import CardPhotoEditor from './CardPhotoEditor.jsx'
 
-export default function XmasCard({ name, photo, text, fit: fitProp }) {
+export default function XmasCard({ name, photo, text, memberId, fit: fitProp }) {
   const [url, setUrl] = useState('')
   const [open, setOpen] = useState(false)
   const [edit, setEdit] = useState(false)
@@ -16,27 +16,26 @@ export default function XmasCard({ name, photo, text, fit: fitProp }) {
   const blob = useRef(null)
   const made = useRef('')
 
-  // ضبط الصورة المحفوظ للعضو (لو مش متبعت في الخصائص)
+  // ضبط الصورة المحفوظ للعضو — نفس مكان ضبط صور الأعضاء: site_settings / cpf_<member_id>
   useEffect(() => {
-    if (fitProp || !isConfigured || !supabase) return undefined
+    if (fitProp || !memberId || !isConfigured || !supabase) return undefined
     let alive = true
-    supabase.rpc('my_card_fit').then(
-      ({ data }) => {
-        if (!alive || !data) return
-        const r = Array.isArray(data) ? data[0] : data
-        if (!r) return
-        setFit({ zoom: Number(r.zoom) || 1, x: Number(r.offset_x) || 0, y: Number(r.offset_y) || 0 })
-      },
-      () => {},
-    )
+    supabase
+      .from('site_settings')
+      .select('value')
+      .eq('key', fitKey(memberId))
+      .maybeSingle()
+      .then(({ data }) => {
+        if (alive && data?.value) setFit(parseFit(data.value))
+      }, () => {})
     return () => {
       alive = false
     }
-  }, [fitProp])
+  }, [fitProp, memberId])
 
   useEffect(() => {
     let alive = true
-    const key = `${name || ''}|${photo || ''}|${fit.zoom}|${fit.x}|${fit.y}`
+    const key = `${name || ''}|${photo || ''}|${fitValue(fit)}`
     if (made.current === key) return undefined
     made.current = key
     setUrl('')
@@ -60,12 +59,12 @@ export default function XmasCard({ name, photo, text, fit: fitProp }) {
     if (isConfigured && supabase) {
       const { error } = await supabase.rpc('card_fit_save', {
         p_zoom: Number(next.zoom) || 1,
-        p_offset_x: Number(next.x) || 0,
-        p_offset_y: Number(next.y) || 0,
+        p_dx: Number(next.dx) || 0,
+        p_dy: Number(next.dy) || 0,
       })
       if (error) throw error
     }
-    setFit({ zoom: next.zoom, x: next.x, y: next.y })
+    setFit({ zoom: next.zoom, dx: next.dx, dy: next.dy })
     setNote('اتحفظ ضبط الصورة ✅')
   }
 
