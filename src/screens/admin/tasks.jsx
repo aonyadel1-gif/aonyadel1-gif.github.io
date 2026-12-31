@@ -240,7 +240,9 @@ export function TaskAdminTab() {
     ])
     const myEmail = String(me?.data?.user?.email || '').toLowerCase()
     // قايمة واحدة في كل حاجة (الشاشة والكشف): خدام بس — من غير الأمناء وأمينة الأسرة والصفوف من غير اسم
-    setRoster(buildTaskRoster({ staff: st.data || [], members: mem.data || [], amins: aminsOf(am?.data), admins: [myEmail] }))
+    const submitted = new Set()
+    for (const t of list) for (const x of map[t.id] || []) submitted.add(String(x?.email || '').trim().toLowerCase())
+    setRoster(buildTaskRoster({ staff: st.data || [], members: mem.data || [], amins: aminsOf(am?.data), admins: [myEmail], submitted }))
     return 'ok'
   }, [lock])
 

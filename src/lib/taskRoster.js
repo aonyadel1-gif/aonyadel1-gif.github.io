@@ -27,20 +27,25 @@ export async function loadAmins() {
  * staff: [{ email }] أو ['email']
  * members: [{ email, full_name, created_at }]
  * amins / admins: إيميلات بتتشال من القايمة
- * بيرجع [{ email, name }] مرتّب أبجديًا، من غير أي اسم فاضي
+ * submitted: إيميلات ليها تسليم واحد على الأقل (اختياري) — عشان خادم ليه تسليم ميتشالش أبدًا
+ *
+ * صف من غير اسم في «الأعضاء» بيتشال، إلا لو ليه تسليم فعلًا: ساعتها بيفضل بعلامة «بدون اسم»
+ * عشان مايختفيش خادم من الكشف ومن الأرقام.
  */
-export function buildTaskRoster({ staff = [], members = [], amins = [], admins = [] } = {}) {
+export function buildTaskRoster({ staff = [], members = [], amins = [], admins = [], submitted = [] } = {}) {
   const byEmail = membersByEmail(members)
   const skip = new Set([...NOT_SERVANTS, ...admins, ...amins].map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))
+  const hasSubs = new Set([...(submitted || [])].map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))
   const seen = new Set()
   const out = []
   for (const s of staff) {
     const email = String((s && s.email) || s || '').trim().toLowerCase()
     if (!email || seen.has(email) || skip.has(email)) continue
     const name = String(byEmail.get(email)?.full_name || '').replace(/\s+/g, ' ').trim()
-    if (!name) continue // صف من غير اسم في الأعضاء: مش بيتعدّ ولا بيتعرض
+    if (!name && !hasSubs.has(email)) continue // صف من غير اسم ومفيش تسليم: مش بيتعدّ ولا بيتعرض
     seen.add(email)
     out.push({ email, name })
   }
-  return out.sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+  // اللي من غير اسم ييجي في الآخر عشان مايتلخبطش مع الأسماء
+  return out.sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1) || a.name.localeCompare(b.name, 'ar'))
 }

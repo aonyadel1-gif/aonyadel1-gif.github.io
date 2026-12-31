@@ -22,7 +22,7 @@ export function buildDigest({ tasks = [], subsByTask = {}, roster = [] } = {}) {
     }
     const names = roster
       .filter((r) => byEmail.has(r.email))
-      .map((r) => ({ name: r.name, email: r.email, at: byEmail.get(r.email)?.updated_at || byEmail.get(r.email)?.created_at || null }))
+      .map((r) => ({ name: r.name || 'بدون اسم', email: r.email, at: byEmail.get(r.email)?.updated_at || byEmail.get(r.email)?.created_at || null }))
     const extras = subs
       .filter((s) => !inRoster.has(String(s?.email || '').trim().toLowerCase()))
       .map((s) => String(s?.name || '').replace(/\s+/g, ' ').trim())
@@ -187,7 +187,9 @@ export function TaskDigestTab({ go }) {
         loadAmins(),
       ])
       const myEmail = String(me?.data?.user?.email || '').trim().toLowerCase()
-      setRoster(buildTaskRoster({ staff: st.data || [], members: mem.data || [], amins, admins: [myEmail] }))
+      const submitted = new Set()
+      for (const t of list) for (const x of subs[t.id] || []) submitted.add(String(x?.email || '').trim().toLowerCase())
+      setRoster(buildTaskRoster({ staff: st.data || [], members: mem.data || [], amins, admins: [myEmail], submitted }))
       setRows(list.map((t) => ({ ...t, subs: subs[t.id] || [] })))
       return 'ok'
     } catch { return 'error' }
