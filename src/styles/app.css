@@ -979,6 +979,9 @@ input[type='file']::file-selector-button { background: var(--navy); color: var(-
 .ava-refresh:active{opacity:1;transform:rotate(180deg)}
 .ava-refresh.on-home{inset-inline-end:auto;inset-inline-start:10px;top:calc(4px + var(--instbar-h,0px) + env(safe-area-inset-top,0px));width:30px;height:30px;opacity:.95;background:#1d2b4b;border:1.5px solid #e3c98d;color:#e3c98d;box-shadow:0 2px 8px rgba(29,43,75,.35);font-size:17px}
 .ava-refresh.on-home:active{opacity:1;transform:rotate(180deg) scale(.95)}
+.ava-refresh.busy{opacity:1;animation:ava-refresh-spin .7s linear infinite}
+@keyframes ava-refresh-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.ava-refresh.busy{animation:none}}
 
 /* وضع الإنجليزي: نقلب أسهم الرجوع والاتجاهات، ونسيب النص العربي (آيات/قصص) يتقرأ صح */
 [dir=ltr] .dir-flip svg{transform:scaleX(-1)}

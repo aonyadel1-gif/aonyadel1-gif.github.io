@@ -92,7 +92,7 @@ function Onboarding({ onDone, staff }) {
 }
 
 function AppInner() {
-  const { t, S, session, isMember, isAdmin, ready, isConfigured } = useStore()
+  const { t, S, session, isMember, isAdmin, ready, isConfigured, refreshSettings } = useStore()
   const online = useOnline()
   const [tab, setTab] = useState('home')
   const [stack, setStack] = useState([]) // شاشات فوق الشريط (زي إعدادات، لوحة الأمين...)
@@ -304,6 +304,44 @@ function AppInner() {
   )
   const notify = useCallback((text) => setToast(text), [])
 
+  // زرار التحديث: تحديث ناعم في نفس الصفحة — من غير reload.
+  // بنعمل reload بس لو فيه نسخة جديدة فعلًا على السيرفر (الباندل اتغيّر)، أو لو الـservice worker
+  // لقى نسخة جديدة (ساعتها هو اللي بيعمل reload من main.jsx).
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const softRefresh = useCallback(async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    // لو في الآخر احتجنا reload (نسخة جديدة فعلًا) نرجع لنفس الشاشة بعد التحميل
+    try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], mtab: window.__avaTab && window.__avaTab !== 'home' ? window.__avaTab : null, tab: (window.history.state || {}).adm || null, ts: Date.now() })) } catch { /* ignore */ }
+    try {
+      const cur = [...document.querySelectorAll('script[type="module"]')].map((x) => x.src).find((x) => /\/assets\/index-/.test(x))
+      const path = cur ? new URL(cur, location.href).pathname : ''
+      if (path) {
+        const res = await fetch('/index.html?ts=' + Date.now(), { cache: 'no-store' })
+        const html = await res.text()
+        const m = html.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/)
+        if (m && m[0] !== path) { window.location.reload(); return }
+      }
+    } catch { /* من غير نت: نكمل تحديث ناعم بالمحتوى الموجود */ }
+    try {
+      const reg = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? await navigator.serviceWorker.getRegistration() : null
+      if (reg && reg.update) reg.update()
+    } catch { /* ignore */ }
+    // نفس الصفحة ونفس مكان السكرول: بنفتكر أماكن التمرير، نعيد بناء الشاشة الحالية (بترجع تجيب المحتوى)،
+    // ونرجّع التمرير مكانه
+    const spots = [...document.querySelectorAll('.scroll')].map((el) => el.scrollTop)
+    const pageY = window.scrollY
+    try { refreshSettings && refreshSettings() } catch { /* ignore */ }
+    setRefreshKey((k) => k + 1)
+    const restore = () => {
+      document.querySelectorAll('.scroll').forEach((el, i) => { if (spots[i]) el.scrollTop = spots[i] })
+      if (pageY) window.scrollTo(0, pageY)
+    }
+    requestAnimationFrame(() => requestAnimationFrame(restore))
+    setTimeout(() => { restore(); setRefreshing(false); notify(t('تم التحديث')) }, 300)
+  }, [refreshing, refreshSettings, notify, t])
+
   // إشعارات النهارده: السيرفر بيجهّزها لو مش موجودة، وبعدها بنحدّث الرقم اللي على الجرس
   useEffect(() => {
     if (!isMember || !ready) return
@@ -454,14 +492,11 @@ function AppInner() {
           {t('وضع تجريبي: لا توجد إعدادات Supabase بعد')}
         </div>
       )}
-      <div key={`${tab}-${current || ''}`} className="reveal" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div key={`${tab}-${current || ''}-${refreshKey}`} className="reveal" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </div>
 
-      <button type="button" className={`ava-refresh${tab === 'home' && !current && !sheet ? ' on-home' : ''}`} aria-label="تحديث" title="تحديث" onClick={() => {
-        try { localStorage.setItem('ava_resume', JSON.stringify({ stack: window.__avaStack || [], mtab: window.__avaTab && window.__avaTab !== 'home' ? window.__avaTab : null, tab: (window.history.state || {}).adm || null, ts: Date.now() })) } catch { /* ignore */ }
-        window.location.reload()
-      }}>⟳</button>
+      <button type="button" className={`ava-refresh${tab === 'home' && !current && !sheet ? ' on-home' : ''}${refreshing ? ' busy' : ''}`} aria-label="تحديث" title="تحديث" disabled={refreshing} onClick={softRefresh}>⟳</button>
 
       <Dock
         active={current === 'assistant' ? null : MORE_TAB_SCREENS.includes(current) ? 'more' : tab}

@@ -1164,6 +1164,7 @@ export const EXTRA_EN = {
   "مفيش ستوري منشور دلوقتي.": "No story published right now.",
   "الستوريهات (": "Stories (",
   "تحديث": "Update",
+  "تم التحديث": "Updated",
   "📄 اختار ملف الأسئلة (PDF أو Word أو نص)": "📄 Choose the questions file (PDF, Word or text)",
   "إنشاء المسابقة (0 سؤال)": "Create quiz (0 questions)",
   "الفئة الشغالة بتدخل في الدوران اليومي. تقدر توقف أو تشغل أي فئة، وتغير اسمها، وتضيف فئات جديدة.": "The active category goes into the daily rotation. You can turn any category on or off, rename it, and add new categories.",

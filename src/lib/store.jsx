@@ -135,6 +135,9 @@ export function StoreProvider({ children }) {
     })
   }, [])
 
+  // إعادة جلب إعدادات الموقع من السيرفر (زرار التحديث): من غير reload للصفحة
+  const refreshSettings = useCallback(() => loadSettings().then((s) => setS(s)).catch(() => {}), [])
+
   const setLang = useCallback((v) => {
     setLangState(v)
     writePref('ava.lang', v)
@@ -173,8 +176,9 @@ export function StoreProvider({ children }) {
       setRole,
       ready,
       isConfigured,
+      refreshSettings,
     }),
-    [t, lang, S, setLang, theme, setTheme, session, role, demoMember, signOut, ready],
+    [t, lang, S, setLang, theme, setTheme, session, role, demoMember, signOut, ready, refreshSettings],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
