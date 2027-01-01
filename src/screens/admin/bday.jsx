@@ -24,16 +24,19 @@ const SEC = [
   ['msg', '📣 رسايل الإدارة'],
 ]
 
-export function BdayTab({ initial = 'send' }) {
+export function BdayTab({ initial = 'send', only = null, hidePrep = false }) {
   const { S } = useStore()
   const [sec, setSec] = useState(initial)
+  // only: لو الصفحة الموحّدة طلبت أقسام معيّنة بس، بنعرضها مفتوحة من غير شريط تنقّل
+  const onlyList = Array.isArray(only) && only.length ? only : null
+  const shown = (k) => (onlyList ? onlyList.includes(k) : sec === k)
   const [time, setTime] = useState(() => prepTime(S))
   const [people, setPeople] = useState([])
   const [names, setNames] = useState({})
   const [notifs, setNotifs] = useState([])
   const [wishes, setWishes] = useState([])
   const [picked, setPicked] = useState({})
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => String(S?.bday_msg_default || ''))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [miss, setMiss] = useState(false)
@@ -171,7 +174,7 @@ export function BdayTab({ initial = 'send' }) {
   return (
     <div className="stack gap12">
       <div className="row gap8" style={{ flexWrap: 'wrap' }}>
-        {SEC.map(([k, l]) => (
+        {!onlyList && SEC.map(([k, l]) => (
           <button key={k} type="button" className={`chip ${sec === k ? 'on' : ''}`} aria-pressed={sec === k} onClick={() => setSec(k)}>{l}</button>
         ))}
         <Btn onClick={reload}>{loading ? '…' : '🔄 تحديث'}</Btn>
@@ -183,9 +186,9 @@ export function BdayTab({ initial = 'send' }) {
         </p>
       )}
 
-      {sec === 'send' && (
+      {shown('send') && (
         <>
-          <section className="card stack gap8" style={{ padding: 14 }}>
+          {!hidePrep && <section className="card stack gap8" style={{ padding: 14 }}>
             <b>⏰ وقت تجهيز القايمة اليومي</b>
             <p className="small muted" style={{ margin: 0 }}>
               كل يوم في الوقت ده التطبيق بيجهّز قايمة اللي عيد ميلادهم النهارده، وبيظهر للأمين كارت في الرئيسية.
@@ -195,7 +198,7 @@ export function BdayTab({ initial = 'send' }) {
               <Btn kind="p" onClick={saveTime}>حفظ الوقت</Btn>
               <span className="small muted">{ready ? `✅ قايمة النهارده جاهزة (${hm12(time)})` : `⏳ هتتجهّز الساعة ${hm12(time)}`}</span>
             </div>
-          </section>
+          </section>}
 
           <section className="card stack gap8" style={{ padding: 14 }}>
             <div className="row between" style={{ alignItems: 'center' }}>
@@ -262,7 +265,7 @@ export function BdayTab({ initial = 'send' }) {
         </>
       )}
 
-      {sec === 'log' && (
+      {shown('log') && (
         <>
           <b>📋 سجل رسايل عيد الميلاد</b>
           {!batches.length && <p className="small muted">لسه مفيش رسايل عيد ميلاد اتبعتت من هنا.</p>}
@@ -305,7 +308,7 @@ export function BdayTab({ initial = 'send' }) {
         </>
       )}
 
-      {sec === 'wish' && (
+      {shown('wish') && (
         <>
           <b>💌 تهاني الأعضاء ({num(wishes.length)})</b>
           <p className="small muted" style={{ margin: 0 }}>كل تهنئة بتوصل لصاحب عيد الميلاد في إشعاراته، وهو اللي يرد عليها من التطبيق.</p>
@@ -347,7 +350,7 @@ export function BdayTab({ initial = 'send' }) {
         </>
       )}
 
-      {sec === 'msg' && (
+      {shown('msg') && (
         <>
           <b>📣 رسايل الإدارة</b>
           <p className="small muted" style={{ margin: 0 }}>آخر الرسايل اللي اتبعتت من «إرسال رسالة»، ومين شافها والساعة كام.</p>

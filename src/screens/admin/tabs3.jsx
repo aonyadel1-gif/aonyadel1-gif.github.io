@@ -719,7 +719,7 @@ function PhotoFit({ m, url, init, onSave, onClose }) {
   )
 }
 
-function BpInner() {
+function BpInner({ noWishes = false }) {
   const { all, urls } = useMembers()
   const posts = useTable('birthday_posts', { order: 'created_at' })
   const pv = useTable('birthday_poster_viewers', { order: 'poster_member_id' })
@@ -817,6 +817,7 @@ function BpInner() {
           </div>
         )
       })}
+      {!noWishes && (<>
       <b>💌 التهاني اللي الأعضاء كتبوها</b>
       <p className="small muted" style={{ margin: 0 }}>التهاني مجمعة لكل عضو. افتح العضو وعدّل أو أخفِ أو احذف أي تهنئة. بتظهر للأعضاء يوم العيد بس.</p>
       {!wishes.rows.length && <p className="small muted">لا توجد تهاني بعد.</p>}
@@ -846,6 +847,7 @@ function BpInner() {
           )
         })
       })()}
+      </>)}
     </div>
   )
 }
