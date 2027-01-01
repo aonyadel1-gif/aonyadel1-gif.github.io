@@ -26,6 +26,7 @@ import MonthlyBoard from '../components/MonthlyBoard.jsx'
 import MyTools from '../components/MyTools.jsx'
 import XmasCard from '../components/XmasCard.jsx'
 import { XMAS_MARK } from '../lib/xmasCard.js'
+import BirthdayWishBox, { BdayAdminCard } from '../components/BirthdayWishBox.jsx'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -376,6 +377,7 @@ export function BdWishes({ rw }) {
             <div key={w.id} className="small" style={{ background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10, padding: '6px 10px' }}>
               <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
                 <span><b>{w.author_first}</b>: <span style={{ whiteSpace: 'pre-line' }}>{w.body}</span></span>
+                {w.reply ? <div className="small muted" style={{ marginTop: 4 }}>رد {w.author_first ? 'صاحب العيد' : ''}: {w.reply}</div> : null}
                 {w.can_heart ? (
                   <button type="button" onClick={() => heart(w)} aria-label="قلب" style={{ background: 'none', border: 0, fontSize: 20, lineHeight: 1, cursor: 'pointer', flex: 'none', opacity: w.hearted ? 1 : 0.5 }}>{w.hearted ? '❤️' : '🤍'}</button>
                 ) : w.hearted ? <span aria-label="قلب" style={{ fontSize: 18, flex: 'none' }}>❤️</span> : null}
@@ -997,6 +999,8 @@ export default function Home({ onOpen, onNotify }) {
         )}
 
         <MyTools onOpen={onOpen} onNotify={onNotify} />
+        <BdayAdminCard onOpen={onOpen} />
+        <BirthdayWishBox onNotify={onNotify} />
 
         <MemberQuotes />
         <CustomSections />
