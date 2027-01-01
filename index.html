@@ -77,7 +77,46 @@
     }
     </script>
   </head>
-  <body>
+    <style>
+      /* أول فريم من شاشة البداية — HTML+CSS مضمّن، من غير JS ولا خطوط.
+         بيترسم فورًا عشان شاشة تشغيل المتصفح تختفي في أجزاء الثانية،
+         وشاشة React بتكمّل من فوقه بنفس اللون ونفس الظرف. */
+      #boot-splash{position:fixed;inset:0;z-index:10000;overflow:hidden;pointer-events:none;background:#d8cfbc}
+      #boot-splash .bs-paper{position:absolute;inset:0;background-color:#d8cfbc;background-image:radial-gradient(58% 42% at 50% 42%,rgba(255,252,240,.38) 0%,rgba(255,252,240,0) 70%),radial-gradient(rgba(150,133,105,.3) 1px,transparent 1.2px);background-size:100% 100%,14px 14px}
+      #boot-splash .bs-bit{position:absolute;display:block}
+      #boot-splash .bs-bit-tape{left:15px;top:105px;width:120px;height:56px;background:#c1e549;border:3px solid #14181f;border-radius:3px;transform:rotate(-7deg);box-shadow:4px 6px 0 rgba(20,24,31,.18)}
+      #boot-splash .bs-bit-star{right:24px;top:182px;width:86px;height:86px;background:#db512e;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+      #boot-splash .bs-bit-ring{left:18px;bottom:100px;width:99px;height:99px;border:3px solid #b8892f;border-radius:50%;box-shadow:3px 4px 0 rgba(20,24,31,.12)}
+      #boot-splash .bs-bit-strip{right:20px;bottom:180px;width:132px;height:53px;background:#1b2a4a;border:2px solid #14181f;border-radius:3px;transform:rotate(-7deg);box-shadow:4px 6px 0 rgba(20,24,31,.2)}
+      #boot-splash .bs-env{position:absolute;left:50%;top:279px;width:266px;height:164px;margin-left:-133px}
+      #boot-splash .bs-body{position:absolute;inset:0;background:linear-gradient(160deg,#c89b5f 0%,#bd9258 45%,#a5763f 100%);border:4px solid #14181f;border-radius:6px;box-shadow:0 14px 0 rgba(20,24,31,.2);overflow:hidden}
+      #boot-splash .bs-body::before,#boot-splash .bs-body::after{content:'';position:absolute;top:0;width:54%;height:100%;background:rgba(104,68,30,.22)}
+      #boot-splash .bs-body::before{left:0;clip-path:polygon(0 0,100% 50%,0 100%)}
+      #boot-splash .bs-body::after{right:0;clip-path:polygon(100% 0,0 50%,100% 100%)}
+      #boot-splash .bs-flap{position:absolute;left:-4px;right:-4px;top:-4px;height:92px;background:#c2965c;border:4px solid #14181f;border-radius:6px 6px 0 0;clip-path:polygon(0 0,100% 0,50% 100%)}
+      #boot-splash .bs-tape{position:absolute;top:6px;width:46px;height:20px;background:#c1e549;border:2px solid #14181f;border-radius:2px}
+      #boot-splash .bs-tape-l{left:-22px}
+      #boot-splash .bs-tape-r{right:-22px}
+      #boot-splash .bs-seal{position:absolute;left:50%;top:72%;width:0;height:0}
+      #boot-splash .bs-seal i{position:absolute;width:47px;height:47px;margin:-23px 0 0 -23px;background:radial-gradient(circle at 38% 34%,#ec6a42 0%,#e15732 55%,#c03d20 100%);border-radius:50%}
+      #boot-splash .bs-seal-a{clip-path:polygon(0 0,52% 0,52% 100%,0 100%)}
+      #boot-splash .bs-seal-b{clip-path:polygon(48% 0,100% 0,100% 100%,48% 100%)}
+    </style>
+    <div id="boot-splash" aria-hidden="true">
+      <div class="bs-paper">
+        <span class="bs-bit bs-bit-tape"></span>
+        <span class="bs-bit bs-bit-star"></span>
+        <span class="bs-bit bs-bit-ring"></span>
+        <span class="bs-bit bs-bit-strip"></span>
+        <div class="bs-env">
+          <span class="bs-body"></span>
+          <span class="bs-flap"></span>
+          <span class="bs-tape bs-tape-l"></span>
+          <span class="bs-tape bs-tape-r"></span>
+          <span class="bs-seal"><i class="bs-seal-a"></i><i class="bs-seal-b"></i></span>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
     <script>
       // لو التطبيق ما فتحش (شاشة فاضية) بعد 7 ثواني: نمسح الكاش ونلغي الـ service worker ونعيد التحميل مرة واحدة
