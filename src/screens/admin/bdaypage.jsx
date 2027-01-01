@@ -8,7 +8,7 @@ import { useStore } from '../../lib/store.jsx'
 import { supabase, isConfigured } from '../../lib/supabase.js'
 import { BdayTab } from './bday.jsx'
 import { BirthdayPostersTab } from './tabs3.jsx'
-import { MembersProvider } from './members.jsx'
+import { MembersProvider, BirthdaysList } from './members.jsx'
 import { Btn } from './kit.jsx'
 import { PREP_KEY, PREP_DEF, hm12, prepTime, prepReady, saveSetting } from '../../lib/bday.js'
 
@@ -105,7 +105,16 @@ export function BdayPage({ go, initial = 'today' }) {
           </button>
         ))}
       </div>
-      {sec === 'today' && <BdayTab only={['send', 'log', 'msg']} hidePrep />}
+      {sec === 'today' && (
+        <>
+          <BdayTab only={['send', 'log', 'msg']} hidePrep />
+          <section className="card stack gap8" style={{ padding: 14 }}>
+            <b>📅 كل الأعياد الجاية</b>
+            <p className="small muted" style={{ margin: 0 }}>كل الأعضاء اللي ليهم تاريخ ميلاد، مرتبين الأقرب أولاً — العمر وزرار تهنئة واتساب لكل واحد.</p>
+            <MembersProvider><BirthdaysList /></MembersProvider>
+          </section>
+        </>
+      )}
       {sec === 'wishes' && <BdayTab only={['wish']} />}
       {sec === 'posters' && <MembersProvider><BirthdayPostersTab noWishes /></MembersProvider>}
       {sec === 'settings' && <BdaySettings go={go} />}
