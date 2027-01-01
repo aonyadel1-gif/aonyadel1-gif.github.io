@@ -191,20 +191,22 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
         </div>
         <button type="button" onClick={onClose} aria-label="إغلاق" style={{ background: 'none', border: 0, color: '#fff', fontSize: 22, padding: 6, cursor: 'pointer' }}>×</button>
       </div>
-      <div
-        style={{ flex: 1, minHeight: 0, position: 'relative', touchAction: 'manipulation' }}
-        onClick={(e) => { if (e.target === e.currentTarget) goNext() }}
-        onPointerDown={() => setHold(true)}
-        onPointerUp={() => setHold(false)}
-        onPointerCancel={() => setHold(false)}
-        onPointerLeave={() => setHold(false)}
-      >
-        <StoryMedia row={row} onEnded={goNext} videoRef={videoRef} onTime={(e) => { const v = e.currentTarget; if (v.duration) setProg(Math.min(1, v.currentTime / v.duration)) }} />
-        {row.caption && row.kind !== 'text' ? (
-          <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '10% 8%', pointerEvents: 'none' }}>
-            <p style={{ margin: 0, textAlign: 'center', color: '#fff', fontSize: 20, fontWeight: 600, lineHeight: 1.7, whiteSpace: 'pre-line', background: 'rgba(0,0,0,.38)', borderRadius: 16, padding: '12px 16px', maxWidth: '100%', textShadow: '0 2px 14px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.9)' }}>{row.caption}</p>
-          </div>
-        ) : null}
+      <div style={{ flex: 1, minHeight: 0, padding: '0 14px', minWidth: 0, display: 'flex' }}>
+        <div
+          style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#000', touchAction: 'manipulation' }}
+          onClick={(e) => { if (e.target === e.currentTarget) goNext() }}
+          onPointerDown={() => setHold(true)}
+          onPointerUp={() => setHold(false)}
+          onPointerCancel={() => setHold(false)}
+          onPointerLeave={() => setHold(false)}
+        >
+          <StoryMedia row={row} onEnded={goNext} videoRef={videoRef} onTime={(e) => { const v = e.currentTarget; if (v.duration) setProg(Math.min(1, v.currentTime / v.duration)) }} />
+          {row.caption && row.kind !== 'text' ? (
+            <div style={{ position: 'absolute', left: 14, right: 14, bottom: 14, maxHeight: '26%', overflowY: 'auto', pointerEvents: 'none' }}>
+              <p style={{ margin: 0, textAlign: 'center', color: '#fff', fontSize: 13, fontWeight: 600, lineHeight: 1.6, fontFamily: 'var(--f-disp)', whiteSpace: 'pre-line', textShadow: '0 1px 3px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.8)' }}>{row.caption}</p>
+            </div>
+          ) : null}
+        </div>
       </div>
       {hint && (
         <div style={{ position: 'absolute', top: 84, left: 0, right: 0, display: 'flex', justifyContent: 'center', pointerEvents: 'none', zIndex: 2 }}>
