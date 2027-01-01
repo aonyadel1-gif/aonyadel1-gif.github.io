@@ -20,12 +20,12 @@ function StoryMedia({ row, onEnded, videoRef, onTime }) {
         controls={false}
         onEnded={onEnded}
         onTimeUpdate={onTime}
-        style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }}
+        style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000', pointerEvents: 'none', WebkitTouchCallout: 'none', userSelect: 'none' }}
       />
     )
   }
   if (row.kind === 'image') {
-    return <img src={storyUrl(row.media_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} draggable={false} />
+    return <img src={storyUrl(row.media_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', WebkitTouchCallout: 'none', userSelect: 'none' }} draggable={false} onContextMenu={(e) => e.preventDefault()} />
   }
   return (
     <div style={{ width: '100%', height: '100%', background: row.bg || '#1b1035', display: 'grid', placeItems: 'center', padding: 28 }}>
@@ -50,14 +50,14 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
   const [reply, setReply] = useState('')
   const [sent, setSent] = useState('')
   const [paused, setPaused] = useState(false)
-  const [hold, setHold] = useState(false)
+  const [stopped, setStopped] = useState(false)
   const [hint, setHint] = useState(true)
   const [vv, setVv] = useState(() => ({ h: typeof window !== 'undefined' ? window.innerHeight : 0, t: 0 }))
   const videoRef = useRef(null)
   const elapsed = useRef(0)
   const row = rows[i]
-  // واقف طول ما بيكتب رد أو ماسك على الستوري أو الكيبورد مفتوح
-  const typing = paused || hold || !!reply.trim()
+  // واقف طول ما بيكتب رد أو واقف الستوري بالدوس أو الكيبورد مفتوح
+  const typing = paused || stopped || !!reply.trim()
 
   const goNext = useCallback(() => {
     setI((k) => {
@@ -119,6 +119,9 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
     }, 60)
     return () => clearInterval(iv)
   }, [row, typing, goNext])
+
+  // أي ستوري جديدة بتبدأ شغالة، مش واقفة
+  useEffect(() => { setStopped(false) }, [i])
 
   // الفيديو كمان بيقف وقت الكتابة
   useEffect(() => {
@@ -193,12 +196,9 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
       </div>
       <div style={{ flex: 1, minHeight: 0, padding: '0 14px', minWidth: 0, display: 'flex' }}>
         <div
-          style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#000', touchAction: 'manipulation' }}
-          onClick={(e) => { if (e.target === e.currentTarget) goNext() }}
-          onPointerDown={() => setHold(true)}
-          onPointerUp={() => setHold(false)}
-          onPointerCancel={() => setHold(false)}
-          onPointerLeave={() => setHold(false)}
+          style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#000', touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' }}
+          onClick={() => setStopped((v) => !v)}
+          onContextMenu={(e) => e.preventDefault()}
         >
           <StoryMedia row={row} onEnded={goNext} videoRef={videoRef} onTime={(e) => { const v = e.currentTarget; if (v.duration) setProg(Math.min(1, v.currentTime / v.duration)) }} />
           {row.caption && row.kind !== 'text' ? (
