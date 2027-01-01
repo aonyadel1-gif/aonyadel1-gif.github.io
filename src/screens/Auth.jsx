@@ -6,25 +6,49 @@ import { Logo, Icon, BackBtn } from '../components/ui.jsx'
 export function Welcome({ onStart, onStaff, busy, error }) {
   const { t, lang, setLang } = useStore()
   return (
-    <div className="scroll" style={{ display: 'flex', flexDirection: 'column', padding: '0 26px 36px' }}>
-      <div className="row between" style={{ paddingTop: 18 }}>
-        <BackBtn label={t('back')} onClick={() => window.history.back()} />
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
+    <div className="wl">
+      <div className="wl-top">
+        <button type="button" className="wl-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
           {t('switchToEn')}
         </button>
       </div>
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minHeight: 420 }}>
-        <Logo size={220} float ring className="reveal" />
-        <p className="eyebrow reveal d1" style={{ marginTop: 34, fontSize: 14 }}>{t('familyName')}</p>
-        <p className="small reveal d2" style={{ margin: '2px 0 0', color: 'var(--gold-text)', fontWeight: 600 }}>{t('familySub')}</p>
-        <h1 className="title reveal d2" style={{ fontSize: 40, marginTop: 8 }}>{t('welcomeTitle')}</h1>
-        <p className="muted reveal d3" style={{ margin: '14px 0 0', maxWidth: 300, fontSize: 16, lineHeight: 1.8 }}>{t('welcomeText')}</p>
+      {/* ستيكرز حوالين الكارت — بتطير من بره وتستقر */}
+      <span className="wl-st wl-tag" aria-hidden="true">{t('chipHymns')}</span>
+      <span className="wl-st wl-tape wl-tape-l" aria-hidden="true" />
+      <span className="wl-st wl-tape wl-tape-r" aria-hidden="true" />
+      <span className="wl-st wl-stick wl-spark" aria-hidden="true">✦</span>
+      <span className="wl-st wl-stick wl-heart" aria-hidden="true">♥</span>
+      <span className="wl-st wl-year" aria-hidden="true">٢٠٢٧</span>
+
+      <div className="wl-card">
+        <div className="wl-card-in">
+          <span className="wl-peg" aria-hidden="true" />
+          <Logo size={124} />
+          <p className="wl-name">{t('familyName')}</p>
+          <p className="wl-sub">{t('familySub')}</p>
+          <h1 className="wl-title">{t('welcomeTitle')}</h1>
+          <p className="wl-text">{t('welcomeText')}</p>
+        </div>
       </div>
 
-      <div className="stack gap12">
-        {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0, textAlign: 'center' }} role="alert">{error}</p>}
-        <button className="btn btn-p" type="button" disabled={busy} onClick={onStart}>{t('startNow')}</button>
+      <div className="wl-gap" aria-hidden="true" />
+
+      <div className="wl-chips" aria-hidden="true">
+        <span className="wl-chip">{t('verseOfDay')}</span>
+        <span className="wl-chip on">{t('chipEvents')}</span>
+        <span className="wl-chip">{t('chipHymns')}</span>
+      </div>
+
+      <div className="wl-cta">
+        {error && <p className="wl-err" role="alert">{error}</p>}
+        <button className="wl-btn" type="button" disabled={busy} onClick={onStart}>{t('startNow')}</button>
+        <p className="wl-note">{t('welcomeNote')}</p>
+      </div>
+
+      <div className="wl-verse">
+        <p className="wl-verse-t">{t('welcomeVerse')}</p>
+        <p className="wl-verse-r">{t('welcomeVerseRef')}</p>
       </div>
     </div>
   )
