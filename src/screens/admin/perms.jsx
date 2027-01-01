@@ -13,7 +13,15 @@ export function PermsTab({ tabs }) {
     setRows(data?.r === 'ok' ? data.rows : [])
   }
   useEffect(() => { load() }, [])
-  const cur = (r) => (Array.isArray(r.tabs) ? r.tabs : tabs.filter((t) => t.def).map((t) => t.id))
+  // الصفحات القديمة اللي اتدمجت في «عيد الميلاد»: بنحوّلها لـ bday وقت القراءة،
+  // فأي خادم كان مفتوح له أي واحدة منهم بيفضل شايف الصفحة، والـ id القديم بيتشال عند أول حفظ.
+  const LEGACY = { bdc: 'bday', bd: 'bday', bp: 'bday' }
+  const known = tabs.map((t) => t.id)
+  const cur = (r) => {
+    const base = Array.isArray(r.tabs) ? r.tabs : tabs.filter((t) => t.def).map((t) => t.id)
+    const mapped = base.map((id) => (LEGACY[id] ? LEGACY[id] : id)).filter((id) => known.includes(id))
+    return [...new Set(mapped)]
+  }
   const save = async (r, next) => {
     setBusy(true)
     const { data } = await supabase.rpc('perms_set', { p_email: r.email, p_tabs: next })

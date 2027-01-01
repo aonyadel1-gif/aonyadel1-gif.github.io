@@ -175,7 +175,7 @@ export function NumbersTab({ go }) {
       <div className="row gap8" style={{ flexWrap: 'wrap' }}>
         <Btn onClick={() => go('att')}>الحضور والغياب</Btn>
         <Btn onClick={() => go('fu')}>الافتقاد والتعيين</Btn>
-        <Btn onClick={() => go('bd')}>أعياد الميلاد</Btn>
+        <Btn onClick={() => go('bday')}>أعياد الميلاد</Btn>
         <Btn onClick={() => go('qz')}>المسابقات</Btn>
       </div>
 
