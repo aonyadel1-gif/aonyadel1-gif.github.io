@@ -46,41 +46,9 @@ body {
 /* شريط التثبيت: نهايته كانت فاتحة ثابتة، فكان بيبقى نص ذهبي على أرضية فاتحة في الليلي */
 :root.dark .instbar { background: linear-gradient(180deg, var(--gold-soft), #241f14); border-bottom-color: rgba(214, 180, 110, 0.22); }
 
-/* 5) شاشة الفتح */
-.splash {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(62% 62% at 50% 42%, #22345a 0%, #141d31 68%, #0c1422 100%);
-  animation: splashOut 0.45s var(--ease) 0.6s forwards;
-}
-.splash-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.splash-ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 138px;
-  height: 138px;
-  margin: -85px 0 0 -69px;
-  border-radius: 50%;
-  border: 1px solid rgba(214, 180, 110, 0.45);
-  animation: splashRing 1.2s var(--ease) both;
-}
-.splash-logo { width: 104px; height: 104px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(214, 180, 110, 0.35), 0 18px 40px -22px rgba(0, 0, 0, 0.8); animation: splashIn 0.7s var(--ease) both; }
-.splash-name { font-family: var(--f-disp); color: #e8c98a; font-size: 18px; letter-spacing: 0.04em; opacity: 0; animation: splashFade 0.6s var(--ease) 0.28s forwards; }
-@keyframes splashIn { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
-@keyframes splashRing { from { opacity: 0; transform: scale(0.8); } 55% { opacity: 0.9; } to { opacity: 0; transform: scale(1.16); } }
-@keyframes splashFade { to { opacity: 0.95; } }
-@keyframes splashOut { to { opacity: 0; visibility: hidden; } }
-
 /* احترام تقليل الحركة */
 @media (prefers-reduced-motion: reduce) {
   .reveal { animation: none; }
-  .splash-logo, .splash-ring, .splash-name { animation: none; opacity: 1; }
-  .splash { animation: splashOut 0.2s linear 0.4s forwards; }
   .btn, .chip, .card.press, .ava-refresh { transition: none; }
   .btn:active, .chip:active, .card.press:active, .ava-refresh:active { transform: none; }
 }
