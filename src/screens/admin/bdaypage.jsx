@@ -14,7 +14,6 @@ import { PREP_KEY, PREP_DEF, hm12, prepTime, prepReady, saveSetting } from '../.
 
 const SEC = [
   ['today', '🎯', 'النهارده'],
-  ['wishes', '💌', 'التهاني'],
   ['posters', '🖼️', 'البوسترات'],
   ['settings', '⚙️', 'الإعدادات'],
 ]
@@ -115,8 +114,7 @@ export function BdayPage({ go, initial = 'today' }) {
           </section>
         </>
       )}
-      {sec === 'wishes' && <BdayTab only={['wish']} />}
-      {sec === 'posters' && <MembersProvider><BirthdayPostersTab noWishes /></MembersProvider>}
+      {sec === 'posters' && <MembersProvider><BirthdayPostersTab /></MembersProvider>}
       {sec === 'settings' && <BdaySettings go={go} />}
     </div>
   )
