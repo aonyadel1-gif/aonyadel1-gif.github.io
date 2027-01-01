@@ -69,13 +69,23 @@ export async function bdayPeople() {
   if (!isConfigured || !supabase) return []
   const { data, error } = await supabase
     .from('members')
-    .select('id,full_name,gender,birth_date,status')
+    .select('id,full_name,gender,birth_date,status,year,phone')
     .eq('status', 'accepted')
     .order('full_name')
     .limit(3000)
   if (error) return []
   const today = cairoDay().slice(5)
   return (data || []).filter((m) => md(m.birth_date) === today)
+}
+
+// بوستر عضو واحد (للأمين): رابط موقّع من bucket birthday-private
+export async function memberPoster(memberId) {
+  if (!isConfigured || !supabase || !memberId) return ''
+  const { data } = await supabase.from('birthday_posts').select('photo_path,hidden').eq('member_id', memberId).limit(1)
+  const row = (data || [])[0]
+  if (!row?.photo_path) return ''
+  const s = await supabase.storage.from('birthday-private').createSignedUrl(row.photo_path, 600)
+  return s?.data?.signedUrl || ''
 }
 
 // آخر الإشعارات اللي بتهمّ الشاشة دي: تهنئة الأمين، تهاني الأعضاء، ورسايل الإدارة

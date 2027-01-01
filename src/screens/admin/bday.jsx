@@ -11,10 +11,11 @@ import { useStore } from '../../lib/store.jsx'
 import { Btn, Loading, ask } from './kit.jsx'
 import {
   PREP_KEY, PREP_DEF, cairoDay, hm12, stamp, prepTime, prepReady, ageToday, num,
-  bdayPeople, memberNames, feed, sendBdays, editNotifs, deleteNotifs,
+  bdayPeople, memberNames, feed, sendBdays, editNotifs, deleteNotifs, memberPoster,
   allWishes, editWish, hideWish, delWish, saveSetting,
 } from '../../lib/bday.js'
-import { firstName, birthdayPushTitle, birthdayPushBody } from '../../lib/wording.js'
+import { firstName, birthdayPushTitle, birthdayPushBody, birthdayWish } from '../../lib/wording.js'
+import { groupsForYear, openGroup } from '../../lib/groups.js'
 
 const SEC = [
   ['send', '✍️ الإرسال'],
@@ -140,6 +141,33 @@ export function BdayTab({ initial = 'send' }) {
 
   const member = (id) => names[id] || 'عضو'
 
+  // مشاركة بوستر عضو مع النص: share sheet بالصورة، ولو مش مدعوم ينزّل الصورة وينسخ النص ويفتح جروب فرقته
+  const shareOne = async (m) => {
+    const gs = groupsForYear(m.year)
+    const grp = gs.length === 2 ? gs[1] : gs[0]
+    const msg = '@ \n' + birthdayWish(m)
+    try {
+      const url = await memberPoster(m.id)
+      if (url) {
+        const blob = await (await fetch(url)).blob()
+        const file = new File([blob], 'birthday.png', { type: blob.type || 'image/png' })
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: '🎂 عيد ميلاد', text: msg })
+          return
+        }
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = 'birthday.png'
+        a.click()
+      }
+      try { await navigator.clipboard.writeText(msg) } catch { /* الكليبورد مقفول */ }
+      setMsg(url ? 'الصورة اتنزلت والنص اتنسخ — ارفقها وابعتها في الجروب' : 'مفيش بوستر للعضو ده — النص اتنسخ')
+      if (grp) openGroup(grp.url)
+    } catch {
+      /* المستخدم لغى */
+    }
+  }
+
   return (
     <div className="stack gap12">
       <div className="row gap8" style={{ flexWrap: 'wrap' }}>
@@ -181,12 +209,29 @@ export function BdayTab({ initial = 'send' }) {
             <Loading loading={loading} />
             {!loading && !people.length && <p className="small muted" style={{ margin: 0 }}>مفيش عيد ميلاد النهارده.</p>}
             {people.map((m) => (
-              <label key={m.id} className="row gap8" style={{ alignItems: 'center', opacity: sentToday.has(m.id) ? 0.65 : 1 }}>
-                <input type="checkbox" checked={Boolean(picked[m.id])} onChange={(e) => setPicked((p) => ({ ...p, [m.id]: e.target.checked }))} />
-                <span className="small" style={{ flex: 1, minWidth: 0 }}>{m.full_name}</span>
-                {m.birth_date ? <span className="small muted">{num(ageToday(m.birth_date))} سنة</span> : null}
-                {sentToday.has(m.id) && <span className="chip on" style={{ height: 22, fontSize: 11 }}>اتبعتله</span>}
-              </label>
+              <div key={m.id} className="stack gap8" style={{ borderTop: '1px solid var(--line, rgba(0,0,0,.08))', paddingTop: 8, opacity: sentToday.has(m.id) ? 0.7 : 1 }}>
+                <div className="row gap8" style={{ alignItems: 'center' }}>
+                  <input type="checkbox" checked={Boolean(picked[m.id])} onChange={(e) => setPicked((p) => ({ ...p, [m.id]: e.target.checked }))} aria-label={m.full_name} />
+                  <b className="small" style={{ flex: 1, minWidth: 0 }}>{m.full_name}</b>
+                  {sentToday.has(m.id) && <span className="chip on" style={{ height: 22, fontSize: 11, flex: 'none' }}>اتبعتله</span>}
+                </div>
+                <div className="row gap8" style={{ alignItems: 'center', flexWrap: 'wrap', paddingInlineStart: 24 }}>
+                  {m.birth_date ? <span className="small muted">{num(ageToday(m.birth_date))} سنة</span> : null}
+                  {m.phone ? (
+                    <>
+                      <span className="small muted" dir="ltr">{m.phone}</span>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ padding: '2px 8px', minHeight: 0, height: 'auto', fontSize: 12 }}
+                        aria-label="نسخ الرقم"
+                        onClick={async () => { try { await navigator.clipboard.writeText(String(m.phone)); setMsg(`اتنسخ رقم ${firstName({ full_name: m.full_name })}`) } catch { setMsg('مقدرتش أنسخ الرقم') } }}
+                      >📋 نسخ</button>
+                    </>
+                  ) : null}
+                  <Btn onClick={() => shareOne(m)}>📤 شير</Btn>
+                </div>
+              </div>
             ))}
           </section>
 
