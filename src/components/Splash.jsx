@@ -6,10 +6,6 @@ import { useEffect, useState } from 'react'
 // كل الحركة transform + opacity بس.
 let shown = false
 
-const reduced = () => {
-  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
-}
-
 export default function Splash() {
   const [on, setOn] = useState(() => {
     if (shown) return false
@@ -19,8 +15,8 @@ export default function Splash() {
 
   useEffect(() => {
     if (!on) return
-    // ٥ ثواني بالظبط، ونسخة ساكنة عند ١٫٢ ثانية لو الجهاز طالب تقليل الحركة
-    const t = setTimeout(() => setOn(false), reduced() ? 1200 : 5000)
+    // ٥ ثواني بالظبط، والحركة بتلعب دايماً (صاحب التطبيق طلب كده صراحةً)
+    const t = setTimeout(() => setOn(false), 5000)
     return () => clearTimeout(t)
   }, [on])
 
