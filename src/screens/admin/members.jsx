@@ -835,6 +835,8 @@ function BdInner() {
   )
 }
 export const BirthdaysTab = () => <Gate><BdInner /></Gate>
+// نفس قايمة «أعياد الميلاد» من غير بوابة الصفحة — بتستخدمها صفحة «عيد الميلاد» الموحّدة
+export const BirthdaysList = BdInner
 
 function OverInner({ go }) {
   const { all, grads, notes, pending, devReqs } = useMembers()
