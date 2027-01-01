@@ -1,8 +1,8 @@
 /* ============================================================
-   شاشة البداية — «الظرف» بهوية الكولاج (٥ ثواني)
-   ورق كريمي منقّط + قطع كولاج ← ظرف كرافت بشرايط لاصقة ← الختم بينشق
-   وفلاش ← الغطا بيتفتح والكارت بيطلع ويكبر يملأ الشاشة ← الورقة بتطلع لفوق.
-   كل الحركة transform + opacity بس (من غير filter أو blur متحرك).
+   شاشة البداية — «الظرف» بهوية الكولاج (٥ ثواني) — مطابقة للفيديو المرجعي
+   ورق بيج منقّط + قطع كولاج ← ظرف كرافت مقفول بختم شمع ← الشرايط بتلزق ←
+   الختم بينشق وفلاش ← الغطا بيتفتح والكارت بيطلع ويكبر ← الورقة بتطلع لفوق.
+   كل الحركة transform + opacity بس.
    ============================================================ */
 
 .spl {
@@ -11,233 +11,252 @@
   z-index: 9999;
   overflow: hidden;
   pointer-events: none;
-  background: #f7f4ee;
-  animation: spl-up 0.55s cubic-bezier(0.55, 0, 0.75, 0.4) 4.42s both;
+  background: #d9cebc;
+  animation: spl-up 0.55s cubic-bezier(0.55, 0, 0.75, 0.4) 4.45s both;
 }
 
-/* ---------- الورق الكريمي المنقّط ---------- */
+/* ---------- الورق البيج المنقّط ---------- */
 .spl-paper {
   position: absolute;
   inset: 0;
-  background-color: #f7f4ee;
-  background-image: radial-gradient(#e6dcc6 1.1px, transparent 1.1px);
-  background-size: 15px 15px;
-  animation: spl-shake 0.22s ease-out 1.34s both;
+  background-color: #d9cebc;
+  background-image: radial-gradient(rgba(150, 133, 105, 0.26) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+  animation: spl-shake 0.2s ease-out 0.8s both;
+}
+.spl-paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(58% 42% at 50% 42%, rgba(255, 252, 240, 0.5) 0%, rgba(255, 252, 240, 0) 70%);
 }
 
-/* ---------- قطع الكولاج الثابتة حوالين الشاشة ---------- */
+/* ---------- قطع الكولاج ---------- */
 .spl-bit { position: absolute; display: block; }
 .spl-tape {
-  left: -16px;
-  top: 58px;
-  width: 78px;
-  height: 24px;
-  background: #cdeb6a;
-  border-radius: 2px;
-  --r: -18deg;
-  animation: spl-pop 0.3s ease-out 0.12s both;
+  left: 15px;
+  top: 105px;
+  width: 120px;
+  height: 56px;
+  background: #c6e85a;
+  border: 3px solid #14181f;
+  border-radius: 3px;
+  transform: rotate(-7deg);
+  box-shadow: 4px 6px 0 rgba(20, 24, 31, 0.18);
 }
 .spl-star {
   right: 24px;
-  top: 46px;
-  width: 36px;
-  height: 36px;
-  background: #d8442f;
+  top: 182px;
+  width: 86px;
+  height: 86px;
+  background: #d8432b;
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-  animation: spl-pop 0.3s ease-out 0.22s both;
 }
 .spl-ring {
-  left: 20px;
-  bottom: 32px;
-  width: 58px;
-  height: 58px;
-  border: 2.5px solid #c9a227;
+  left: 18px;
+  bottom: 100px;
+  width: 99px;
+  height: 99px;
+  border: 3px solid #b8892f;
   border-radius: 50%;
-  animation: spl-pop 0.3s ease-out 0.32s both;
+  box-shadow: 3px 4px 0 rgba(20, 24, 31, 0.12);
 }
 .spl-strip {
-  right: 30px;
-  bottom: 42px;
-  width: 66px;
-  height: 17px;
-  background: #1e2b4a;
-  border-radius: 2px;
-  --r: -7deg;
-  animation: spl-pop 0.3s ease-out 0.42s both;
+  right: 20px;
+  bottom: 180px;
+  width: 132px;
+  height: 53px;
+  background: #1b2a4a;
+  border: 2px solid #14181f;
+  border-radius: 3px;
+  transform: rotate(-7deg);
+  box-shadow: 4px 6px 0 rgba(20, 24, 31, 0.2);
 }
 
 /* ---------- الظرف ---------- */
 .spl-env {
   position: absolute;
   left: 50%;
-  top: 47%;
-  width: 252px;
-  height: 162px;
-  margin: -81px 0 0 -126px;
-  animation: spl-env-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.45s both;
+  top: 279px;
+  width: 266px;
+  height: 164px;
+  margin-left: -133px;
 }
 .spl-body {
   position: absolute;
   inset: 0;
-  background: #c08b4e;
-  border: 2.5px solid #1e2b4a;
-  border-radius: 5px;
-  box-shadow: 0 10px 0 rgba(30, 43, 74, 0.16);
+  background:
+    linear-gradient(160deg, #c1935c 0%, #b98b54 45%, #ab7c46 100%);
+  border: 4px solid #14181f;
+  border-radius: 6px;
+  box-shadow: 0 12px 0 rgba(20, 24, 31, 0.14);
+  overflow: hidden;
 }
-/* الغطا: مثلث بيتقلب ١٨٠° على حرفه العلوي */
+.spl-body::before,
+.spl-body::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 54%;
+  height: 100%;
+  background: rgba(120, 82, 40, 0.18);
+}
+.spl-body::before { left: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.spl-body::after { right: 0; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+
+/* الغطا: مثلث بيتقلب على حرفه العلوي */
 .spl-flap {
   position: absolute;
-  left: -2.5px;
-  right: -2.5px;
-  top: -2.5px;
+  left: -4px;
+  right: -4px;
+  top: -4px;
   height: 92px;
-  background: #b57f45;
-  border: 2.5px solid #1e2b4a;
-  border-radius: 5px 5px 0 0;
+  background: #bd9057;
+  border: 4px solid #14181f;
+  border-radius: 6px 6px 0 0;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: 50% 0;
   backface-visibility: visible;
-  animation: spl-flap 0.62s cubic-bezier(0.45, 0, 0.3, 1) 1.55s both;
+  animation: spl-flap 0.7s cubic-bezier(0.45, 0, 0.3, 1) 0.9s both;
 }
-/* شرايط لاصقة ليموني على الطرفين — بتلزق في أول ثانية */
+
+/* شرايط لاصقة على طرفي الظرف */
 .spl-etape {
   position: absolute;
-  top: 12px;
-  width: 56px;
-  height: 17px;
-  background: #cdeb6a;
+  top: 6px;
+  width: 46px;
+  height: 20px;
+  background: #c6e85a;
+  border: 2px solid #14181f;
   border-radius: 2px;
-  opacity: 0.96;
 }
-.spl-etape-l { left: -20px; transform-origin: 100% 50%; animation: spl-stick-l 0.34s ease-out 0.85s both; }
-.spl-etape-r { right: -20px; transform-origin: 0% 50%; animation: spl-stick-r 0.34s ease-out 1s both; }
+.spl-etape-l { left: -22px; transform-origin: 100% 50%; animation: spl-stick-l 0.34s ease-out 0.2s both; }
+.spl-etape-r { right: -22px; transform-origin: 0% 50%; animation: spl-stick-r 0.34s ease-out 0.38s both; }
 
-/* الختم الشمعي: نصين بينشقوا ويطيروا */
-.spl-seal { position: absolute; left: 50%; top: 46%; width: 0; height: 0; }
+/* الختم الشمعي */
+.spl-seal { position: absolute; left: 50%; top: 72%; width: 0; height: 0; }
 .spl-seal i {
   position: absolute;
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
-  background: #c0392b;
+  width: 47px;
+  height: 47px;
+  margin: -23px 0 0 -23px;
+  background: radial-gradient(circle at 38% 34%, #e5603f 0%, #d8432b 55%, #b83420 100%);
   border-radius: 50%;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
 }
-.spl-seal-a { clip-path: polygon(0 0, 52% 0, 52% 100%, 0 100%); animation: spl-seal-a 0.5s cubic-bezier(0.3, 0.1, 0.4, 1) 1.28s both; }
-.spl-seal-b { clip-path: polygon(48% 0, 100% 0, 100% 100%, 48% 100%); animation: spl-seal-b 0.5s cubic-bezier(0.3, 0.1, 0.4, 1) 1.28s both; }
+.spl-seal-a { clip-path: polygon(0 0, 52% 0, 52% 100%, 0 100%); animation: spl-seal-a 0.45s cubic-bezier(0.3, 0.1, 0.4, 1) 0.75s both; }
+.spl-seal-b { clip-path: polygon(48% 0, 100% 0, 100% 100%, 48% 100%); animation: spl-seal-b 0.45s cubic-bezier(0.3, 0.1, 0.4, 1) 0.75s both; }
 
-/* فلاش نور دافي من جوه الظرف */
+/* فلاش النور */
 .spl-flash {
   position: absolute;
   inset: 0;
-  background: radial-gradient(46% 34% at 50% 47%, rgba(255, 248, 220, 0.95) 0%, rgba(255, 240, 200, 0.55) 42%, rgba(255, 240, 200, 0) 72%);
+  background: radial-gradient(44% 30% at 50% 44%, rgba(255, 248, 224, 0.9) 0%, rgba(255, 244, 214, 0.45) 45%, rgba(255, 244, 214, 0) 72%);
   opacity: 0;
-  animation: spl-flash 0.5s ease-out 1.34s both;
+  animation: spl-flash 0.45s ease-out 0.8s both;
 }
 
 /* ---------- الكارت ---------- */
 .spl-card {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 153px;
+  width: 335px;
+  height: 412px;
+  margin-left: -167.5px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 0 26px;
-  box-sizing: border-box;
-  background: #fbf7ec;
-  border: 3px solid #1e2b4a;
+  justify-content: flex-start;
+  padding-top: 24px;
+  background: #efe7d5;
+  border: 4px solid #14181f;
   border-radius: 16px;
+  box-shadow: 0 10px 0 rgba(20, 24, 31, 0.12);
   overflow: hidden;
   transform-origin: 50% 50%;
-  animation: spl-card 0.95s cubic-bezier(0.16, 0.84, 0.28, 1) 1.8s both;
+  animation: spl-card 1.15s cubic-bezier(0.45, 0, 0.4, 1) 0.95s both;
 }
 .spl-frame {
   position: absolute;
-  inset: 13px;
-  border: 2px solid #c9a227;
-  border-radius: 9px;
+  inset: 9px;
+  border: 3px solid #b8892f;
+  border-radius: 10px;
+  pointer-events: none;
 }
 .spl-ctape {
   position: absolute;
-  left: 50%;
+  left: -4px;
   top: -10px;
-  width: 74px;
-  height: 24px;
-  margin-left: -37px;
-  background: #cdeb6a;
-  border-radius: 2px;
-  --r: -4deg;
-  animation: spl-pop 0.3s ease-out 2.5s both;
+  width: 100px;
+  height: 40px;
+  background: #c6e85a;
+  border: 3px solid #14181f;
+  border-radius: 3px;
+  transform: rotate(-7deg);
 }
 .spl-logo {
-  width: 210px;
-  max-width: 58%;
-  height: auto;
-  aspect-ratio: 1 / 1;
-  margin-bottom: 26px;
+  width: 236px;
+  height: 236px;
+  margin-top: 4px;
   border-radius: 50%;
-  animation: spl-logo 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 2.35s both;
+  animation: spl-logo 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) 1.05s both;
 }
 .spl-name {
+  margin-top: 14px;
   text-align: center;
-  font: 800 33px/1.15 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  letter-spacing: -0.4px;
-  color: #1e2b4a;
-  margin-bottom: 12px;
-  animation: spl-name 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) 2.6s both;
+  font: 800 34px/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.6px;
+  color: #16203a;
+  animation: spl-name 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) 2.25s both;
 }
 .spl-ar {
+  margin-top: 10px;
   text-align: center;
   font: 600 17px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #6d6350;
-  margin-bottom: 20px;
-  animation: spl-name 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) 2.78s both;
+  color: #5b5343;
+  animation: spl-name 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) 2.45s both;
 }
 .spl-line {
-  width: 148px;
-  height: 2.5px;
-  background: #c9a227;
+  margin-top: 16px;
+  width: 249px;
+  height: 4px;
+  background: #b8892f;
   border-radius: 2px;
   transform: scaleX(0);
-  animation: spl-line 0.5s ease-out 2.95s both;
+  animation: spl-line 0.45s ease-out 2.65s both;
 }
 
 /* ---------- الحركة ---------- */
-@keyframes spl-gone { from { opacity: 1; } to { opacity: 0; } }
 @keyframes spl-up { from { transform: translateY(0); } to { transform: translateY(-100%); } }
 @keyframes spl-shake {
   0%, 100% { transform: translateY(0); }
   35% { transform: translateY(-6px); }
   70% { transform: translateY(3px); }
 }
-@keyframes spl-pop {
-  from { opacity: 0; transform: scale(0.5) rotate(var(--r, 0deg)); }
-  to { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); }
-}
 @keyframes spl-env-in {
-  from { opacity: 0; transform: translateY(26px) rotate(-2.5deg) scale(0.94); }
-  to { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes spl-stick-l {
-  from { opacity: 0; transform: scaleX(0) rotate(-8deg); }
-  to { opacity: 0.96; transform: scaleX(1) rotate(-8deg); }
+  from { opacity: 0; transform: scaleX(0) rotate(-7deg); }
+  to { opacity: 1; transform: scaleX(1) rotate(-7deg); }
 }
 @keyframes spl-stick-r {
-  from { opacity: 0; transform: scaleX(0) rotate(8deg); }
-  to { opacity: 0.96; transform: scaleX(1) rotate(8deg); }
+  from { opacity: 0; transform: scaleX(0) rotate(7deg); }
+  to { opacity: 1; transform: scaleX(1) rotate(7deg); }
 }
 @keyframes spl-seal-a {
   from { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
-  to { opacity: 0; transform: translate(-58px, -54px) rotate(-42deg) scale(0.7); }
+  to { opacity: 0; transform: translate(-52px, -46px) rotate(-40deg) scale(0.75); }
 }
 @keyframes spl-seal-b {
   from { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
-  to { opacity: 0; transform: translate(60px, -48px) rotate(38deg) scale(0.7); }
+  to { opacity: 0; transform: translate(54px, -42px) rotate(36deg) scale(0.75); }
 }
 @keyframes spl-flash {
   0% { opacity: 0; }
-  22% { opacity: 1; }
+  25% { opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes spl-flap {
@@ -245,49 +264,20 @@
   to { transform: rotateX(-172deg); }
 }
 @keyframes spl-card {
-  from { opacity: 0; transform: translateY(96px) scale(0.3); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: scale(0.2); }
+  18% { opacity: 1; }
+  85% { transform: scale(1.015); }
+  100% { opacity: 1; transform: scale(1); }
 }
 @keyframes spl-logo {
-  from { opacity: 0; transform: scale(0.72); }
+  from { opacity: 0; transform: scale(0.8); }
   to { opacity: 1; transform: scale(1); }
 }
 @keyframes spl-name {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes spl-line {
   from { opacity: 0; transform: scaleX(0); }
   to { opacity: 1; transform: scaleX(1); }
-}
-
-/* ---------- تقليل الحركة: نسخة ساكنة تقفل عند ١٫٢ ثانية ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .spl { animation: spl-gone 0.3s linear 1.1s both; }
-  .spl-paper { animation: none; }
-  .spl-flash, .spl-seal { display: none; }
-  .spl-bit, .spl-etape, .spl-env, .spl-card, .spl-logo, .spl-name, .spl-ar, .spl-line, .spl-ctape, .spl-frame {
-    animation: none !important;
-    opacity: 1;
-  }
-  /* ظرف مفتوح والكارت طالع منه — صورة قريبة من الفيديو بدل كارت فاضي */
-  .spl-env { top: 34%; transform: none; }
-  .spl-flap { transform: rotateX(-172deg); }
-  .spl-etape-l { transform: scaleX(1) rotate(-8deg); }
-  .spl-etape-r { transform: scaleX(1) rotate(8deg); }
-  .spl-card {
-    inset: auto;
-    left: 50%;
-    top: 40%;
-    width: 74%;
-    height: 46%;
-    transform: translateX(-50%);
-    border-radius: 14px;
-    padding: 0 16px;
-  }
-  .spl-logo { width: 92px; max-width: 44%; margin-bottom: 12px; transform: none; }
-  .spl-name { font-size: 21px; margin-bottom: 6px; transform: none; }
-  .spl-ar { font-size: 13px; margin-bottom: 10px; transform: none; }
-  .spl-line { width: 96px; transform: scaleX(1); }
-  .spl-ctape { transform: rotate(-4deg); }
 }
