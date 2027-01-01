@@ -11,7 +11,7 @@
   z-index: 9999;
   overflow: hidden;
   pointer-events: none;
-  background: #d9cebc;
+  background: #d8cfbc;
   animation: spl-up 0.55s cubic-bezier(0.55, 0, 0.75, 0.4) 4.45s both;
 }
 
@@ -19,16 +19,12 @@
 .spl-paper {
   position: absolute;
   inset: 0;
-  background-color: #d9cebc;
-  background-image: radial-gradient(rgba(150, 133, 105, 0.26) 1px, transparent 1.2px);
-  background-size: 14px 14px;
+  background-color: #d8cfbc;
+  background-image:
+    radial-gradient(58% 42% at 50% 42%, rgba(255, 252, 240, 0.38) 0%, rgba(255, 252, 240, 0) 70%),
+    radial-gradient(rgba(150, 133, 105, 0.3) 1px, transparent 1.2px);
+  background-size: 100% 100%, 14px 14px;
   animation: spl-shake 0.2s ease-out 0.8s both;
-}
-.spl-paper::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(58% 42% at 50% 42%, rgba(255, 252, 240, 0.5) 0%, rgba(255, 252, 240, 0) 70%);
 }
 
 /* ---------- قطع الكولاج ---------- */
@@ -38,7 +34,7 @@
   top: 105px;
   width: 120px;
   height: 56px;
-  background: #c6e85a;
+  background: #c1e549;
   border: 3px solid #14181f;
   border-radius: 3px;
   transform: rotate(-7deg);
@@ -49,7 +45,7 @@
   top: 182px;
   width: 86px;
   height: 86px;
-  background: #d8432b;
+  background: #db512e;
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 .spl-ring {
@@ -86,10 +82,10 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(160deg, #c1935c 0%, #b98b54 45%, #ab7c46 100%);
+    linear-gradient(160deg, #c89b5f 0%, #bd9258 45%, #a5763f 100%);
   border: 4px solid #14181f;
   border-radius: 6px;
-  box-shadow: 0 12px 0 rgba(20, 24, 31, 0.14);
+  box-shadow: 0 14px 0 rgba(20, 24, 31, 0.2);
   overflow: hidden;
 }
 .spl-body::before,
@@ -99,7 +95,7 @@
   top: 0;
   width: 54%;
   height: 100%;
-  background: rgba(120, 82, 40, 0.18);
+  background: rgba(104, 68, 30, 0.22);
 }
 .spl-body::before { left: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .spl-body::after { right: 0; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
@@ -111,7 +107,7 @@
   right: -4px;
   top: -4px;
   height: 92px;
-  background: #bd9057;
+  background: #c2965c;
   border: 4px solid #14181f;
   border-radius: 6px 6px 0 0;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
@@ -126,7 +122,7 @@
   top: 6px;
   width: 46px;
   height: 20px;
-  background: #c6e85a;
+  background: #c1e549;
   border: 2px solid #14181f;
   border-radius: 2px;
 }
@@ -140,7 +136,7 @@
   width: 47px;
   height: 47px;
   margin: -23px 0 0 -23px;
-  background: radial-gradient(circle at 38% 34%, #e5603f 0%, #d8432b 55%, #b83420 100%);
+  background: radial-gradient(circle at 38% 34%, #ec6a42 0%, #e15732 55%, #c03d20 100%);
   border-radius: 50%;
 }
 .spl-seal-a { clip-path: polygon(0 0, 52% 0, 52% 100%, 0 100%); animation: spl-seal-a 0.45s cubic-bezier(0.3, 0.1, 0.4, 1) 0.75s both; }
@@ -169,10 +165,10 @@
   align-items: center;
   justify-content: flex-start;
   padding-top: 24px;
-  background: #efe7d5;
+  background: #f9f6e7;
   border: 4px solid #14181f;
   border-radius: 16px;
-  box-shadow: 0 10px 0 rgba(20, 24, 31, 0.12);
+  box-shadow: 0 12px 0 rgba(20, 24, 31, 0.18);
   overflow: hidden;
   transform-origin: 50% 50%;
   animation: spl-card 1.15s cubic-bezier(0.45, 0, 0.4, 1) 0.95s both;
@@ -190,7 +186,7 @@
   top: -10px;
   width: 100px;
   height: 40px;
-  background: #c6e85a;
+  background: #c1e549;
   border: 3px solid #14181f;
   border-radius: 3px;
   transform: rotate(-7deg);
