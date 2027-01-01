@@ -50,14 +50,14 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
   const [reply, setReply] = useState('')
   const [sent, setSent] = useState('')
   const [paused, setPaused] = useState(false)
-  const [stopped, setStopped] = useState(false)
+  const [hold, setHold] = useState(false)
   const [hint, setHint] = useState(true)
   const [vv, setVv] = useState(() => ({ h: typeof window !== 'undefined' ? window.innerHeight : 0, t: 0 }))
   const videoRef = useRef(null)
   const elapsed = useRef(0)
   const row = rows[i]
-  // واقف طول ما بيكتب رد أو واقف الستوري بالدوس أو الكيبورد مفتوح
-  const typing = paused || stopped || !!reply.trim()
+  // واقف طول ما بيكتب رد أو ماسك صبعه على الستوري أو الكيبورد مفتوح
+  const typing = paused || hold || !!reply.trim()
 
   const goNext = useCallback(() => {
     setI((k) => {
@@ -121,7 +121,7 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
   }, [row, typing, goNext])
 
   // أي ستوري جديدة بتبدأ شغالة، مش واقفة
-  useEffect(() => { setStopped(false) }, [i])
+  useEffect(() => { setHold(false) }, [i])
 
   // الفيديو كمان بيقف وقت الكتابة
   useEffect(() => {
@@ -197,8 +197,12 @@ export function StoryViewer({ rows, start, onClose, onChanged, autoPeople }) {
       <div style={{ flex: 1, minHeight: 0, padding: '0 14px', minWidth: 0, display: 'flex' }}>
         <div
           style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#000', touchAction: 'manipulation', WebkitTouchCallout: 'none', userSelect: 'none' }}
-          onClick={() => setStopped((v) => !v)}
+          onClick={(e) => e.preventDefault()}
           onContextMenu={(e) => e.preventDefault()}
+          onPointerDown={() => setHold(true)}
+          onPointerUp={() => setHold(false)}
+          onPointerCancel={() => setHold(false)}
+          onPointerLeave={() => setHold(false)}
         >
           <StoryMedia row={row} onEnded={goNext} videoRef={videoRef} onTime={(e) => { const v = e.currentTarget; if (v.duration) setProg(Math.min(1, v.currentTime / v.duration)) }} />
           {row.caption && row.kind !== 'text' ? (
