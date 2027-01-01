@@ -223,7 +223,7 @@ const TABS = [
   ['feat', '✨', 'مميزات الأسرة'], ['num', '📊', 'لوحة الأرقام'], ['top', '⭐', 'أشطر خادم'], ['map', '🗺️', 'خريطة الأسرة'],
 ]
 // أقسام للأمناء فقط (السيرفر يرفض الخدام فيها أيضاً)
-const AMIN_ONLY = ['bc', 'stry', 'stf', 'sv', 'trn', 'tk', 'pm', 'cd', 'vs', 'stt', 'pnc', 'feat', 'num', 'top', 'map', 'bdc']
+const AMIN_ONLY = ['bc', 'stry', 'stf', 'sv', 'trn', 'tk', 'pm', 'cd', 'vs', 'stt', 'pnc', 'feat', 'num', 'top', 'map']
 // الخادم المقبول: صفحات ممكن الأمين يفتحها له (fn بتتطبق على السيرفر كمان). الباقي للأمين بس دايماً.
 const PM_WARN = { stf: ' ⚠️ يقدر يضيف أمناء', pm: ' ⚠️ يقدر يدي نفسه أي صلاحية' }
 const PM_TABS = TABS.filter((x) => x[0] !== 'pw').map((x) => ({ id: x[0], em: x[1], label: x[2] + (PM_WARN[x[0]] || ''), def: x[0] !== 'fn' && !AMIN_ONLY.includes(x[0]) }))
