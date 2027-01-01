@@ -57,6 +57,7 @@ export function pushErrKey(err) {
   if (code === 'insecure') return 'pushErrInsecure'
   if (code === 'no-sw') return 'pushErrNoSw'
   if (code === 'subscribe') return 'pushErrSubscribe'
+  if (code === 'save') return 'pushErrSave'
   if (code === 'unsupported') return env.inapp ? 'pushErrInapp' : 'pushErrUnsupported'
   if (env.ios && !env.standalone) return 'pushErrIos'
   if (env.inapp) return 'pushErrInapp'
@@ -66,7 +67,10 @@ export function pushErrKey(err) {
 // اشتراك قديم بمفتاح مختلف مش هيوصله إشعار أبداً، فنعتبره غير مفعّل ونعيد الاشتراك
 function sameKey(sub) {
   const k = sub && sub.options && sub.options.applicationServerKey
-  if (!k) return false
+  // بعض المتصفحات (سفاري على الآيفون) مش بترجّع المفتاح في خصائص الاشتراك.
+  // زمان كان ده بيتقرأ «مفتاح مختلف» فالاشتراك يتمسح ويتعمل من جديد كل فتحة،
+  // وده كان بيوقّع اشتراك العضو من غير ما يعرف. دلوقتي بنعتبره سليم.
+  if (!k) return true
   const a = new Uint8Array(k)
   const b = b64ToU8(PUSH_PUB)
   return a.length === b.length && a.every((x, i) => x === b[i])
@@ -85,6 +89,11 @@ async function saveSub(sub) {
     ;({ error } = await supabase
       .from('push_subscriptions')
       .upsert({ endpoint: j.endpoint, p256dh, auth }, { onConflict: 'endpoint', ignoreDuplicates: true }))
+  }
+  // من غير كده كان العضو يشوف «اتفعّلت ✓» والسيرفر مفيهوش صف ليه، فيبقى مش مستلم حاجة
+  if (error) {
+    diag('push_fail', { code: 'save', name: String(error.code || ''), msg: String(error.message || '').slice(0, 80) })
+    throw pushFail('save', error)
   }
 }
 
@@ -153,7 +162,7 @@ export async function pushEnable() {
   }
   let sub = await reg.pushManager.getSubscription()
   if (sub && !sameKey(sub)) {
-    await dropSub(sub.endpoint)
+    await dropSub(sub.endpoint, 'oldkey')
     try { await sub.unsubscribe() } catch { /* ignore */ }
     sub = null
   }
@@ -227,7 +236,7 @@ export async function pushHeal() {
       return false
     }
     if (sub) {
-      await dropSub(sub.endpoint)
+      await dropSub(sub.endpoint, 'stale')
       try { await sub.unsubscribe() } catch { /* ignore */ }
     }
     await pushEnable()
@@ -238,7 +247,8 @@ export async function pushHeal() {
 }
 
 // بنمسح صف الاشتراك من السيرفر كمان، مش بس من الجهاز، عشان عدّاد «مين مفعّل الإشعارات» يفضل مظبوط
-async function dropSub(endpoint) {
+async function dropSub(endpoint, why) {
+  if (why) diag('push_off', { why })
   if (!isConfigured || !endpoint) return
   try {
     const r = await supabase.rpc('push_unsub', { p_endpoint: endpoint })
@@ -252,7 +262,7 @@ export async function pushDisable() {
   const sub = await reg.pushManager.getSubscription()
   if (sub) {
     const ep = sub.endpoint
-    await dropSub(ep)
+    await dropSub(ep, 'user')
     await sub.unsubscribe()
   }
   return true
