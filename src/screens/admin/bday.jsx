@@ -12,7 +12,7 @@ import { Btn, Loading, ask } from './kit.jsx'
 import {
   PREP_KEY, PREP_DEF, cairoDay, hm12, stamp, prepTime, prepReady, ageToday, num,
   bdayPeople, memberNames, feed, sendBdays, editNotifs, deleteNotifs, memberPoster,
-  allWishes, editWish, hideWish, delWish, saveSetting,
+  saveSetting, fillName,
 } from '../../lib/bday.js'
 import { firstName, birthdayPushTitle, birthdayPushBody, birthdayWish } from '../../lib/wording.js'
 import { groupsForYear, openGroup } from '../../lib/groups.js'
@@ -20,7 +20,6 @@ import { groupsForYear, openGroup } from '../../lib/groups.js'
 const SEC = [
   ['send', '✍️ الإرسال'],
   ['log', '📋 السجل'],
-  ['wish', '💌 تهاني الأعضاء'],
   ['msg', '📣 رسايل الإدارة'],
 ]
 
@@ -34,7 +33,6 @@ export function BdayTab({ initial = 'send', only = null, hidePrep = false }) {
   const [people, setPeople] = useState([])
   const [names, setNames] = useState({})
   const [notifs, setNotifs] = useState([])
-  const [wishes, setWishes] = useState([])
   const [picked, setPicked] = useState({})
   const [text, setText] = useState(() => String(S?.bday_msg_default || ''))
   const [busy, setBusy] = useState(false)
@@ -46,11 +44,10 @@ export function BdayTab({ initial = 'send', only = null, hidePrep = false }) {
 
   const reload = useCallback(async () => {
     setLoading(true)
-    const [pp, nm, fd, ws] = await Promise.all([bdayPeople(), memberNames(), feed(), allWishes()])
+    const [pp, nm, fd] = await Promise.all([bdayPeople(), memberNames(), feed()])
     setPeople(pp)
     setNames(nm)
     setNotifs(fd)
-    setWishes(ws)
     setLoading(false)
   }, [])
   useEffect(() => { reload() }, [reload])
@@ -87,11 +84,6 @@ export function BdayTab({ initial = 'send', only = null, hidePrep = false }) {
     return Object.values(g).sort((a, b) => new Date(b[0].created_at) - new Date(a[0].created_at)).slice(0, 20)
   }, [notifs])
 
-  const wishRead = useMemo(() => {
-    const m = {}
-    notifs.forEach((n) => { if (n.kind === 'bwish' && n.ref_key) m[String(n.ref_key)] = n.read_at })
-    return m
-  }, [notifs])
 
   const saveTime = async () => {
     const ok = await saveSetting(PREP_KEY, time)
@@ -148,7 +140,9 @@ export function BdayTab({ initial = 'send', only = null, hidePrep = false }) {
   const shareOne = async (m) => {
     const gs = groupsForYear(m.year)
     const grp = gs.length === 2 ? gs[1] : gs[0]
-    const msg = '@ \n' + birthdayWish(m)
+    // النص اللي بيتبعت مع البوستر هو نص الأمين لو كتبه، وإلا النص الجاهز
+    const custom = String(text || '').trim()
+    const msg = '@ \n' + (custom ? fillName(custom, m) : birthdayWish(m))
     try {
       const url = await memberPoster(m.id)
       if (url) {
@@ -280,13 +274,6 @@ export function BdayTab({ initial = 'send', only = null, hidePrep = false }) {
                   <span className="small muted">{num(rows.length)} عضو · {num(seen)} شافوها</span>
                 </div>
                 <div className="small" style={{ whiteSpace: 'pre-line' }}>{first.title}<br />{first.body}</div>
-                {(() => {
-                  const day = cairoDay(new Date(first.created_at))
-                  const ws = wishes.filter((w) => cairoDay(new Date(w.created_at)) === day)
-                  const rp = ws.filter((w) => w.reply).length
-                  if (!ws.length) return null
-                  return <div className="small muted">💌 {num(ws.length)} تهنئة من الأعضاء في نفس اليوم · {num(rp)} منها اترد عليها</div>
-                })()}
                 <div className="row gap8" style={{ flexWrap: 'wrap' }}>
                   <Btn onClick={() => setOpen(isOpen ? '' : key)}>{isOpen ? 'إخفاء الأسماء' : 'مين شاف ومين لأ'}</Btn>
                   <Btn onClick={() => editBatch(rows)}>تعديل النص</Btn>
@@ -302,48 +289,6 @@ export function BdayTab({ initial = 'send', only = null, hidePrep = false }) {
                     ))}
                   </div>
                 )}
-              </div>
-            )
-          })}
-        </>
-      )}
-
-      {shown('wish') && (
-        <>
-          <b>💌 تهاني الأعضاء ({num(wishes.length)})</b>
-          <p className="small muted" style={{ margin: 0 }}>كل تهنئة بتوصل لصاحب عيد الميلاد في إشعاراته، وهو اللي يرد عليها من التطبيق.</p>
-          {!wishes.length && <p className="small muted">لسه مفيش تهاني.</p>}
-          {wishes.map((w) => {
-            const rd = wishRead['bwish:' + w.id]
-            return (
-              <div key={w.id} className="card stack gap8" style={{ padding: 12, opacity: w.hidden ? 0.6 : 1 }}>
-                <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
-                  <b className="small">{w.author_first || 'عضو'} → {member(w.poster_member_id)}</b>
-                  <span className="small muted">{stamp(w.created_at)}</span>
-                </div>
-                <div className="small" style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{w.body}</div>
-                {w.reply && (
-                  <div className="small" style={{ borderInlineStart: '3px solid var(--gold)', paddingInlineStart: 8 }}>
-                    <b>رد {firstName({ full_name: member(w.poster_member_id) })}:</b> {w.reply}
-                  </div>
-                )}
-                <div className="row between" style={{ alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span className="small muted">{rd ? `✅ صاحب العيد شافها ${stamp(rd)}` : '⏳ صاحب العيد لسه ما فتحهاش'}</span>
-                  <span className="row gap8" style={{ flexWrap: 'wrap' }}>
-                    <Btn onClick={async () => {
-                      const nb = window.prompt('عدّل نص التهنئة (لحد 200 حرف)', w.body)
-                      if (nb == null) return
-                      const v = nb.trim()
-                      if (!v || v.length > 200) return window.alert('اكتب تهنئة من ١ لـ ٢٠٠ حرف')
-                      try { await editWish(w.id, v); await reload() } catch (e) { window.alert(e.message || 'حصل خطأ') }
-                    }}>تعديل</Btn>
-                    <Btn onClick={async () => { try { await hideWish(w.id, !w.hidden); await reload() } catch (e) { window.alert(e.message || 'حصل خطأ') } }}>{w.hidden ? 'إظهار' : 'إخفاء'}</Btn>
-                    <Btn onClick={async () => {
-                      if (!(await ask('حذف التهنئة دي؟'))) return
-                      try { await delWish(w.id); await reload() } catch (e) { window.alert(e.message || 'حصل خطأ') }
-                    }}>حذف</Btn>
-                  </span>
-                </div>
               </div>
             )
           })}

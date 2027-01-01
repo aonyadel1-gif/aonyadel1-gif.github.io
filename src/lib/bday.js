@@ -4,8 +4,7 @@
 // ٢) الأمين يختار ويكتب الرسالة بنفسه: الرسالة بتتحفظ في صندوق إشعارات كل عضو (kind = bday)
 //    وبتتبعت على الموبايل بنفس دالة الإشعارات (daily-push).
 // ٣) السجل والتتبّع: صف الإشعار نفسه هو السجل — read_at هو وقت ما العضو شاف.
-// ٤) التهاني والرد عليها دوالها في docs/sql/2027-01-01-birthday-daily.sql،
-//    لأن العضو بيقدر يكتب على إشعاراته هو بس، فتعديل/مسح إشعارات حد تاني بيمر من السيرفر.
+// ٤) تعديل/مسح الإشعارات بيمر من دوال السيرفر (notif_admin_edit / notif_admin_delete).
 import { supabase, isConfigured } from './supabase.js'
 import { sendPushBatched } from './push.js'
 import { birthdayPushTitle, birthdayPushBody, firstName } from './wording.js'
@@ -57,7 +56,7 @@ export async function saveSetting(key, value) {
   return !error
 }
 
-// كل الأعضاء المقبولين (أسماء) — بنستخدمها في السجل والتهاني
+// كل الأعضاء المقبولين (أسماء) — بنستخدمها في السجل
 export async function memberNames() {
   if (!isConfigured || !supabase) return {}
   const { data } = await supabase.from('members').select('id,full_name').limit(3000)
@@ -88,13 +87,13 @@ export async function memberPoster(memberId) {
   return s?.data?.signedUrl || ''
 }
 
-// آخر الإشعارات اللي بتهمّ الشاشة دي: تهنئة الأمين، تهاني الأعضاء، ورسايل الإدارة
+// آخر الإشعارات اللي بتهمّ الشاشة دي: رسايل عيد الميلاد ورسايل الإدارة
 export async function feed(limit = 500) {
   if (!isConfigured || !supabase) return []
   const { data, error } = await supabase
     .from('member_notifications')
     .select('id,member_id,kind,ref_key,title,body,created_at,read_at')
-    .in('kind', ['bday', 'bwish', 'bwreply', 'manual'])
+    .in('kind', ['bday', 'manual'])
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) return []
@@ -140,62 +139,4 @@ export async function deleteNotifs(ids) {
   const { data, error } = await supabase.rpc('notif_admin_delete', { p_ids: ids })
   if (error) throw error
   return Number(data) || 0
-}
-
-// ---------- التهاني ----------
-
-// التهاني اللي وصلت لصاحب العيد النهارده (هو بس)
-export async function myReceived() {
-  if (!isConfigured || !supabase) return []
-  const { data, error } = await supabase.rpc('my_bday_wishes')
-  if (error) return []
-  return data || []
-}
-
-// التهاني اللي أنا كتبتها ورد صاحب العيد عليها
-export async function mySent(days = 30) {
-  if (!isConfigured || !supabase) return []
-  const { data, error } = await supabase.rpc('my_bday_wishes_sent', { p_days: days })
-  if (error) return []
-  return data || []
-}
-
-// تهنئة جديدة (نفس دالة التطبيق الموجودة، فبتروح لنفس مكان التهاني تحت البوستر)
-export async function addWish(toMember, body) {
-  if (!isConfigured || !supabase) return 'no'
-  const { data, error } = await supabase.rpc('birthday_wish_add', { p_member: toMember, p_body: body })
-  if (error) throw error
-  return data || 'no'
-}
-
-export async function replyWish(wishId, text) {
-  if (!isConfigured || !supabase) return 'no'
-  const { data, error } = await supabase.rpc('birthday_wish_reply', { p_wish: wishId, p_text: text })
-  if (error) throw error
-  return data || 'no'
-}
-
-// كل التهاني (للأمين)
-export async function allWishes(limit = 300) {
-  if (!isConfigured || !supabase) return []
-  const { data, error } = await supabase
-    .from('birthday_wishes')
-    .select('id,poster_member_id,author_member_id,author_first,body,hidden,reply,replied_at,created_at')
-    .order('created_at', { ascending: false })
-    .limit(limit)
-  if (error) return []
-  return data || []
-}
-
-export async function editWish(id, body) {
-  const { error } = await supabase.from('birthday_wishes').update({ body }).eq('id', id)
-  if (error) throw error
-}
-export async function hideWish(id, hidden) {
-  const { error } = await supabase.from('birthday_wishes').update({ hidden }).eq('id', id)
-  if (error) throw error
-}
-export async function delWish(id) {
-  const { error } = await supabase.from('birthday_wishes').delete().eq('id', id)
-  if (error) throw error
 }

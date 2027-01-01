@@ -15,15 +15,13 @@ const KINDS = {
   library: { icon: 'library', label: 'المكتبة' },
   birthday: { icon: 'cake', label: 'عيد ميلاد' },
   bday: { icon: 'cake', label: 'عيد ميلاد' },
-  bwish: { icon: 'cake', label: 'تهنئة' },
-  bwreply: { icon: 'bell', label: 'رد على تهنئتك' },
   manual: { icon: 'bell', label: 'رسالة' },
   remind: { icon: 'bell', label: 'تذكير' },
   task: { icon: 'check', label: 'تاسك' },
 }
 const kindOf = (k) => KINDS[k] || KINDS.manual
 
-const kclass = (kind) => (kind === 'daily' || kind === 'verse' ? 'verse' : kind === 'event' ? 'event' : kind === 'library' ? 'library' : kind === 'birthday' || kind === 'bday' || kind === 'bwish' ? 'birthday' : 'manual')
+const kclass = (kind) => (kind === 'daily' || kind === 'verse' ? 'verse' : kind === 'event' ? 'event' : kind === 'library' ? 'library' : kind === 'birthday' || kind === 'bday' ? 'birthday' : 'manual')
 
 function Card({ n, onOpen, index }) {
   const { t } = useStore()

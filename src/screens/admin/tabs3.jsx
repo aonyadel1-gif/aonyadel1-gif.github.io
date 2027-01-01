@@ -719,11 +719,10 @@ function PhotoFit({ m, url, init, onSave, onClose }) {
   )
 }
 
-function BpInner({ noWishes = false }) {
+function BpInner() {
   const { all, urls } = useMembers()
   const posts = useTable('birthday_posts', { order: 'created_at' })
   const pv = useTable('birthday_poster_viewers', { order: 'poster_member_id' })
-  const wishes = useTable('birthday_wishes', { order: 'created_at' })
   const [pvSel, setPvSel] = useState({})
   const [thumbs, setThumbs] = useState({})
   const [busy, setBusy] = useState('')
@@ -817,37 +816,6 @@ function BpInner({ noWishes = false }) {
           </div>
         )
       })}
-      {!noWishes && (<>
-      <b>💌 التهاني اللي الأعضاء كتبوها</b>
-      <p className="small muted" style={{ margin: 0 }}>التهاني مجمعة لكل عضو. افتح العضو وعدّل أو أخفِ أو احذف أي تهنئة. بتظهر للأعضاء يوم العيد بس.</p>
-      {!wishes.rows.length && <p className="small muted">لا توجد تهاني بعد.</p>}
-      {(() => {
-        const g = {}
-        ;[...wishes.rows].reverse().forEach((w) => { (g[w.poster_member_id] = g[w.poster_member_id] || []).push(w) })
-        return Object.entries(g).map(([mid, ws]) => {
-          const to = all.find((x) => x.id === mid)
-          return (
-            <details key={mid} className="card" style={{ padding: 10 }}>
-              <summary style={{ cursor: 'pointer', fontWeight: 700 }}>🎂 {to ? to.full_name : '—'} <span className="small muted">({ws.length} تهنئة)</span></summary>
-              <style>{'.wb button{padding:3px 10px;font-size:12px;min-height:0;height:auto;line-height:1.5}'}</style>
-              <div className="stack gap8" style={{ marginTop: 8 }}>
-                {ws.map((w) => (
-                  <div key={w.id} style={{ padding: 10, opacity: w.hidden ? 0.55 : 1, background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10 }}>
-                    <div className="small muted">{w.author_first}{w.hidden ? ' · مخفية' : ''}</div>
-                    <div style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere', lineHeight: 1.7, margin: '4px 0 8px' }}>{w.body}</div>
-                    <div className="wb row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                    <Btn onClick={async () => { const nb = window.prompt('عدّل التهنئة (لحد 200 حرف)', w.body); if (nb == null) return; const v = nb.trim(); if (!v || v.length > 200) return window.alert('اكتب تهنئة من 1 لـ 200 حرف'); const r = await supabase.from('birthday_wishes').update({ body: v }).eq('id', w.id); if (r.error) return window.alert(r.error.message); wishes.reload() }}>تعديل</Btn>
-                    <Btn onClick={async () => { await supabase.from('birthday_wishes').update({ hidden: !w.hidden }).eq('id', w.id); wishes.reload() }}>{w.hidden ? 'إظهار' : 'إخفاء'}</Btn>
-                    <Btn onClick={async () => { if (await ask('حذف هذه التهنئة؟')) { await supabase.from('birthday_wishes').delete().eq('id', w.id); wishes.reload() } }}>حذف</Btn>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </details>
-          )
-        })
-      })()}
-      </>)}
     </div>
   )
 }

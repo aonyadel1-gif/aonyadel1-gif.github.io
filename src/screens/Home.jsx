@@ -12,7 +12,6 @@ import { useVerseOfDay } from '../lib/verses.js'
 import { CustomSections } from './Sections.jsx'
 import { supabase, isConfigured } from '../lib/supabase.js'
 import { makeVersePoster, POSTER_STYLES } from '../lib/versePoster.js'
-import { makeWishCard } from '../lib/wishCard.js'
 import { useUnread, refreshUnread } from '../lib/notif.js'
 import NotifPrompt from '../components/NotifPrompt.jsx'
 import PushOnboard from '../components/PushOnboard.jsx'
@@ -27,7 +26,6 @@ import MonthlyBoard from '../components/MonthlyBoard.jsx'
 import MyTools from '../components/MyTools.jsx'
 import XmasCard from '../components/XmasCard.jsx'
 import { XMAS_MARK } from '../lib/xmasCard.js'
-import BirthdayWishBox, { BdayAdminCard } from '../components/BirthdayWishBox.jsx'
 
 function greetingKey() {
   const h = new Date().getHours()
@@ -344,89 +342,7 @@ async function shareBdPoster(rw, t, onNotify) {
   }
 }
 
-// التهاني: زرار تهنئة سريعة + خانة كتابة، وتهاني اليوم بالاسم الأول والتاني
-export function BdWishes({ rw }) {
-  const { t } = useStore()
-  const [list, setList] = useState(null)
-  const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState('')
-  const load = async () => {
-    const { data, error } = await supabase.rpc('birthday_wishes_list_v2', { p_member: rw.member_id })
-    if (!error) setList(data || [])
-  }
-  useEffect(() => { load() }, [rw.member_id])
-  const MSG = { ok: '', self: 'مينفعش تهنّي نفسك', limit: 'وصلت للحد الأقصى النهارده', closed: 'التهنئة مقفولة', bad: 'اكتب تهنئة قصيرة (لحد 200 حرف)', no: 'لازم تسجل دخول الأول' }
-  const send = async (body) => {
-    if (busy) return
-    setBusy(true)
-    setNote('')
-    try {
-      const { data, error } = await supabase.rpc('birthday_wish_add', { p_member: rw.member_id, p_body: body })
-      if (error) throw error
-      if (data === 'ok') { setText(''); await load() } else setNote(t(MSG[data] || 'حصلت مشكلة'))
-    } catch {
-      setNote(t('حصلت مشكلة، جرّب تاني'))
-    }
-    setBusy(false)
-  }
-  const heart = async (w) => {
-    const on = !w.hearted
-    setList((l) => l.map((x) => (x.id === w.id ? { ...x, hearted: on } : x)))
-    const { data, error } = await supabase.rpc('birthday_wish_heart', { p_wish: w.id, p_on: on })
-    if (error || data !== 'ok') load()
-  }
-  const owner = useBdOwner()
-  const canKeep = rw.is_own || owner
-  const keep = async () => {
-    if (!list?.length) return
-    try {
-      const blob = await makeWishCard(rw.full_name, list)
-      const file = new File([blob], 'wishes-' + (rw.full_name || '') + '.png', { type: 'image/png' })
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: '💌 ' + t('التهاني') + ' ' + rw.full_name }); return }
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = file.name
-      a.click()
-    } catch { /* المستخدم لغى */ }
-  }
-  const quick = rw.gender === 'بنت' ? 'كل سنة وانتِ طيبة 🎂🎉' : 'كل سنة وانت طيب 🎂🎉'
-  return (
-    <div style={{ marginTop: 10, textAlign: 'start' }}>
-      <b className="small" style={{ display: 'block', marginBottom: 6 }}>💌 {t('التهاني')}{list?.length ? ' (' + list.length + ')' : ''}</b>
-      {list?.length > 0 && (
-        <div className="stack gap8" style={{ marginBottom: 8 }}>
-          {list.map((w) => (
-            <div key={w.id} className="small" style={{ background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10, padding: '6px 10px' }}>
-              <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
-                <span><b>{w.author_first}</b>: <span style={{ whiteSpace: 'pre-line' }}>{w.body}</span></span>
-                {w.reply ? <div className="small muted" style={{ marginTop: 4 }}>رد {w.author_first ? 'صاحب العيد' : ''}: {w.reply}</div> : null}
-                {w.can_heart ? (
-                  <button type="button" onClick={() => heart(w)} aria-label="قلب" style={{ background: 'none', border: 0, fontSize: 20, lineHeight: 1, cursor: 'pointer', flex: 'none', opacity: w.hearted ? 1 : 0.5 }}>{w.hearted ? '❤️' : '🤍'}</button>
-                ) : w.hearted ? <span aria-label="قلب" style={{ fontSize: 18, flex: 'none' }}>❤️</span> : null}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {canKeep && list?.length > 0 && (
-        <button type="button" className="btn btn-gold btn-sm" onClick={keep} style={{ marginBottom: 8 }}>💾 {t('حفظ التهاني كصورة')}</button>
-      )}
-      {!rw.is_own && (
-        <>
-          <button type="button" className="btn btn-gold btn-sm" disabled={busy} onClick={() => send(quick)} style={{ marginBottom: 8 }}>🎉 {t('تهنئة سريعة')}</button>
-          <div className="row gap8" style={{ alignItems: 'center' }}>
-            <input className="input" dir="auto" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('اكتب تهنئتك')} style={{ flex: 1 }} aria-label={t('اكتب تهنئتك')} />
-            <button type="button" className="btn btn-sm" disabled={busy || !text.trim()} onClick={() => send(text)}>{t('إرسال')}</button>
-          </div>
-        </>
-      )}
-      {note && <p className="small" style={{ color: 'var(--danger)', margin: '6px 0 0' }} role="alert">{note}</p>}
-    </div>
-  )
-}
-
-// تفاصيل بوستر واحد (الصورة + الرسالة + مشاركة + التهاني)
+// تفاصيل بوستر واحد (الصورة + الرسالة + المشاركة)
 export function BdPosterDetail({ rw, onNotify, width = 100, staff = false, info = null }) {
   const { t } = useStore()
   const owner = useBdOwner()
@@ -467,7 +383,6 @@ export function BdPosterDetail({ rw, onNotify, width = 100, staff = false, info 
           )}
         </>
       )}
-      <BdWishes rw={rw} />
     </div>
   )
 }
@@ -1052,8 +967,6 @@ export default function Home({ onOpen, onNotify }) {
         )}
 
         <MyTools onOpen={onOpen} onNotify={onNotify} />
-        <BdayAdminCard onOpen={onOpen} />
-        <BirthdayWishBox onNotify={onNotify} />
 
         <MemberQuotes />
         <CustomSections />
