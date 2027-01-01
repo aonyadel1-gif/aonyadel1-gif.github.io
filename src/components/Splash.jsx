@@ -1,16 +1,10 @@
 import { useEffect, useState } from 'react'
 
-// شاشة البداية: أوفرلاي فوق التطبيق، بيقفل لوحده عند ٥ ثواني بالظبط مهما كان التطبيق جاهز أو لأ،
-// ومش بيستنى أي بيانات — التحميل بيمشي تحته بالتوازي.
-// بتظهر مرة واحدة في الفتح البارد بس (مش مع التنقل جوه التطبيق ولا لما التطبيق يرجع من الخلفية).
+// شاشة البداية: «الظرف» بهوية الكولاج — ٥ ثواني بالظبط، مرة واحدة في الفتح البارد بس.
+// ورق كريمي منقّط + قطع كولاج ← ظرف كرافت بشرايط لاصقة ← الختم بينشق وفلاش ← الغطا بيتفتح
+// والكارت بيطلع ويكبر لحد ما يملأ الشاشة ← الورقة بتطلع لفوق وتكشف التطبيق.
+// كل الحركة transform + opacity بس.
 let shown = false
-
-const SPARKS = [
-  [30, 11], [63, 7], [75, 19], [23, 25], [82, 32], [17, 41], [67, 45], [45, 4],
-]
-const DUST = [
-  [22, 57], [71, 61], [37, 69], [59, 76], [27, 83], [77, 87],
-]
 
 const reduced = () => {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
@@ -33,44 +27,35 @@ export default function Splash() {
   if (!on) return null
 
   return (
-    <div className="sp" aria-hidden="true">
-      <div className="sp-stage">
-        <span className="sp-col" />
-        <span className="sp-pt" />
+    <div className="spl" aria-hidden="true">
+      <div className="spl-paper">
+        <span className="spl-bit spl-tape" />
+        <span className="spl-bit spl-star" />
+        <span className="spl-bit spl-ring" />
+        <span className="spl-bit spl-strip" />
 
-        <div className="sp-core">
-          <span className="sp-halo" />
-          <span className="sp-wave" />
-          <span className="sp-wave sp-wave2" />
-          <span className="sp-ring2" />
-          <span className="sp-ring" />
-          <span className="sp-rays">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <i key={i} style={{ '--i': i }} />
-            ))}
+        <div className="spl-env">
+          <span className="spl-body" />
+          <span className="spl-flap" />
+          <span className="spl-etape spl-etape-l" />
+          <span className="spl-etape spl-etape-r" />
+          <span className="spl-seal">
+            <i className="spl-seal-a" />
+            <i className="spl-seal-b" />
           </span>
-          <span className="sp-logo">
-            <img src="/logo.webp" alt="" width="96" height="96" />
-            <span className="sp-shine" />
-          </span>
-          <span className="sp-name">أسرة آڤا مينا</span>
-          <span className="sp-line" />
         </div>
 
-        <div className="sp-sparks">
-          {SPARKS.map(([x, y], i) => (
-            <i key={i} style={{ left: `${x}%`, top: `${y}%`, '--i': i }} />
-          ))}
+        <div className="spl-card">
+          <span className="spl-frame" />
+          <span className="spl-ctape" />
+          <img className="spl-logo" src="/logo.webp" alt="" width="210" height="210" />
+          <span className="spl-name">Ava Mina Family</span>
+          <span className="spl-ar">أسرة آڤا مينا</span>
+          <span className="spl-line" />
         </div>
-        <div className="sp-dust">
-          {DUST.map(([x, y], i) => (
-            <i key={i} style={{ left: `${x}%`, top: `${y}%`, '--i': i }} />
-          ))}
-        </div>
+
+        <span className="spl-flash" />
       </div>
-
-      <div className="sp-fill" />
-      <div className="sp-flood" />
     </div>
   )
 }
