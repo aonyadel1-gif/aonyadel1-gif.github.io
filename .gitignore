@@ -4,3 +4,6 @@ dist
 # ملفات المعاينة المحلية (متتحفظش في الريبو)
 src/mock/sb-video.js
 harness*.vite.config.js
+preview.html
+preview/
+vite.preview.config.js

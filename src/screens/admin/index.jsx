@@ -1,6 +1,7 @@
 import { FamilyTab } from './family.jsx'
 import { FinesTab } from './fines.jsx'
 import { GreetingsTab } from './greetings.jsx'
+import { BdayTab } from './bday.jsx'
 import { PosterAdmin } from '../Admin.jsx'
 import { EventsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
 import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, BirthdaysTab, OverviewTab, GradsTab } from './members.jsx'
@@ -52,6 +53,7 @@ export const ADMIN_TABS = {
   pr: PrayersTab,
   ev: EventsTab,
   cp: GreetingsTab,
+  bdc: BdayTab,
   fn: FinesTab,
   qz: QuizTab,
   qq: QuizUploadTab,
