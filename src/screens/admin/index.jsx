@@ -1,12 +1,11 @@
 import { FamilyTab } from './family.jsx'
 import { FinesTab } from './fines.jsx'
 import { GreetingsTab } from './greetings.jsx'
-import { BdayTab } from './bday.jsx'
 import { BdayPage } from './bdaypage.jsx'
 import { PosterAdmin } from '../Admin.jsx'
 import { EventsTab, ArchiveTab, PrayersTab, SuggestionsTab, PollsTab } from './tabs1.jsx'
-import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, BirthdaysTab, OverviewTab, GradsTab } from './members.jsx'
-import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, ServantsTab, DailyTab, FormsTab, BirthdayPostersTab } from './tabs3.jsx'
+import { MembersProvider, AllTab, YearsTab, DeptsTab, FollowTab, PhotosTab, OverviewTab, GradsTab } from './members.jsx'
+import { SiteControlTab, TextsTab, CustomSectionsTab, LinksTab, ServantsTab, DailyTab, FormsTab } from './tabs3.jsx'
 
 import { CertA4Tab } from './certA4.jsx'
 import { TaskAdminTab, TaskSubmitTab } from './tasks.jsx'
@@ -34,8 +33,6 @@ const withM = (C) => (p) => (
 
 export const ADMIN_TABS = {
   over: withM(OverviewTab),
-  bd: withM(BirthdaysTab),
-  bp: withM(BirthdayPostersTab),
   mp: PosterAdmin,
   cs: CustomSectionsTab,
   yr: withM(YearsTab),
@@ -54,7 +51,6 @@ export const ADMIN_TABS = {
   pr: PrayersTab,
   ev: EventsTab,
   cp: GreetingsTab,
-  bdc: BdayTab,
   bday: BdayPage,
   fn: FinesTab,
   qz: QuizTab,
