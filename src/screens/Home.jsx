@@ -19,6 +19,7 @@ import PushOnboard from '../components/PushOnboard.jsx'
 import MyReminders from '../components/MyReminders.jsx'
 import NeedCard from '../components/NeedCard.jsx'
 import { setPendingAdminTab } from '../lib/adminnav.js'
+import { groupsForYear } from '../lib/groups.js'
 import { FT, isOn } from '../lib/features.js'
 import { media } from '../lib/settings.js'
 import AttReminder from '../components/AttReminder.jsx'
@@ -276,6 +277,28 @@ export function useBdPosters() {
   return rows
 }
 
+// الخدام والأمناء بس: فرقة صاحب العيد ورقمه جنب البوستر (العضو العادي مش بيشوفهم)
+function useBdStaff(rows, on) {
+  const [info, setInfo] = useState({})
+  const ids = rows.map((r) => r.member_id).filter(Boolean).join(',')
+  useEffect(() => {
+    if (!on || !isConfigured || !supabase || !ids) return undefined
+    let alive = true
+    supabase
+      .from('members')
+      .select('id,year,phone')
+      .in('id', ids.split(','))
+      .then(({ data }) => {
+        if (!alive) return
+        const m = {}
+        ;(data || []).forEach((x) => { m[x.id] = x })
+        setInfo(m)
+      }, () => {})
+    return () => { alive = false }
+  }, [on, ids])
+  return info
+}
+
 // المالك (الأمين) بيشوف الشير والحفظ زي صاحب العيد
 let ownerCache = null
 export function useBdOwner() {
@@ -404,19 +427,43 @@ export function BdWishes({ rw }) {
 }
 
 // تفاصيل بوستر واحد (الصورة + الرسالة + مشاركة + التهاني)
-export function BdPosterDetail({ rw, onNotify, width = 100 }) {
+export function BdPosterDetail({ rw, onNotify, width = 100, staff = false, info = null }) {
   const { t } = useStore()
   const owner = useBdOwner()
+  const gs = groupsForYear(info?.year)
+  const grp = gs.length === 2 ? gs[1] : gs[0]
   return (
     <div style={{ width: width + '%', marginInline: 'auto' }}>
       {rw.url && (
         <>
           <BdImg rw={rw} t={t} />
           <p className="small muted" style={{ whiteSpace: 'pre-line' }}>{bdMsg(rw.gender, t)}</p>
-          {(rw.is_own || owner) && (
+          {(rw.is_own || owner || staff) && (
             <button type="button" className="btn btn-gold btn-sm" onClick={() => shareBdPoster(rw, t, onNotify)}>
               📤 {t('posterShare')}
             </button>
+          )}
+          {staff && (
+            <div className="row gap8" style={{ alignItems: 'center', flexWrap: 'wrap', marginTop: 8, background: 'var(--surface2, rgba(0,0,0,.04))', borderRadius: 10, padding: '8px 10px' }}>
+              <span className="small"><b>{gs.length === 2 ? grp.label : 'الجروب العام'}</b></span>
+              {info?.phone ? <span className="small" dir="ltr">{info.phone}</span> : null}
+              {info?.phone ? (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(String(info.phone))
+                      onNotify?.('اتنسخ الرقم — اعمله منشن في واتساب')
+                    } catch {
+                      onNotify?.('مقدرتش أنسخ الرقم')
+                    }
+                  }}
+                >
+                  {t('نسخ الرقم')}
+                </button>
+              ) : null}
+            </div>
           )}
         </>
       )}
@@ -427,9 +474,14 @@ export function BdPosterDetail({ rw, onNotify, width = 100 }) {
 
 // الرئيسية: مصغّرات جنب بعض، والضغط على واحد بيفتحه كبير
 export function BirthdayPosters({ onNotify }) {
-  const { t } = useStore()
+  const { t, isAdmin } = useStore()
   const rows = useBdPosters()
+  const info = useBdStaff(rows, isAdmin === true)
   const [open, setOpen] = useState(null)
+  const grpOf = (id) => {
+    const gs = groupsForYear(info[id]?.year)
+    return gs.length === 2 ? gs[1].label : 'الجروب العام'
+  }
   if (!rows.length) return null
   return (
     <section style={{ marginTop: 18 }}>
@@ -439,13 +491,14 @@ export function BirthdayPosters({ onNotify }) {
           <button type="button" key={rw.member_id} className="card" onClick={() => setOpen(open === i ? null : i)} style={{ padding: 4, textAlign: 'center', border: open === i ? '1px solid var(--gold)' : undefined }} aria-label={t('بوستر عيد ميلاد') + ' ' + rw.full_name}>
             <img src={rw.url} alt="" loading="lazy" draggable={false} style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: 8, display: 'block' }} />
             <span className="small" style={{ display: 'block', marginTop: 4, lineHeight: 1.3 }}>{rw.full_name}</span>
+            {isAdmin === true && <span className="small muted" style={{ display: 'block', lineHeight: 1.25 }}>{grpOf(rw.member_id)}</span>}
           </button>
         ))}
       </div>
       {open != null && rows[open] && (
         <div className="card" style={{ padding: 10, marginTop: 10 }}>
           <b style={{ display: 'block', marginBottom: 8 }}>🎂 {rows[open].full_name}</b>
-          <BdPosterDetail rw={rows[open]} onNotify={onNotify} width={80} />
+          <BdPosterDetail rw={rows[open]} onNotify={onNotify} width={80} staff={isAdmin === true} info={info[rows[open].member_id] || null} />
           <button type="button" className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => setOpen(null)}>{t('إغلاق')}</button>
         </div>
       )}
