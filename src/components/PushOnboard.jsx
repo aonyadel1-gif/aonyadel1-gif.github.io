@@ -1,24 +1,22 @@
 // مودال بيطلب من العضو يفعّل الإشعارات بعد الدخول.
 // بيظهر كل مرة التطبيق يتفتح لحد ما العضو يفعّلها، و«مش دلوقتي» بتقفله في الفتحة دي بس.
 // مابيمنعش أي حاجة: لو العضو قفله أو حصل أي فشل، التطبيق بيكمل عادي.
+//
+// ترتيب الفحص مهم: بنشوف الجهاز والمتصفح الأول (جوه واتساب؟ آيفون من غير تثبيت؟)
+// قبل ما نقول للعضو «دوس فعّل» — عشان مفيش زرار بيفشل من أول دوسة.
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { pushSupported, pushState, pushEnable, pushErrKey } from '../lib/push.js'
+import { pushEnv, pushState, pushEnable, pushErrKey } from '../lib/push.js'
 import { readState, writeState, isDismissed, setModalOpen, dismissThisOpen, resetDismiss } from '../lib/pushPrompt.js'
+import PushSteps from './PushSteps.jsx'
 import { Icon } from './ui.jsx'
 import '../styles/pushonb.css'
-
-const isIOS = () =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-const isStandalone = () =>
-  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true
-const isAndroid = () => /Android/i.test(navigator.userAgent)
 
 export default function PushOnboard({ onNotify }) {
   const { t, session, demoMember } = useStore()
   const uid = session?.user?.id || (demoMember ? 'demo' : '')
-  const [mode, setMode] = useState('') // '' | on | ios | android-install | blocked
+  // '' | on | ios | android-install | inapp | blocked
+  const [mode, setMode] = useState('')
   const [busy, setBusy] = useState(false)
   const [tick, setTick] = useState(0) // بيتغير كل ما التطبيق يرجع للمقدمة، فنعيد السؤال
 
@@ -28,32 +26,42 @@ export default function PushOnboard({ onNotify }) {
     let dead = false
     const check = async () => {
       try {
-        // فعّلها خلاص؟ مفيش داعي نسأله تاني
-        if (readState().done) return
+        const env = pushEnv()
+        // ١) متصفح جوه تطبيق تاني (واتساب/فيسبوك/انستجرام): الإشعارات مش بتشتغل منه خالص
+        if (env.inapp) {
+          setMode('inapp')
+          return
+        }
+        // ٢) آيفون من المتصفح: لازم يثبّت التطبيق على الشاشة الأول (مفيش إشعارات قبل كده)
+        if (env.ios && !env.standalone) {
+          setMode('ios')
+          return
+        }
+        // ٣) أندرويد من المتصفح ومش بيدعم: نشرح التثبيت
+        if (env.android && !env.standalone && !env.supported) {
+          setMode('android-install')
+          return
+        }
+        if (!env.supported) {
+          setMode('')
+          return
+        }
         const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default'
         // رفض من إعدادات الموبايل: نوريه إزاي يفتحها، كل مرة يفتح التطبيق
         if (perm === 'denied') {
           setMode('blocked')
           return
         }
-        if (pushSupported()) {
-          const s = await pushState().catch(() => 'off')
-          if (dead) return
-          if (s === 'on') {
-            writeState({ ...readState(), done: true })
-            return
-          }
-          setMode('on')
+        const s = await pushState().catch(() => 'off')
+        if (dead) return
+        if (s === 'on') {
+          writeState({ ...readState(), done: true })
           return
         }
-        // مش مدعوم: على الآيفون لازم يثبّت التطبيق الأول، وأندرويد برضه
-        if (isIOS() && !isStandalone()) {
-          setMode('ios')
-          return
-        }
-        if (isAndroid() && !isStandalone()) {
-          setMode('android-install')
-        }
+        // كان مفعّل قبل كده واشتراكه اتشال (جهاز قديم/إذن اتقفل): نمسح علامة «خلاص فعّل»
+        // عشان المودال يرجع يسأله، بدل ما يفضل من غير إشعارات ومحدش بيقوله.
+        if (readState().done) writeState({ ...readState(), done: false })
+        setMode('on')
       } catch {
         /* أي فشل: مفيش مودال، التطبيق بيكمل */
       }
@@ -97,13 +105,15 @@ export default function PushOnboard({ onNotify }) {
       await pushEnable()
       writeState({ ...readState(), done: true })
       setMode('')
-      onNotify?.(t('اتفعّلت الإشعارات ✓'))
+      onNotify?.(t('pushOnOk'))
     } catch (e) {
       // فشل بهدوء: مابنكسّرش أي حاجة. لو العضو رفض من إعدادات الموبايل نوريه إزاي يفتحها،
       // وغير كده نقول السبب الحقيقي على حسب جهازه
       const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default'
       const k = pushErrKey(e)
       if (perm === 'denied' || k === 'pushErrDenied') setMode('blocked')
+      else if (k === 'pushErrIos') setMode('ios')
+      else if (k === 'pushErrInapp') setMode('inapp')
       else {
         setMode('')
         onNotify?.(t(k))
@@ -123,22 +133,29 @@ export default function PushOnboard({ onNotify }) {
 
   if (!mode) return null
 
+  const stepMode = mode === 'ios' ? 'ios' : mode === 'inapp' ? 'inapp' : mode === 'android-install' ? 'install' : mode === 'blocked' ? 'blocked' : 'on'
+
   const title =
     mode === 'on'
       ? t('خلي إشعارات الأسرة توصلك')
       : mode === 'blocked'
         ? t('الإشعارات مقفولة من إعدادات الموبايل')
-        : mode === 'ios'
-          ? t('ثبّت التطبيق الأول (آيفون)')
-          : t('ثبّت التطبيق الأول')
+        : mode === 'inapp'
+          ? t('انت فاتح التطبيق من جوه تطبيق تاني')
+          : mode === 'ios'
+            ? t('ثبّت التطبيق الأول (آيفون)')
+            : t('ثبّت التطبيق الأول')
+
   const text =
     mode === 'on'
       ? t('عشان آية اليوم وسؤال اليوم والفعاليات توصلك على شريط الموبايل حتى لو التطبيق مقفول، محتاج تسمح بالإشعارات مرة واحدة بس.')
       : mode === 'blocked'
         ? t('عشان الإشعارات توصلك، افتح إعدادات الموبايل ← التطبيقات ← آڤا مينا ← الإشعارات ← اسمح، وبعدها افتح التطبيق تاني.')
-        : mode === 'ios'
-          ? t('الإشعارات على الآيفون بتشتغل بس لما التطبيق يكون على الشاشة الرئيسية. الخطوات:')
-          : t('من متصفح كروم: دوس ⋮ فوق وبعدين «تثبيت التطبيق»، وبعدها فعّل الإشعارات من حسابي.')
+        : mode === 'inapp'
+          ? t('الإشعارات مش بتشتغل من جوه واتساب أو فيسبوك. افتح التطبيق في كروم أو سفاري الأول، وبعدها فعّلها في دقيقة.')
+          : mode === 'ios'
+            ? t('الإشعارات على الآيفون بتشتغل بس لما التطبيق يكون على الشاشة الرئيسية. ٣ خطوات وخلاص:')
+            : t('من متصفح كروم: دوس ⋮ فوق وبعدين «تثبيت التطبيق»، وبعدها فعّل الإشعارات من حسابي.')
 
   return (
     <div className="pob" role="dialog" aria-modal="true" aria-labelledby="pob-t" onClick={(e) => e.target === e.currentTarget && later()}>
@@ -150,14 +167,7 @@ export default function PushOnboard({ onNotify }) {
           {title}
         </p>
         <p className="ptext">{text}</p>
-        {mode === 'ios' && (
-          <ol className="psteps">
-            <li>{t('افتح الموقع من متصفح سفاري (مش من جوه تطبيق تاني)')}</li>
-            <li>{t('دوس زرار المشاركة ⬆️ تحت')}</li>
-            <li>{t('اختار «إضافة إلى الشاشة الرئيسية»')}</li>
-            <li>{t('افتح التطبيق من الأيقونة، وفعّل الإشعارات')}</li>
-          </ol>
-        )}
+        <PushSteps mode={stepMode} />
         <div className="pacts">
           {mode === 'on' && (
             <button type="button" className="btn btn-p" disabled={busy} onClick={turnOn}>

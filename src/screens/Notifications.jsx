@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { Icon, Skeleton, useOnline } from '../components/ui.jsx'
 import { fetchNotifications, markRead, markAllRead, clearMine, seedNotifications, refreshUnread, notifTime } from '../lib/notif.js'
+import { pushEnv, pushState, pushEnable, pushErrKey } from '../lib/push.js'
+import PushSteps from '../components/PushSteps.jsx'
 import { setPendingAdminTab } from '../lib/adminnav.js'
 import '../styles/notif.css'
 
@@ -47,6 +49,52 @@ function Card({ n, onOpen, index }) {
         )}
       </span>
     </button>
+  )
+}
+
+
+// شريط «فعّل الإشعارات» فوق صندوق الإشعارات.
+// مكان ظاهر كل مرة العضو يفتح الإشعارات، وبيختفي خلاص أول ما يفعّلها.
+function PushBanner({ onNotify }) {
+  const { t } = useStore()
+  const [st, setSt] = useState('')
+  const [busy, setBusy] = useState(false)
+  const env = pushEnv()
+  const mode = env.inapp
+    ? 'inapp'
+    : env.ios && !env.standalone
+      ? 'ios'
+      : env.android && !env.standalone && !env.supported
+        ? 'install'
+        : 'on'
+  useEffect(() => {
+    let alive = true
+    pushState().then((s) => { if (alive) setSt(s) }).catch(() => { if (alive) setSt('off') })
+    return () => { alive = false }
+  }, [])
+  if (st !== 'off') return null
+  const go = async () => {
+    setBusy(true)
+    try {
+      await pushEnable()
+      setSt('on')
+      onNotify?.(t('pushOnOk'))
+    } catch (e) {
+      onNotify?.(t(pushErrKey(e)))
+    }
+    setBusy(false)
+  }
+  return (
+    <section className="card stack gap8 reveal" style={{ padding: 14, marginBottom: 12 }}>
+      <p className="h3" style={{ margin: 0, fontSize: 15 }}>🔔 {t('pushBannerTitle')}</p>
+      <p className="small muted" style={{ margin: 0, lineHeight: 1.7 }}>{t('pushBannerText')}</p>
+      <PushSteps mode={mode} />
+      {mode === 'on' && (
+        <button type="button" className="btn btn-p btn-sm" disabled={busy} onClick={go} style={{ marginTop: 4 }}>
+          {busy ? t('لحظة…') : t('pushBannerBtn')}
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -117,6 +165,8 @@ export default function Notifications({ onBack, onOpen, onNotify }) {
           <h1 className="title" style={{ fontSize: 26, margin: 0 }}>{t('الإشعارات')}</h1>
         </div>
       </header>
+
+      <PushBanner onNotify={onNotify} />
 
       {state === 'loading' && <Skeleton rows={4} />}
 

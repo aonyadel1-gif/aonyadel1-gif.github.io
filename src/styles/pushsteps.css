@@ -1,0 +1,70 @@
+/* خطوات التفعيل المصوّرة: ٣ مربعات في صف واحد، ولو الشاشة ضيقة بتنزل تحت بعض */
+
+.psteps3 {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.psteps3 li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
+  background: var(--gold-soft, #faf2e2);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.pstepn {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gold-text, #8a6b1f);
+  opacity: 0.85;
+}
+
+.pstepi {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--gold-text, #8a6b1f);
+  line-height: 1;
+}
+
+.pstepi .ic {
+  width: 17px;
+  height: 17px;
+}
+
+.pstept {
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* كارت الرئيسية أضيق من المودال: نخلّي المربعات تلف لو المساحة مش كفاية */
+.nprompt .psteps3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+.nprompt .psteps3 li { padding: 10px 4px 8px; border-radius: 14px }
+.nprompt .pstepi { width: 26px; height: 26px; border-radius: 9px }
+.nprompt .pstepi .ic { width: 15px; height: 15px }
+.nprompt .pstept { font-size: 10px }
+
+@media (max-width: 340px) {
+  .psteps3 { grid-template-columns: 1fr; }
+  .psteps3 li { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 9px 10px }
+  .psteps3 .pstepn { position: static; margin-inline-end: 2px }
+  .pstept { text-align: start }
+}
