@@ -31,26 +31,14 @@ function writePref(key, value) {
 export function StoreProvider({ children }) {
   const [lang, setLangState] = useState(() => readPref('ava.lang', 'ar'))
   const [, setDictTick] = useState(0)
-  // اختيار «تلقائي» اتشال من الإعدادات، فأي حد كان عليه بيرجع «فاتح» مرة واحدة
+  // «كولاج» هو الشكل الافتراضي، والاختيار في الإعدادات: كولاج أو نيو القاهرة بس.
+  // أي حد كان واقف على شكل تاني (فاتح/داكن/كولاج ليلي/تلقائي/أي وضع قديم) بيرجع «كولاج» تلقائيًا.
   const [theme, setThemeState] = useState(() => {
-    let v = readPref('ava.theme', 'collage')
-    if (v === 'auto') {
+    const v = readPref('ava.theme', 'collage')
+    if (v !== 'collage' && v !== 'neo') {
       writePref('ava.theme', 'collage')
       return 'collage'
     }
-    // مرة واحدة بعد ما «كولاج» بقى الشكل الافتراضي: بننقله للناس اللي معملتش اختيار جديد،
-    // وبنحافظ على اختيارهم بين الفاتح والداكن.
-    try {
-      if (!localStorage.getItem('ava.skin.v1')) {
-        localStorage.setItem('ava.skin.v1', '1')
-        // اللي كان مختار «نيو القاهرة» بنسيبه: ده اختيار صريح ومالوش مقابل في الكولاج
-        const map = { light: 'collage', dark: 'collage-night' }
-        if (map[v]) {
-          v = map[v]
-          writePref('ava.theme', v)
-        }
-      }
-    } catch { /* ignore */ }
     return v
   })
   const [session, setSession] = useState(null)
@@ -143,9 +131,11 @@ export function StoreProvider({ children }) {
     writePref('ava.lang', v)
   }, [])
 
+  // الاختيار المتاح بقى كولاج أو نيو القاهرة بس، فأي قيمة تانية بترجع كولاج
   const setTheme = useCallback((v) => {
-    setThemeState(v)
-    writePref('ava.theme', v)
+    const next = v === 'neo' ? 'neo' : 'collage'
+    setThemeState(next)
+    writePref('ava.theme', next)
   }, [])
 
   const signOut = useCallback(async () => {

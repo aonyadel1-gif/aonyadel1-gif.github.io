@@ -109,72 +109,6 @@ function PushCard({ onNotify }) {
   )
 }
 
-const PALETTES = [
-  { id: 'lapis', ar: 'لازوردي وذهبي', a: '#0c1d3f', b: '#e8b04a' },
-  { id: 'papyrus', ar: 'أحمر بردي', a: '#3a0f14', b: '#e9c27a' },
-  { id: 'sage', ar: 'أخضر ونحاسي', a: '#1d3b33', b: '#d9a46a' },
-  { id: 'violet', ar: 'بنفسجي هادي', a: '#1b1333', b: '#d7b26d' },
-  { id: 'teal', ar: 'تركواز ورملي', a: '#0f3d3e', b: '#e2b869' },
-  { id: 'ink', ar: 'أسود وعاجي', a: '#222222', b: '#d8c8a2' },
-  { id: 'olive', ar: 'زيتي وكريمي', a: '#2b3a1e', b: '#e7d08a' },
-  { id: 'slate', ar: 'فحمي وبرتقالي', a: '#1f2328', b: '#f0b35a' },
-  { id: 'rose', ar: 'توت وذهبي', a: '#4a1d3a', b: '#f1cf8e' },
-]
-
-function PalettePicker() {
-  const { t } = useStore()
-  const [cur, setCur] = useState(() => {
-    try {
-      return localStorage.getItem('ava.pal') || 'lapis'
-    } catch {
-      return 'lapis'
-    }
-  })
-  function pick(id) {
-    setCur(id)
-    if (id === 'lapis') document.documentElement.removeAttribute('data-pal')
-    else document.documentElement.setAttribute('data-pal', id)
-    try {
-      localStorage.setItem('ava.pal', id)
-    } catch {}
-  }
-  return (
-    <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
-      <p className="eyebrow" style={{ margin: 0 }}>{t('ألوان التطبيق')}</p>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        {PALETTES.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={cur === p.id}
-            onClick={() => pick(p.id)}
-            className="row gap8"
-            style={{
-              all: 'unset',
-              boxSizing: 'border-box',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '9px 10px',
-              minHeight: 44,
-              borderRadius: 12,
-              fontWeight: 600,
-              fontSize: 14,
-              color: 'var(--ink)',
-              border: cur === p.id ? '1.5px solid var(--gold)' : '1.5px solid var(--line)',
-              boxShadow: cur === p.id ? '0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent)' : 'none',
-            }}
-          >
-            <i style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', background: `linear-gradient(135deg, ${p.a}, ${p.b})`, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.15)' }} />
-            {t(p.ar)}
-          </button>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 function InstallRow() {
   const { t } = useStore()
   const [ev, setEv] = useState(() => window.__avaInstall || null)
@@ -250,36 +184,18 @@ export function Settings({ onBack, onAdminEntry, onNotify, onWelcome, onOpen }) 
         <p className="eyebrow" style={{ margin: 0 }}>{t('appearance')}</p>
         <div className="row gap8" style={{ flexWrap: 'wrap' }}>
           {seg('collage', theme, setTheme, 'كولاج')}
-          {seg('collage-night', theme, setTheme, 'كولاج ليلي')}
-          {seg('light', theme, setTheme, t('light'))}
-          {seg('dark', theme, setTheme, t('dark'))}
           {seg('neo', theme, setTheme, 'نيو القاهرة')}
         </div>
       </section>
 
-      {theme === 'collage' || theme === 'collage-night' ? (
-        <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
-          <p className="eyebrow" style={{ margin: 0 }}>شكل التطبيق</p>
-          <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-            كولاج هو الشكل الافتراضي: ورق، ستيكرز، وحدود مرسومة بإيد. لو حابب الشكل القديم بترجع له من هنا في أي وقت، وألوانك محفوظة.
-          </p>
-          <button type="button" className="btn btn-d btn-sm" onClick={() => setTheme('light')}>
-            رجّع الشكل الكلاسيكي
-          </button>
-        </section>
-      ) : theme === 'neo' ? (
+      {theme === 'neo' ? (
         <section className="card stack gap12 reveal d1" style={{ padding: 16, marginTop: 12 }}>
           <p className="eyebrow" style={{ margin: 0 }}>ألوان التطبيق</p>
           <p className="small muted" style={{ margin: 0, lineHeight: 1.8 }}>
-            نيو القاهرة ليه ألوانه الثابتة (أسود + ليموني). ألوانك القديمة بترجع تظهر لما تختار فاتح أو داكن.
+            نيو القاهرة ليه ألوانه الثابتة (أسود + ليموني).
           </p>
-          <button type="button" className="btn btn-d btn-sm" onClick={() => setTheme('light')}>
-            رجّع للكلاسيكي
-          </button>
         </section>
-      ) : (
-        <PalettePicker />
-      )}
+      ) : null}
 
       <div style={{ marginTop: 12 }}>
         <NotifSettings />
