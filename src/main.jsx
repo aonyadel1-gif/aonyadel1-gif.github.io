@@ -62,6 +62,21 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
+// أول فريم من شاشة البداية (المضمّن في index.html): بيفضل فوق كل حاجة لحد ما ستايل التطبيق يتطبق،
+// عشان ما يبانش أي لحظة بتنسيق مكسور، وبعدها بيشيل نفسه ويبان سبلاش React اللي بيبدأ من نفس الشكل.
+function dropBootFrame() {
+  try { document.getElementById('boot-splash')?.remove() } catch { /* ignore */ }
+}
+;(() => {
+  const link = [...document.querySelectorAll('link[rel="preload"][as="style"]')].find((l) => (l.getAttribute('href') || '').startsWith('/assets/'))
+  if (!link || link.getAttribute('rel') === 'stylesheet') { requestAnimationFrame(dropBootFrame); return }
+  let done = false
+  const once = () => { if (done) return; done = true; requestAnimationFrame(dropBootFrame) }
+  link.addEventListener('load', () => setTimeout(once, 0), { once: true })
+  link.addEventListener('error', once, { once: true })
+  setTimeout(once, 2500) // لو الستايل اتأخر أوي، منسيبش الشاشة عالقة
+})()
+
 // «سمعت» من إشعار الموبايل: الإشعار بيتشال من الشريط من غير فتح التطبيق،
 // والقراءة بتتسجل هنا أول ما التطبيق يتفتح (الطابور اللي الـ service worker بيكتبه).
 if ('serviceWorker' in navigator && typeof caches !== 'undefined') {
