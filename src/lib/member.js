@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase, isConfigured } from './supabase.js'
 import { useStore } from './store.jsx'
 import { saveWho } from './push.js'
+import { diag } from './diag.js'
 
 const BUCKET = 'member-photos'
 let ensured = null // آخر حساب أمين اتأكدنا من ربطه ببياناته
@@ -205,14 +206,57 @@ export async function memberExists(phone, name, birth) {
   return data === true
 }
 
-// التسجيل: الصورة الأول، وبعدين صف العضو. نفس الترتيب اللي في الموقع الحالي.
+// التسجيل: الصورة الأول، وبعدين صف العضو.
+// لو الصورة فشلت (نت، حجم، صيغة، رفض من السيرفر) بنكمّل التسجيل من غيرها وبنرجّع السبب،
+// بدل ما كل بيانات العضو تضيع بسبب صورة. لو الصف نفسه مااتحفظش بنمسح الصورة اللي اترفعت
+// عشان مايفضلش ملف يتيم في التخزين.
+export function photoFailWhy(e) {
+  const st = String((e && (e.statusCode || e.status)) || '')
+  const m = String((e && (e.message || e.error_description || e.error)) || e || '')
+  if (st === '413' || /too large|exceeded the maximum|payload/i.test(m)) return 'big'
+  if (st === '415' || /mime|not supported|unsupported/i.test(m)) return 'type'
+  if (st === '403' || st === '401' || /row-level|policy|permission|unauthor/i.test(m)) return 'denied'
+  if (/fetch|network|load failed|timeout|abort|offline/i.test(m)) return 'net'
+  return 'other'
+}
+
+async function uploadFormPhoto(id, file) {
+  const path = formPhotoPath(id, file)
+  try {
+    return await uploadTo(path, file, false)
+  } catch (e) {
+    // محاولة تانية للنت الضعيف بس — مش للرفض (حجم/صيغة/سياسة)، الرفض مش هيتغير لو أعدنا
+    if (photoFailWhy(e) !== 'net') throw e
+    await new Promise((r) => setTimeout(r, 900))
+    return uploadTo(path, file, true)
+  }
+}
+
 export async function registerMember(row, photoFile) {
-  if (!isConfigured || !supabase) return { demo: true }
+  if (!isConfigured || !supabase) return { demo: true, photo: 'none', photoFail: '' }
   // الصورة اختيارية: لو العضو مارفعش صورة، بنسجّله من غيرها والتطبيق بيوريه أول حرف من اسمه
-  const photo_path = photoFile ? await uploadTo(formPhotoPath(row.id, photoFile), photoFile, false) : null
+  let photo_path = null
+  let photoFail = ''
+  if (photoFile) {
+    try {
+      photo_path = await uploadFormPhoto(row.id, photoFile)
+    } catch (e) {
+      photoFail = photoFailWhy(e)
+      diag('join_photo_fail', {
+        why: photoFail,
+        status: String((e && (e.statusCode || e.status)) || ''),
+        sz: Number((photoFile && photoFile.size) || 0),
+      })
+    }
+  }
   const { error } = await supabase.from('members').insert({ ...row, photo_path })
-  if (error) throw error
-  return { demo: false }
+  if (error) {
+    if (photo_path) {
+      try { await supabase.storage.from(BUCKET).remove([photo_path]) } catch { /* ignore */ }
+    }
+    throw error
+  }
+  return { demo: false, photo: photo_path ? 'ok' : photoFile ? 'failed' : 'none', photoFail }
 }
 
 // تعديل بيانات العضو نفسه (الصلاحية في قاعدة البيانات بتمنع أي حاجة تانية)
