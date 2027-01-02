@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#F7F4EE" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="آڤا مينا" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/logo-192.png" />
+<link rel="apple-touch-icon" href="/logo-192.png" />
+<title>ثبّت تطبيق أسرة آڤا مينا</title>
+<meta name="description" content="صفحة واحدة فيها لينك تطبيق أسرة آڤا مينا وكود QR وخطوات التثبيت لكل متصفح: كروم أندرويد، سامسونج إنترنت، سفاري آيفون، وأي متصفح تاني." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://aonyadel1-gif.github.io/install.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="أسرة آڤا مينا" />
+<meta property="og:title" content="ثبّت تطبيق أسرة آڤا مينا" />
+<meta property="og:description" content="لينك التطبيق وكود QR وخطوات التثبيت لكل متصفح." />
+<meta property="og:url" content="https://aonyadel1-gif.github.io/install.html" />
+<meta property="og:image" content="https://aonyadel1-gif.github.io/og.jpg" />
+<meta property="og:locale" content="ar_EG" />
+<style>
+@font-face{font-family:Plex;src:url(/fonts/IBMPlexSansArabic-Medium.ttf);font-weight:400 700;font-display:swap}
+@font-face{font-family:Amiri;src:url(/fonts/Amiri-Bold.ttf);font-weight:700;font-display:swap}
+:root{
+  --bg:#F7F4EE; --surface:#fff; --ink:#161c2b; --muted:#5e6474; --line:#e3dccd;
+  --navy:#1c2b4a; --gold:#a8803a; --gold-soft:#f6ecd8;
+  --shadow:0 1px 2px rgba(22,28,43,.06), 0 14px 34px -22px rgba(22,28,43,.35);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Plex,system-ui,sans-serif;line-height:1.75}
+main{width:100%;max-width:460px;margin:0 auto;padding:22px 16px calc(28px + env(safe-area-inset-bottom))}
+.hero{text-align:center;padding:10px 4px 2px}
+.logo{width:88px;height:88px;border-radius:24px;box-shadow:0 10px 30px -12px rgba(28,43,74,.5),0 0 0 3px #d9b45a55}
+h1{font-family:Amiri,serif;font-size:26px;margin:14px 0 2px;color:var(--navy)}
+.sub{margin:0;color:var(--muted);font-size:13.5px}
+.open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:20px 0 0;padding:17px;border:0;border-radius:18px;background:var(--navy);color:#f7f4ee;font:700 18px Plex,sans-serif;text-decoration:none;box-shadow:0 14px 30px -16px rgba(28,43,74,.9)}
+.open:active{transform:scale(.99)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px 16px 14px;margin-top:14px;box-shadow:var(--shadow)}
+.qr{text-align:center}
+.qr img{width:190px;height:190px;border-radius:14px;display:block;margin:6px auto 4px;background:#fff}
+.qr b{display:block;font-size:14px;margin-bottom:2px}
+.qr span{font-size:12px;color:var(--muted)}
+h2{font-size:15.5px;margin:22px 2px 8px;color:var(--navy)}
+.brow{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.brow .ico{width:34px;height:34px;border-radius:11px;background:var(--gold-soft);color:var(--gold);display:grid;place-items:center;font-size:17px;flex:none}
+.brow b{font-size:14.5px}
+.brow .tag{margin-inline-start:auto;font-size:10.5px;font-weight:700;color:#0d6b3d;background:#e3f5ea;border-radius:999px;padding:3px 9px}
+ol{margin:6px 0 0;padding-inline-start:20px}
+ol li{margin:3px 0;font-size:13.5px;color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin:16px 4px 0;text-align:center}
+.note b{color:var(--navy)}
+.hi{border-color:var(--gold);box-shadow:0 0 0 2px #d9b45a44, var(--shadow)}
+.install{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px 0 0;padding:19px;border:0;border-radius:18px;background:linear-gradient(180deg,#c99a45,#a8803a);color:#20180a;font:800 19px Plex,sans-serif;box-shadow:0 12px 26px -14px rgba(168,128,58,.9);text-decoration:none;text-align:center}
+.install:active{transform:scale(.99)}
+.install[disabled]{opacity:.65}
+.lead{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.fallback{margin:10px 0 0;font-size:13px;color:var(--muted);background:#faf7f0;border:1px dashed var(--line);border-radius:14px;padding:10px 12px}
+.fallback b{color:var(--navy)}
+.alert{border-color:#e6c48a;background:#fffaf0}
+.done{border-color:#b8dfc7;background:#f2fbf5}
+.done b{color:#0d6b3d}
+.ios1{text-align:center}
+.ios1 .big{font-size:52px;line-height:1}
+.ios1 ol{text-align:start;margin-top:10px}
+.flash{animation:fl 1.2s ease-out 2}
+@keyframes fl{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 0 3px #a8803a66, var(--shadow)}}
+[hidden]{display:none !important}
+</style>
+<script>
+  /* بنمسك حدث التثبيت بدري جدًا قبل أي سكربت تاني عشان ما يضيعش */
+  window.__bip = null;
+  window.__bipFired = false;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    window.__bip = e;
+    window.__bipFired = true;
+    try { window.dispatchEvent(new Event('ava-bip')); } catch (_) {}
+    var b = document.getElementById('instbtn');
+    if (b) { b.hidden = false; b.disabled = false; b.textContent = 'ثبّت التطبيق دلوقتي'; }
+  });
+</script>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img class="logo" src="/logo-192.png" alt="أسرة آڤا مينا" width="88" height="88" />
+    <h1>أسرة آڤا مينا</h1>
+    <p class="sub">تطبيق الأسرة على موبايلك — آية اليوم، سؤال اليوم، الفعاليات، المكتبة والحضور</p>
+  </div>
+
+  <!-- 1) جوه متصفح واتساب/فيسبوك/إنستجرام: التثبيت مش بيشتغل هنا -->
+  <section class="card alert" id="inapp" hidden>
+    <div class="brow"><span class="ico" aria-hidden="true">⚠️</span><b id="inapp-title">إنت فاتح الصفحة من جوه واتساب</b></div>
+    <p class="lead" id="inapp-lead">التثبيت مش بيشتغل من جوه واتساب. دوس الزرار اللي تحت — هيفتح نفس الصفحة في كروم، وهناك التثبيت هيشتغل عادي.</p>
+    <a class="install" id="openchrome" href="#">افتح الصفحة في كروم</a>
+    <p class="fallback" id="inapp-fallback">لو ما فتحش كروم لوحده: من قائمة النقاط التلاتة <b>⋮</b> فوق على اليمين اختار «افتح في كروم».</p>
+  </section>
+
+  <!-- 2) متصفح حقيقي على أندرويد: زرار التثبيت بيظهر بس لو المتصفح عارضه -->
+  <div id="realzone">
+    <button id="instbtn" class="install" type="button" hidden>ثبّت التطبيق على موبايلك</button>
+
+    <section class="card" id="fallback" hidden>
+      <div class="brow"><span class="ico" aria-hidden="true">📌</span><b id="fb-title">ثبّت التطبيق في خطوتين</b></div>
+      <p class="lead" id="fb-line"></p>
+    </section>
+
+    <section class="card done" id="done" hidden>
+      <div class="brow"><span class="ico" aria-hidden="true">✔️</span><b>التطبيق متثبت على الموبايل ده</b></div>
+      <p class="lead">افتحه من الأيقونة اللي على شاشتك. لو مش لاقيها، دور في الشاشة التانية أو في قائمة التطبيقات.</p>
+    </section>
+
+    <section class="card ios1" id="ios-onestep" hidden>
+      <div class="brow" style="justify-content:center"><b>التثبيت على الآيفون — 3 خطوات</b></div>
+      <div class="big" aria-hidden="true">⬆️</div>
+      <ol>
+        <li>افتح اللينك في <b>سفاري</b> (مش من جوه واتساب أو فيسبوك).</li>
+        <li>دوس على زرار المشاركة <b>⬆️</b> تحت في وسط الشاشة.</li>
+        <li>اختار «إضافة إلى الشاشة الرئيسية» ← «إضافة».</li>
+      </ol>
+    </section>
+  </div>
+
+  <a class="open" href="https://aonyadel1-gif.github.io/">
+    <span>افتح التطبيق</span>
+    <span aria-hidden="true">↗</span>
+  </a>
+
+  <section class="card qr">
+    <b>امسح الكود بكاميرا الموبايل</b>
+    <img src="/install-qr.png" alt="كود QR لرابط التطبيق" width="190" height="190" />
+    <span>أو افتح الرابط: aonyadel1-gif.github.io</span>
+  </section>
+
+  <div id="steps">
+    <h2>ثبّت التطبيق على موبايلك</h2>
+
+    <section class="card" id="c-chrome">
+      <div class="brow"><span class="ico" aria-hidden="true">🌐</span><b>أندرويد — كروم</b><span class="tag" hidden>إنت هنا</span></div>
+      <ol>
+        <li>افتح الرابط من متصفح كروم.</li>
+        <li>دوس على زرار القائمة (تلات نقط فوق بعض) في أعلى المتصفح على اليمين.</li>
+        <li>اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+        <li>افتح التطبيق من الأيقونة اللي ظهرت على شاشتك.</li>
+      </ol>
+    </section>
+
+    <section class="card" id="c-samsung">
+      <div class="brow"><span class="ico" aria-hidden="true">📱</span><b>أندرويد — سامسونج إنترنت</b><span class="tag" hidden>إنت هنا</span></div>
+      <ol>
+        <li>افتح الرابط من متصفح سامسونج إنترنت.</li>
+        <li>دوس على زرار القائمة (تلات شرط فوق بعض) تحت في المتصفح.</li>
+        <li>اختار «إضافة صفحة إلى» ← «الشاشة الرئيسية».</li>
+        <li>افتح التطبيق من الأيقونة.</li>
+      </ol>
+    </section>
+
+    <section class="card" id="c-ios">
+      <div class="brow"><span class="ico" aria-hidden="true">🍎</span><b>آيفون — سفاري</b><span class="tag" hidden>إنت هنا</span></div>
+      <ol>
+        <li>افتح الرابط من سفاري (مش من جوه تطبيق تاني).</li>
+        <li>دوس على زرار المشاركة (مربع فيه سهم طالع) تحت في وسط الشاشة.</li>
+        <li>اختار «إضافة إلى الشاشة الرئيسية».</li>
+        <li>افتح التطبيق من الأيقونة اللي على الشاشة.</li>
+      </ol>
+    </section>
+
+    <section class="card" id="c-other">
+      <div class="brow"><span class="ico" aria-hidden="true">🧭</span><b>أي متصفح تاني على أندرويد</b><span class="tag" hidden>إنت هنا</span></div>
+      <ol>
+        <li>افتح الرابط من المتصفح.</li>
+        <li>دوس على قائمة المتصفح (زرار القائمة).</li>
+        <li>اختار «إضافة إلى الشاشة الرئيسية».</li>
+        <li>افتح التطبيق من الأيقونة.</li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="note">
+    الإشعارات بتشتغل بعد ما تثبّت التطبيق وتسمح بيها. على الآيفون لازم تفتح التطبيق من الشاشة الرئيسية عشان تقدر تفعّل الإشعارات.
+  </p>
+</main>
+<script>
+(function () {
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+
+  function inAppName() {
+    if (/WhatsApp/i.test(ua)) return 'واتساب';
+    if (/Instagram/i.test(ua)) return 'إنستجرام';
+    if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua)) return 'فيسبوك';
+    if (/Telegram/i.test(ua)) return 'تليجرام';
+    if (/Line\//i.test(ua)) return 'لاين';
+    if (/Snapchat/i.test(ua)) return 'سناب شات';
+    if (/Twitter/i.test(ua)) return 'تويتر';
+    if (/; wv\)/.test(ua) || /WebView/i.test(ua)) return 'تطبيق تاني';
+    return '';
+  }
+
+  var appName = inAppName();
+  var el = function (id) { return document.getElementById(id); };
+  var btn = el('instbtn'), fb = el('fallback'), done = el('done'), iosCard = el('ios-onestep');
+
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  // ---------- 1) جوه متصفح تطبيق (واتساب/فيسبوك/إنستجرام/تليجرام/WebView) ----------
+  if (appName) {
+    el('realzone').hidden = true;
+    var steps = el('steps');
+    if (steps) steps.hidden = true;
+    var card = el('inapp');
+    card.hidden = false;
+    el('inapp-title').textContent = 'إنت فاتح الصفحة من جوه ' + appName;
+
+    if (isIOS) {
+      // آيفون: مفيش تحويل مباشر لسفاري، بنقوله منين يفتحها
+      el('inapp-lead').textContent = 'التثبيت مش بيشتغل من جوه ' + appName + ' على الآيفون. دوس على أيقونة سفاري فوق (أو من قائمة المشاركة اختار «فتح في سفاري»)، وبعدها كمّل خطوات التثبيت.';
+      el('openchrome').hidden = true;
+      el('inapp-fallback').innerHTML = 'لو مش لاقي أيقونة سفاري: دوس على زرار المشاركة <b>⬆️</b> واختار «فتح في سفاري».';
+    } else {
+      var host = location.host || 'aonyadel1-gif.github.io';
+      var path = location.pathname + location.search;
+      var here = location.href;
+      var intent = 'intent://' + host + path + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(here) + ';end';
+      var a = el('openchrome');
+      a.setAttribute('href', intent);
+      a.textContent = 'افتح الصفحة في كروم';
+    }
+    return;
+  }
+
+  // ---------- 2) متصفح حقيقي ----------
+  el('inapp').hidden = true;
+
+  function browserKey() {
+    if (isIOS) return 'ios';
+    if (/SamsungBrowser/i.test(ua)) return 'samsung';
+    if (/EdgA|Edg\//i.test(ua)) return 'edge';
+    if (/OPR|Opera/i.test(ua)) return 'opera';
+    if (/Firefox|FxiOS/i.test(ua)) return 'firefox';
+    if (/Chrome\/|CriOS/i.test(ua)) return 'chrome';
+    return isAndroid ? 'other' : 'desktop';
+  }
+  var key = browserKey();
+
+  var LINES = {
+    chrome: 'من قائمة النقاط التلاتة <b>⋮</b> فوق على اليمين ← «تثبيت التطبيق» (أو «إضافة إلى الشاشة الرئيسية») ← «تثبيت».',
+    samsung: 'من زرار القائمة <b>☰</b> تحت ← «إضافة صفحة إلى» ← «الشاشة الرئيسية» ← «إضافة».',
+    edge: 'من زرار <b>⋯</b> تحت ← «إضافة إلى الهاتف» ← «تثبيت».',
+    firefox: 'من <b>⋮</b> فوق ← «إضافة إلى الشاشة الرئيسية».',
+    opera: 'من زرار <b>O</b> تحت ← «إضافة إلى الشاشة الرئيسية».',
+    other: 'من قائمة المتصفح ← «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».',
+    ios: 'من سفاري: زرار المشاركة <b>⬆️</b> تحت ← «إضافة إلى الشاشة الرئيسية» ← «إضافة».',
+    desktop: 'افتح اللينك من موبايلك. لو إنت على الكمبيوتر: من أيقونة التثبيت في شريط العنوان في كروم أو إيدج.'
+  };
+
+  // تمييز كارت المتصفح اللي إنت فيه
+  var cardId = key === 'ios' ? 'c-ios' : key === 'samsung' ? 'c-samsung' : (key === 'chrome' || key === 'edge' || key === 'firefox' || key === 'opera') ? 'c-chrome' : 'c-other';
+  var hi = el(cardId);
+  if (hi) {
+    hi.classList.add('hi');
+    var tag = hi.querySelector('.tag');
+    if (tag) tag.hidden = false;
+  }
+
+  if (standalone) {
+    done.hidden = false;
+    fb.hidden = true;
+    return;
+  }
+
+  if (key === 'ios') {
+    iosCard.hidden = false;
+    return;
+  }
+
+  // أندرويد أو كمبيوتر: بنعرض الخطوة المكتوبة على طول، ولو المتصفح عرض التثبيت بزرار واحد بنبدّلها بالزرار
+  function showButton() {
+    if (!window.__bip) return;
+    btn.hidden = false;
+    fb.hidden = true;
+  }
+  function showLine() {
+    if (window.__bip || standalone) return;
+    el('fb-line').innerHTML = LINES[key] || LINES.other;
+    fb.hidden = false;
+    btn.hidden = true;
+  }
+
+  window.addEventListener('ava-bip', showButton);
+  if (window.__bip) showButton(); else showLine();
+  setTimeout(showButton, 1500);
+  setTimeout(showButton, 4000);
+
+  btn.addEventListener('click', async function () {
+    if (!window.__bip) { showLine(); return; }
+    var ev = window.__bip;
+    window.__bip = null;
+    try {
+      ev.prompt();
+      var ch = await Promise.race([ev.userChoice, new Promise(function (r) { setTimeout(function () { r(null) }, 4000) })]);
+      if (ch && ch.outcome === 'accepted') { btn.textContent = 'اتثبت ✔'; btn.disabled = true; return; }
+      showLine();
+      return;
+    } catch (e) { /* ignore */ }
+    showLine();
+  });
+
+  window.addEventListener('appinstalled', function () {
+    btn.hidden = false;
+    btn.textContent = 'اتثبت ✔ افتحه من شاشة موبايلك';
+    btn.disabled = true;
+    fb.hidden = true;
+  });
+
+  // ---------- 3) تسجيل السيرفس ووركر من نفس الصفحة ----------
+  // من غيره كروم ما بيعرضش التثبيت لو العضو فتح صفحة التثبيت على طول من غير ما يدخل التطبيق
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

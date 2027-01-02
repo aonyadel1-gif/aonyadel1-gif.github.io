@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>تحديث التطبيق</title>
+<style>body{font-family:system-ui,sans-serif;background:#F7F4EE;color:#222;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;margin:0}p{font-size:18px;line-height:2}</style></head>
+<body><p id="m">جاري مسح النسخة القديمة وتحميل الجديدة...</p>
+<script>
+(async function () {
+  try {
+    if (navigator.serviceWorker) {
+      var regs = await navigator.serviceWorker.getRegistrations()
+      await Promise.all(regs.map(function (r) { return r.unregister() }))
+    }
+    if (window.caches) {
+      var keys = await caches.keys()
+      await Promise.all(keys.map(function (k) { return caches.delete(k) }))
+    }
+  } catch (e) {}
+  document.getElementById('m').textContent = 'تم. هيتفتح التطبيق الجديد...'
+  setTimeout(function () { location.replace('/?fresh=' + Date.now()) }, 800)
+})()
+</script></body></html>

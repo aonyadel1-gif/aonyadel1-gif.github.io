@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aonyadel1-gif.github.io/sitemap.xml
