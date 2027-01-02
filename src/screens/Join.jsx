@@ -61,13 +61,13 @@ function showWhere(k) {
 // تصنيف رسالة الخطأ لكود قصير (من غير أي قيمة من العضو)
 const clsOf = (m) => {
   const x = String((m && (m.message || m.error_description || m.details)) || m || '')
-  if (/duplicate key|23505/.test(x)) return 'duplicate'
-  if (/row-level security|permission denied|42501/.test(x)) return 'rls'
+  if (/duplicate key|23505/i.test(x)) return 'duplicate'
+  if (/row-level security|permission denied|42501/i.test(x)) return 'rls'
   if (/rate|too many/i.test(x)) return 'rate'
   if (/jwt|session|auth|refresh|token/i.test(x)) return 'auth'
   if (/mime|415|413|payload|bucket|storage/i.test(x)) return 'storage'
   if (/fetch|network|load failed|timeout|offline/i.test(x)) return 'network'
-  if (/null value|not-null|22|23/.test(x)) return 'invalid'
+  if (/null value|not-null|22|23/i.test(x)) return 'invalid'
   return 'other'
 }
 
@@ -108,16 +108,42 @@ function check(step, f, photo, t) {
   return ''
 }
 
-// لازم t تتبعت هنا: الدالة دي برة الكومبوننت، ومن غيرها الرسالة ما بتظهرش خالص
+// سبب فشل رفع الصورة → مفتاح الرسالة اللي بتتعرض للعضو
+const PHOTO_WHY = { net: 'jnPhotoWhyNet', big: 'jnPhotoWhyBig', type: 'jnPhotoWhyType', denied: 'jnPhotoWhyDenied', other: 'jnPhotoWhyOther' }
+
+// رسالة الخطأ الحقيقية لكل سبب. قبل كده كان كل فشل بيطلع «حدثت مشكلة أثناء التسجيل»
+// حتى لو السبب رقم مسجل أو إيميل مستخدم، وده اللي خلّى العضو يفضل يعيد من غير ما يعرف ليه.
 function explain(err, t) {
-  if (err?.code === '23505') return t('jnErrDup')
-  const m = String(err?.message || err || '')
-  // التخزين: صيغة مش مدعومة (زي HEIC) أو حجم أكبر من المسموح
-  if (err?.statusCode === 415 || err?.statusCode === '415' || /invalid_mime_type|mime type .* not supported/i.test(m)) return t('jnErrPhotoType')
-  if (err?.statusCode === 413 || err?.statusCode === '413' || /too large|exceeded the maximum/i.test(m)) return t('jnErrPhotoSize')
-  // رفع الصورة بيرجع 403 من سياسة التخزين، ومعناه نفس الحكاية: قاعدة البيانات رافضة التسجيل
-  if (err?.statusCode === '403' || err?.statusCode === 403) return t('jnErrRls')
-  if (/row-level|policy|permission/i.test(m)) return t('jnErrRls')
+  const code = String(err?.code || '')
+  const msg = String(err?.message || err || '')
+  const extra = `${msg} ${String(err?.details || '')} ${String(err?.hint || '')}`
+  const status = String(err?.statusCode || err?.status || '')
+
+  // التريجر بيرمي P0001 (مش 23505) ورسالته عربي مفهومة: الرقم مسجل كعضو / الإيميل مسجل
+  if (code === 'P0001' || /duplicate key:/i.test(msg)) {
+    if (/بريد|ايميل|إيميل|email/i.test(msg)) return t('jnErrEmailTaken')
+    return t('jnErrPhoneTaken')
+  }
+  // الفهارس الفريدة (23505): نفصل بالحقل اللي في الرسالة، مش نفترض إنه الرقم
+  if (code === '23505') {
+    if (/email/i.test(extra)) return t('jnErrEmailTaken')
+    if (/phone/i.test(extra)) return t('jnErrPhoneTaken')
+    return t('jnErrDup')
+  }
+  if (code === '42501' || status === '401' || status === '403' || /row-level|permission denied/i.test(msg)) return t('jnErrRls')
+  if (code === '23502' || /null value in column|not-null/i.test(msg)) return t('jnErrMissing')
+  if (code === '23514' || /check constraint/i.test(msg)) return t('jnErrCheck')
+  if (code === '22001' || code === '22003' || /too long for type|out of range/i.test(msg)) return t('jnErrTooLong')
+  if (code.startsWith('22') || /invalid input syntax/i.test(msg)) return t('jnErrBadData')
+  if (code === '23503' || /foreign key/i.test(msg)) return t('jnErrRef')
+  if (status === '429' || code === '429' || /rate limit|too many/i.test(msg)) return t('jnErrRate')
+  // الصورة: التخزين بيرفض الصيغة (415) أو الحجم (413)
+  if (status === '415' || /invalid_mime_type|mime type .* not supported/i.test(msg)) return t('jnErrPhotoType')
+  if (status === '413' || /too large|exceeded the maximum|payload/i.test(msg)) return t('jnErrPhotoSize')
+  // الشبكة: الطلب ماوصلش أصلاً أو اتأخر
+  if (/fetch|network|load failed|timeout|aborted|offline|connection/i.test(msg)) return t('jnErrNetwork')
+  if (/jwt|session|refresh token/i.test(msg)) return t('jnErrSession')
+  if (/^5\d\d$/.test(status) || /^50\d$/.test(code)) return t('jnErrServer')
   return t('jnErrGeneric')
 }
 
@@ -163,6 +189,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [dup, setDup] = useState(false) // الرقم/الاسم مسجلين قبل كده
+  const [photoNote, setPhotoNote] = useState('') // الصورة مش اترفعت والتسجيل كمّل من غيرها
   const [done, setDone] = useState(false)
   const [reachedEnd, setReachedEnd] = useState(false)
   const rulesStart = useRef(0)
@@ -226,6 +253,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     setBusy(true)
     setError('')
     setDup(false)
+    setPhotoNote('')
 
     // رفع الصورة مسموح بس لجلسة داخلة: بنضمن جلسة (ولو مجهولة) قبل ما نرفع
     try {
@@ -233,7 +261,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
     } catch (e) {
       diag('join_fail', { where: 'session', cls: clsOf(e), status: (e && e.status) || '' })
       setBusy(false)
-      return setError(t('jnErrGeneric'))
+      return setError(explain(e, t))
     }
     const nh = f.nh
     const row = {
@@ -266,42 +294,46 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
       rules_read_secs: Math.max(1, Math.round((Date.now() - rulesStart.current) / 1000)),
     }
 
-    // فحص سريع قبل الحفظ: لو الاسم/الرقم مسجلين قبل كده نوقفه هنا بدل ما يملا الفورم ويترفض في الآخر
+    // فحص سريع قبل الحفظ: لو الاسم/الرقم مسجلين قبل كده نوقفه هنا قبل ما نرفع صورة أو نحفظ.
+    // استدعاء واحد بس للدالة member_exists (اللي بتستخدم نفس تطبيع الرقم ava_pn بتاع التريجر)،
+    // ولو الفحص نفسه فشل (صلاحية/نت) بنكمّل عادي والحفظ هو اللي هيقول السبب الحقيقي.
     try {
-      const already = await memberExists(row.phone, row.full_name, row.birth_date)
-      if (already) {
-        // نفصل الحالتين عشان الكلام يبقى صح: رقم مسجل، ولا اسم وتاريخ ميلاد متطابقين
-        let byPhone = false
-        try {
-          byPhone = await memberExists(row.phone, row.full_name, null)
-        } catch {
-          byPhone = true
-        }
+      if ((await memberExists(row.phone, row.full_name, row.birth_date)) === true) {
         setBusy(false)
         setDup(true)
-        return setError(byPhone ? t('jnDupPhone') : t('jnDupIdentity'))
+        return setError(t('jnErrDup'))
       }
-    } catch {
-      // الفحص نفسه فشل (شبكة مثلاً): نكمل عادي والحفظ هو اللي هيقول لو فيه تكرار
+    } catch (e) {
+      diag('join_precheck_fail', {
+        code: String((e && e.code) || ''),
+        status: String((e && (e.status || e.statusCode)) || ''),
+        cls: clsOf(e),
+      })
     }
 
     try {
-      await registerMember(row, photo)
-      diag('join_ok', { photo: photo ? 1 : 0 })
+      const res = await registerMember(row, photo)
+      diag('join_ok', { photo: res.photo === 'ok' ? 1 : 0, pf: String(res.photoFail || '') })
+      // الصورة فشلت: التسجيل كمّل من غيرها، وبنقول للعضو بالسبب الحقيقي بدل ما يفتكر إنه مااتسجلش
+      if (res.photo === 'failed') setPhotoNote(t('jnPhotoSkipped', t(PHOTO_WHY[res.photoFail] || 'jnPhotoWhyOther')))
       onRegistered?.({ name: row.full_name, phone: row.phone })
       setDone(true)
       onNotify?.(t('jnReceived'))
     } catch (err) {
+      const msg = explain(err, t)
+      // لو السبب تكرار (رقم/إيميل/اسم): نعرض زرار «ادخل من تسجيل الدخول» جنب الرسالة
+      if (msg === t('jnErrPhoneTaken') || msg === t('jnErrEmailTaken') || msg === t('jnErrDup')) setDup(true)
       // بنسجّل سبب الرفض الحقيقي عشان نعرف الأعضاء بيقفوا فين (الجدول ava_diag)
       diag('join_fail', {
         where: 'insert',
         code: String((err && err.code) || ''),
         status: (err && err.statusCode) || (err && err.status) || '',
         cls: clsOf(err),
+        field: /email/i.test(`${(err && err.message) || ''} ${(err && err.details) || ''}`) ? 'email' : 'phone',
         photo: photo ? 1 : 0,
         step: LAST,
       })
-      setError(explain(err, t))
+      setError(msg)
     } finally {
       setBusy(false)
     }
@@ -318,6 +350,11 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
           <p className="muted" style={{ margin: '10px 0 22px' }}>
             {t('jnReceivedText')}
           </p>
+          {photoNote && (
+            <p className="small" style={{ margin: '0 0 20px', color: 'var(--gold-text)', lineHeight: 1.9 }} role="status">
+              {photoNote}
+            </p>
+          )}
           <button type="button" className="btn btn-p" onClick={onDone}>{t('home')}</button>
         </div>
       </div>
@@ -513,7 +550,7 @@ export default function Join({ onNotify, onDone, onRegistered, onBack }) {
           </>
         )}
 
-        {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0 }} role="alert">{error}</p>}
+        {error && <p className="hint" style={{ color: 'var(--danger)', margin: 0, lineHeight: 1.9 }} role="alert">{error}</p>}
 
         <div className="row gap12">
           {step > 0 && (
